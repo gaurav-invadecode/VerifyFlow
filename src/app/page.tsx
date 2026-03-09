@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useEffect } from "react"
@@ -12,7 +11,9 @@ import {
   TrendingUp,
   DollarSign,
   BarChart3,
-  ArrowRight
+  ArrowRight,
+  Zap,
+  Target
 } from "lucide-react"
 import { mockAssignments } from "./lib/mock-data"
 import Link from "next/link"
@@ -36,32 +37,74 @@ const utilizationData = [
 
 export default function Dashboard() {
   const [mounted, setMounted] = useState(false)
+  const [user, setUser] = useState<{name: string, role: string} | null>(null)
   const router = useRouter()
 
   useEffect(() => {
-    const user = localStorage.getItem('verifyflow_user')
-    if (!user) {
+    const storedUser = localStorage.getItem('verifyflow_user')
+    if (!storedUser) {
       router.push('/login')
+    } else {
+      setUser(JSON.parse(storedUser))
     }
     setMounted(true)
   }, [router])
 
-  if (!mounted) return null
+  if (!mounted || !user) return null
 
-  const stats = [
-    { title: "Pipeline Value", value: "$420,500", icon: TrendingUp, color: "text-amber-500" },
-    { title: "Overdue Payments", value: "$12,400", icon: DollarSign, color: "text-red-500" },
-    { title: "Pending Review", value: "8 Jobs", icon: Clock, color: "text-purple-500" },
-    { title: "Active Utilization", value: "78%", icon: BarChart3, color: "text-green-500" },
-  ]
+  // Role-specific stats and summaries
+  const getStats = () => {
+    switch(user.role) {
+      case 'bd':
+        return [
+          { title: "Lead Pipeline", value: "$1.2M", icon: Target, color: "text-blue-500" },
+          { title: "Conversion Rate", value: "34%", icon: Zap, color: "text-amber-500" },
+          { title: "Active Leads", value: "24", icon: TrendingUp, color: "text-green-500" },
+          { title: "Won this Month", value: "12", icon: CheckCircle2, color: "text-purple-500" },
+        ]
+      case 'engineer':
+        return [
+          { title: "Active Jobs", value: "4", icon: Briefcase, color: "text-blue-500" },
+          { title: "Drafting Phase", value: "2", icon: Clock, color: "text-amber-500" },
+          { title: "Site Visits", value: "1", icon: CheckCircle2, color: "text-green-500" },
+          { title: "SLA Status", value: "On Track", icon: Zap, color: "text-purple-500" },
+        ]
+      case 'chief':
+        return [
+          { title: "Jobs for Review", value: "12", icon: Briefcase, color: "text-amber-500" },
+          { title: "Firm Utilization", value: "78%", icon: BarChart3, color: "text-green-500" },
+          { title: "Compliance Score", value: "98.5%", icon: Zap, color: "text-blue-500" },
+          { title: "High Value Jobs", value: "5", icon: TrendingUp, color: "text-purple-500" },
+        ]
+      case 'accounts':
+        return [
+          { title: "Outstanding", value: "$142,500", icon: DollarSign, color: "text-red-500" },
+          { title: "Paid this Month", value: "$85,200", icon: CheckCircle2, color: "text-green-500" },
+          { title: "Overdue (90+)", value: "$12,400", icon: AlertCircle, color: "text-red-600" },
+          { title: "Pending Invoices", value: "8", icon: Clock, color: "text-amber-500" },
+        ]
+      default: // admin, director
+        return [
+          { title: "Total Pipeline", value: "$420,500", icon: TrendingUp, color: "text-amber-500" },
+          { title: "Overdue Payments", value: "$12,400", icon: DollarSign, color: "text-red-500" },
+          { title: "Pending Review", value: "8 Jobs", icon: Clock, color: "text-purple-500" },
+          { title: "Active Utilization", value: "78%", icon: BarChart3, color: "text-green-500" },
+        ]
+    }
+  }
+
+  const stats = getStats()
 
   return (
     <div className="flex h-screen overflow-hidden bg-slate-50">
       <SidebarNav />
       <main className="flex-1 overflow-y-auto p-8">
         <header className="mb-8">
-          <h1 className="text-3xl font-bold font-headline text-slate-900">Firm Overview</h1>
-          <p className="text-muted-foreground">Strategic dashboard for valuation firm operations.</p>
+          <div className="flex items-center gap-2 mb-1">
+            <h1 className="text-3xl font-bold font-headline text-slate-900">Welcome, {user.name}</h1>
+            <Badge variant="outline" className="text-[10px] uppercase tracking-widest bg-white">{user.role.replace('-', ' ')} Workspace</Badge>
+          </div>
+          <p className="text-muted-foreground">Strategic overview of your department's performance.</p>
         </header>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
@@ -82,11 +125,17 @@ export default function Dashboard() {
           <Card className="lg:col-span-2 border-none shadow-sm">
             <CardHeader className="flex flex-row items-center justify-between">
               <div>
-                <CardTitle className="text-lg font-headline">Critical Action Items</CardTitle>
-                <p className="text-sm text-muted-foreground">Assignments requiring immediate attention.</p>
+                <CardTitle className="text-lg font-headline">
+                  {user.role === 'bd' ? 'Hot Leads Pipeline' : 
+                   user.role === 'accounts' ? 'Recent Financial Activity' :
+                   'Critical Action Items'}
+                </CardTitle>
+                <p className="text-sm text-muted-foreground">Priority items requiring your attention today.</p>
               </div>
-              <Link href="/assignments">
-                <button className="text-xs font-bold text-amber-500 hover:underline uppercase tracking-wider">Full Pipeline <ArrowRight className="inline w-3 h-3 ml-1" /></button>
+              <Link href={user.role === 'bd' ? '/leads' : '/assignments'}>
+                <button className="text-xs font-bold text-amber-500 hover:underline uppercase tracking-wider">
+                  View All <ArrowRight className="inline w-3 h-3 ml-1" />
+                </button>
               </Link>
             </CardHeader>
             <CardContent>
@@ -101,7 +150,10 @@ export default function Dashboard() {
                       <span className="text-xs text-muted-foreground">{assignment.clientName} • {assignment.assetType}</span>
                     </div>
                     <div className="flex items-center gap-4">
-                      <span className="px-2 py-1 rounded-full text-[10px] font-bold bg-amber-500/10 text-amber-600 border border-amber-500/20">
+                      <span className={cn(
+                        "px-2 py-1 rounded-full text-[10px] font-bold border",
+                        assignment.status === 'Closed' ? "bg-green-100 text-green-700 border-green-200" : "bg-amber-500/10 text-amber-600 border-amber-500/20"
+                      )}>
                         {assignment.status}
                       </span>
                     </div>
@@ -113,8 +165,8 @@ export default function Dashboard() {
 
           <Card className="border-none shadow-sm">
             <CardHeader>
-              <CardTitle className="text-lg font-headline">Engineer Utilization</CardTitle>
-              <p className="text-sm text-muted-foreground">Active workload capacity per lead engineer.</p>
+              <CardTitle className="text-lg font-headline">Resource Intelligence</CardTitle>
+              <p className="text-sm text-muted-foreground">Current workload distribution across the team.</p>
             </CardHeader>
             <CardContent className="h-[250px]">
               <ResponsiveContainer width="100%" height="100%">
@@ -131,12 +183,12 @@ export default function Dashboard() {
               </ResponsiveContainer>
               <div className="mt-4 pt-4 border-t space-y-2">
                 <div className="flex justify-between text-xs">
-                  <span className="text-muted-foreground">Avg. Workload</span>
-                  <span className="font-bold">4.2 Jobs</span>
+                  <span className="text-muted-foreground">Capacity Health</span>
+                  <span className="font-bold text-green-600">Stable</span>
                 </div>
                 <div className="flex justify-between text-xs">
-                  <span className="text-muted-foreground">Available Capacity</span>
-                  <span className="font-bold text-green-600">22%</span>
+                  <span className="text-muted-foreground">Efficiency Index</span>
+                  <span className="font-bold text-amber-500">84%</span>
                 </div>
               </div>
             </CardContent>

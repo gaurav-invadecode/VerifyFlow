@@ -19,21 +19,21 @@ import {
 import { cn } from "@/lib/utils"
 
 const navItems = [
-  { name: 'Dashboard', href: '/', icon: LayoutDashboard },
-  { name: 'Leads & CRM', href: '/leads', icon: TrendingUp },
-  { name: 'Assignments', href: '/assignments', icon: Briefcase },
-  { name: 'Client Master', href: '/clients', icon: Building2 },
-  { name: 'Reports', href: '/reports', icon: FileText },
-  { name: 'Invoices', href: '/invoices', icon: CreditCard },
-  { name: 'Intelligence', href: '/analytics', icon: BarChart4 },
-  { name: 'Audit Logs', href: '/audit', icon: History },
-  { name: 'User Management', href: '/users', icon: Users },
+  { name: 'Dashboard', href: '/', icon: LayoutDashboard, roles: ['admin', 'bd', 'engineer', 'chief', 'director', 'accounts'] },
+  { name: 'Leads & CRM', href: '/leads', icon: TrendingUp, roles: ['admin', 'bd'] },
+  { name: 'Assignments', href: '/assignments', icon: Briefcase, roles: ['admin', 'engineer', 'chief'] },
+  { name: 'Client Master', href: '/clients', icon: Building2, roles: ['admin', 'bd'] },
+  { name: 'Reports', href: '/reports', icon: FileText, roles: ['admin', 'engineer', 'chief', 'accounts'] },
+  { name: 'Invoices', href: '/invoices', icon: CreditCard, roles: ['admin', 'accounts'] },
+  { name: 'Intelligence', href: '/analytics', icon: BarChart4, roles: ['admin', 'chief', 'director'] },
+  { name: 'Audit Logs', href: '/audit', icon: History, roles: ['admin', 'director'] },
+  { name: 'User Management', href: '/users', icon: Users, roles: ['admin', 'director'] },
 ]
 
 export function SidebarNav() {
   const pathname = usePathname()
   const router = useRouter()
-  const [user, setUser] = useState<{name: string, email: string} | null>(null)
+  const [user, setUser] = useState<{name: string, email: string, role: string} | null>(null)
   const [mounted, setMounted] = useState(false)
 
   useEffect(() => {
@@ -51,6 +51,11 @@ export function SidebarNav() {
 
   if (!mounted) return null
 
+  // Filter navigation items based on the user's role
+  const filteredNavItems = navItems.filter(item => 
+    !user || item.roles.includes(user.role)
+  )
+
   return (
     <div className="flex flex-col h-full bg-[#0F172A] w-64 border-r border-slate-800 shadow-xl font-body">
       <div className="p-6">
@@ -60,7 +65,7 @@ export function SidebarNav() {
         </div>
 
         <nav className="space-y-1">
-          {navItems.map((item) => {
+          {filteredNavItems.map((item) => {
             const isActive = pathname === item.href || (item.href !== '/' && pathname.startsWith(item.href))
             return (
               <Link
@@ -82,12 +87,22 @@ export function SidebarNav() {
       </div>
 
       <div className="mt-auto p-6 border-t border-slate-800 bg-slate-900/30 space-y-4">
-        <Link href="/assignments/new">
-          <button className="flex items-center gap-2 w-full px-3 py-2 text-sm font-bold text-[#0F172A] bg-[#F59E0B] rounded-md shadow-lg hover:bg-amber-600 transition-all uppercase tracking-wider border border-[#0F172A]/10">
-            <PlusCircle className="w-4 h-4" />
-            New Job Card
-          </button>
-        </Link>
+        {(user?.role === 'admin' || user?.role === 'bd') && (
+          <Link href="/leads/new">
+            <button className="flex items-center gap-2 w-full px-3 py-2 text-sm font-bold text-[#0F172A] bg-[#F59E0B] rounded-md shadow-lg hover:bg-amber-600 transition-all uppercase tracking-wider border border-[#0F172A]/10">
+              <PlusCircle className="w-4 h-4" />
+              New Lead Intake
+            </button>
+          </Link>
+        )}
+        {(user?.role === 'engineer' || user?.role === 'chief') && (
+          <Link href="/assignments/new">
+            <button className="flex items-center gap-2 w-full px-3 py-2 text-sm font-bold text-[#0F172A] bg-[#F59E0B] rounded-md shadow-lg hover:bg-amber-600 transition-all uppercase tracking-wider border border-[#0F172A]/10">
+              <PlusCircle className="w-4 h-4" />
+              New Job Card
+            </button>
+          </Link>
+        )}
         
         <div className="flex flex-col gap-3">
           <div className="flex items-center gap-3 p-2 rounded-lg bg-slate-800/40">
