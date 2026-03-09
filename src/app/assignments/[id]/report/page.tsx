@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
 import { Label } from "@/components/ui/label"
+import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { 
@@ -22,7 +23,9 @@ import {
   Zap,
   Loader2,
   AlertTriangle,
-  CheckCircle2
+  CheckCircle2,
+  TrendingUp,
+  FileSpreadsheet
 } from "lucide-react"
 import { mockAssignments } from "@/app/lib/mock-data"
 import { cn } from "@/lib/utils"
@@ -39,6 +42,8 @@ export default function ReportPreparationPage() {
   const [isDrafting, setIsDrafting] = useState<string | null>(null)
   const [isReviewing, setIsReviewing] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [isModelLoading, setIsModelLoading] = useState(false)
+  const [isModelInitialized, setIsModelInitialized] = useState(false)
   const [complianceResults, setComplianceResults] = useState<AiRegulatoryComplianceReviewOutput | null>(null)
   
   const [narratives, setNarratives] = useState([
@@ -91,6 +96,18 @@ export default function ReportPreparationPage() {
     } finally {
       setIsReviewing(false)
     }
+  }
+
+  const handleInitializeModel = () => {
+    setIsModelLoading(true)
+    setTimeout(() => {
+      setIsModelInitialized(true)
+      setIsModelLoading(false)
+      toast({
+        title: "Model Initialized",
+        description: `Technical valuation parameters for ${assignment.assetType} loaded.`
+      })
+    }, 1500)
   }
 
   const handleReadyForReview = () => {
@@ -288,21 +305,105 @@ export default function ReportPreparationPage() {
 
           <TabsContent value="valuation">
             <Card>
-              <CardHeader>
-                <CardTitle className="font-headline">Valuation Summary Calculation</CardTitle>
-                <CardDescription>Multi-approach weighting for final value estimation.</CardDescription>
+              <CardHeader className="flex flex-row items-center justify-between">
+                <div>
+                  <CardTitle className="font-headline">Valuation Summary Calculation</CardTitle>
+                  <CardDescription>Multi-approach weighting for final value estimation.</CardDescription>
+                </div>
+                {isModelInitialized && (
+                  <Button variant="outline" size="sm" className="gap-2 border-primary text-primary font-bold uppercase text-[10px]">
+                    <FileSpreadsheet className="w-3 h-3" /> Re-link Excel Source
+                  </Button>
+                )}
               </CardHeader>
               <CardContent>
-                <div className="bg-slate-50 p-8 rounded-lg border-2 border-dashed flex flex-col items-center justify-center text-center">
-                  <Calculator className="w-12 h-12 text-muted-foreground mb-4" />
-                  <h4 className="text-lg font-bold mb-2">Valuation Model Not Configured</h4>
-                  <p className="text-sm text-muted-foreground max-w-sm mb-6">
-                    Connect your {assignment.assetType} specific Excel model or use our integrated DCF/Market approach calculator.
-                  </p>
-                  <Button variant="outline" className="gap-2">
-                    <Zap className="w-4 h-4" /> Initialize Valuation Model
-                  </Button>
-                </div>
+                {!isModelInitialized ? (
+                  <div className="bg-slate-50 dark:bg-slate-900/20 p-12 rounded-lg border-2 border-dashed flex flex-col items-center justify-center text-center">
+                    <Calculator className="w-12 h-12 text-muted-foreground mb-4" />
+                    <h4 className="text-lg font-bold mb-2">Valuation Model Not Configured</h4>
+                    <p className="text-sm text-muted-foreground max-w-sm mb-8">
+                      Connect your {assignment.assetType} specific Excel model or use our integrated DCF/Market approach calculator.
+                    </p>
+                    <Button 
+                      variant="outline" 
+                      className="gap-2 px-8 h-11 font-bold uppercase tracking-widest text-xs" 
+                      onClick={handleInitializeModel}
+                      disabled={isModelLoading}
+                    >
+                      {isModelLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Zap className="w-4 h-4" />}
+                      Initialize Valuation Model
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="animate-in fade-in slide-in-from-bottom-2 duration-500">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                      <div className="space-y-6">
+                        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-primary border-b pb-2">
+                          <TrendingUp className="w-4 h-4" /> Technical Approach Inputs
+                        </div>
+                        <div className="space-y-4">
+                          <div className="space-y-2">
+                            <Label className="text-[10px] uppercase font-bold text-muted-foreground">Market Approach (Comparison Method)</Label>
+                            <div className="relative">
+                              <span className="absolute left-3 top-2.5 text-muted-foreground font-bold">₹</span>
+                              <Input type="number" defaultValue={42000000} className="pl-8 font-mono font-bold" />
+                            </div>
+                          </div>
+                          <div className="space-y-2">
+                            <Label className="text-[10px] uppercase font-bold text-muted-foreground">Cost Approach (Depreciated Replacement)</Label>
+                            <div className="relative">
+                              <span className="absolute left-3 top-2.5 text-muted-foreground font-bold">₹</span>
+                              <Input type="number" defaultValue={38500000} className="pl-8 font-mono font-bold" />
+                            </div>
+                          </div>
+                          <div className="space-y-2">
+                            <Label className="text-[10px] uppercase font-bold text-muted-foreground">Income Approach (Capitalization Method)</Label>
+                            <div className="relative">
+                              <span className="absolute left-3 top-2.5 text-muted-foreground font-bold">₹</span>
+                              <Input type="number" defaultValue={40000000} className="pl-8 font-mono font-bold" />
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="bg-primary/5 p-8 rounded-xl border border-primary/20 flex flex-col justify-between">
+                        <div className="space-y-6">
+                          <h4 className="text-xs font-bold uppercase tracking-widest text-primary border-b border-primary/10 pb-2">Weighted Determination</h4>
+                          <div className="space-y-4">
+                            <div className="flex justify-between items-center text-sm">
+                              <span className="text-muted-foreground font-medium">Market Weight (60%)</span>
+                              <span className="font-bold font-mono">₹2,52,00,000</span>
+                            </div>
+                            <div className="flex justify-between items-center text-sm">
+                              <span className="text-muted-foreground font-medium">Cost Weight (40%)</span>
+                              <span className="font-bold font-mono">₹1,54,00,000</span>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="pt-8 mt-8 border-t border-primary/20">
+                          <div className="flex justify-between items-end">
+                            <div>
+                              <p className="text-[10px] font-bold uppercase text-primary mb-1 tracking-widest">Final Opinion of Value</p>
+                              <p className="text-4xl font-bold tracking-tighter text-foreground">₹4,06,00,000</p>
+                            </div>
+                            <div className="flex flex-col items-end gap-2">
+                              <Badge className="bg-green-600 uppercase text-[8px] font-bold tracking-widest">Balanced Opinion</Badge>
+                              <p className="text-[9px] text-muted-foreground font-mono">HASH: 0x8f2a...c91</p>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                    
+                    <div className="mt-8 pt-6 border-t flex justify-end gap-3">
+                      <Button variant="outline" className="text-xs font-bold uppercase h-10 px-6">Discard & Reset</Button>
+                      <Button className="bg-primary hover:opacity-90 font-bold uppercase text-xs h-10 px-8 shadow-lg shadow-primary/20">
+                        Confirm & Push to Narrative
+                      </Button>
+                    </div>
+                  </div>
+                )}
               </CardContent>
             </Card>
           </TabsContent>
