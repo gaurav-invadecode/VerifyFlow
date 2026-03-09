@@ -43,69 +43,69 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0F172A] flex items-center justify-center p-4 font-body">
+    <div className="min-h-screen bg-black flex items-center justify-center p-4 font-body">
       <div className="max-w-4xl w-full">
         <div className="text-center mb-10">
-          <div className="inline-flex items-center justify-center w-16 h-16 bg-amber-500 rounded-2xl mb-4 text-slate-900 font-bold text-3xl shadow-2xl">V</div>
+          <div className="inline-flex items-center justify-center w-16 h-16 bg-[#F59E0B] rounded-2xl mb-4 text-black font-bold text-3xl shadow-2xl">V</div>
           <h1 className="text-4xl font-bold font-headline text-white mb-2 tracking-tight">VerifyFlow AI</h1>
-          <p className="text-slate-400 font-bold uppercase tracking-[0.3em] text-[10px]">Professional Valuation Operating System</p>
+          <p className="text-slate-500 font-bold uppercase tracking-[0.3em] text-[10px]">Professional Valuation Operating System</p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
-          <Card className="border-none shadow-2xl bg-white">
+          <Card className="border border-slate-900 shadow-2xl bg-black">
             <CardHeader className="pb-6">
-              <CardTitle className="text-xl font-headline text-slate-900">Enterprise Sign-In</CardTitle>
-              <CardDescription>Enter your professional credentials to access the vault.</CardDescription>
+              <CardTitle className="text-xl font-headline text-white">Enterprise Sign-In</CardTitle>
+              <CardDescription className="text-slate-400">Enter your professional credentials to access the vault.</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="email">Work Email</Label>
+                <Label htmlFor="email" className="text-slate-300">Work Email</Label>
                 <div className="relative">
-                  <Mail className="absolute left-3 top-3 w-4 h-4 text-slate-400" />
-                  <Input id="email" type="email" placeholder="name@firm.com" className="pl-10" />
+                  <Mail className="absolute left-3 top-3 w-4 h-4 text-slate-500" />
+                  <Input id="email" type="email" placeholder="name@firm.com" className="pl-10 bg-slate-900 border-slate-800 text-white" />
                 </div>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="password">Security Token / Password</Label>
+                <Label htmlFor="password" className="text-slate-300">Security Token / Password</Label>
                 <div className="relative">
-                  <Lock className="absolute left-3 top-3 w-4 h-4 text-slate-400" />
-                  <Input id="password" type="password" placeholder="••••••••" className="pl-10" />
+                  <Lock className="absolute left-3 top-3 w-4 h-4 text-slate-500" />
+                  <Input id="password" type="password" placeholder="••••••••" className="pl-10 bg-slate-900 border-slate-800 text-white" />
                 </div>
               </div>
-              <Button className="w-full bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold h-11" disabled>
+              <Button className="w-full bg-[#F59E0B] hover:bg-amber-600 text-black font-bold h-11" disabled>
                 Sign In to Workspace
               </Button>
               <div className="text-center">
-                <button className="text-[10px] text-slate-500 hover:underline font-bold uppercase tracking-wider">Trouble Logging In?</button>
+                <button className="text-[10px] text-slate-600 hover:underline font-bold uppercase tracking-wider">Trouble Logging In?</button>
               </div>
             </CardContent>
           </Card>
 
           <div className="space-y-6">
             <div className="flex items-center gap-4">
-              <div className="h-px bg-slate-800 flex-1"></div>
+              <div className="h-px bg-slate-900 flex-1"></div>
               <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Demo Access Personas</span>
-              <div className="h-px bg-slate-800 flex-1"></div>
+              <div className="h-px bg-slate-900 flex-1"></div>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               {roles.map((role) => (
                 <button
                   key={role.id}
-                  className="p-4 rounded-xl bg-slate-800/50 border border-slate-800 hover:bg-slate-800 hover:border-amber-500/50 transition-all text-left group"
+                  className="p-4 rounded-xl bg-slate-900/50 border border-slate-900 hover:bg-slate-900 hover:border-amber-500/50 transition-all text-left group"
                   onClick={() => handleLogin(role)}
                 >
-                  <role.icon className="w-5 h-5 text-amber-500 mb-2 group-hover:scale-110 transition-transform" />
+                  <role.icon className="w-5 h-5 text-[#F59E0B] mb-2 group-hover:scale-110 transition-transform" />
                   <p className="text-[11px] font-bold text-white uppercase tracking-wider">{role.name}</p>
-                  <p className="text-[9px] text-slate-500 truncate">{role.email}</p>
+                  <p className="text-[9px] text-slate-600 truncate">{role.email}</p>
                 </button>
               ))}
             </div>
 
             <div className="p-4 rounded-lg bg-amber-500/5 border border-amber-500/10">
               <div className="flex gap-3">
-                <ShieldCheck className="w-5 h-5 text-amber-500 shrink-0" />
-                <p className="text-[10px] text-slate-400 leading-relaxed font-medium">
+                <ShieldCheck className="w-5 h-5 text-[#F59E0B] shrink-0" />
+                <p className="text-[10px] text-slate-500 leading-relaxed font-medium">
                   This platform uses SHA-256 document hashing and immutable audit trails. All actions are cryptographically logged for regulatory compliance.
                 </p>
               </div>
@@ -113,7 +113,7 @@ export default function LoginPage() {
           </div>
         </div>
 
-        <p className="text-center mt-12 text-[10px] text-slate-600 uppercase font-bold tracking-[0.25em]">
+        <p className="text-center mt-12 text-[10px] text-slate-700 uppercase font-bold tracking-[0.25em]">
           Regulatory Compliant (IVS, IBBI, RICS) • Professional Grade Infrastructure
         </p>
       </div>
