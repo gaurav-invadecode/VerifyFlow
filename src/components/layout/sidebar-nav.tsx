@@ -40,7 +40,8 @@ export function SidebarNav() {
 
         <nav className="space-y-1">
           {navItems.map((item) => {
-            const isActive = pathname === item.href
+            // Check if active or subpath
+            const isActive = pathname === item.href || (item.href !== '/' && pathname.startsWith(item.href))
             return (
               <Link
                 key={item.name}
@@ -61,10 +62,12 @@ export function SidebarNav() {
       </div>
 
       <div className="mt-auto p-6 border-t bg-secondary/30">
-        <button className="flex items-center gap-2 w-full px-3 py-2 text-sm font-semibold text-white bg-accent rounded-md shadow-sm hover:opacity-90 transition-opacity">
-          <PlusCircle className="w-4 h-4" />
-          New Assignment
-        </button>
+        <Link href="/assignments/new">
+          <button className="flex items-center gap-2 w-full px-3 py-2 text-sm font-semibold text-white bg-accent rounded-md shadow-sm hover:opacity-90 transition-opacity">
+            <PlusCircle className="w-4 h-4" />
+            New Assignment
+          </button>
+        </Link>
         
         <div className="mt-6 flex items-center gap-3">
           <div className="w-8 h-8 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center text-primary text-xs font-bold">
