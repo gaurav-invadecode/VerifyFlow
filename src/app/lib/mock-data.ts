@@ -3,7 +3,10 @@ import { Assignment, Client, AuditLogEntry, Lead, Quotation, TeamMember, Assignm
 
 export const mockClients: Client[] = [
   { id: 'c1', name: 'Global Tech Corp', email: 'contact@globaltech.com', phone: '+1234567890', company: 'Global Tech Corp' },
-  { id: 'c2', name: 'Greenfield Real Estate', email: 'info@greenfield.in', phone: '+9876543210', company: 'Greenfield Real Estate' },
+  { id: 'c2', name: 'Greenfield Real Estate', email: 'info@greenfield.in', phone: '+91 98765 11223', company: 'Greenfield Real Estate' },
+  { id: 'c3', name: 'Blue Sky Aviation', email: 'legal@bluesky.com', phone: '+1 555 0199', company: 'Blue Sky Aviation' },
+  { id: 'c4', name: 'Metro Finance Group', email: 'compliance@metrofin.in', phone: '+91 22 4455 6677', company: 'Metro Finance Group' },
+  { id: 'c5', name: 'Stellar Manufacturing', email: 'ops@stellar.com', phone: '+44 20 7946 0011', company: 'Stellar Manufacturing' },
 ];
 
 export const mockLeads: Lead[] = [
@@ -15,10 +18,24 @@ export const mockLeads: Lead[] = [
     phone: '+91 98765 43210',
     source: 'Website Form',
     status: 'Quoted',
-    assetType: 'Commercial Real Estate' as any,
+    assetType: 'Building',
     requirements: 'Full valuation of 50-acre IT park for bank financing.',
     createdAt: '2024-03-10T09:00:00Z',
     updatedAt: '2024-03-12T11:00:00Z',
+    assignedToName: 'Sarah Smith'
+  },
+  {
+    id: 'l2',
+    clientName: 'Nexus Retail Ventures',
+    contactPerson: 'John Doe',
+    email: 'john@nexus.com',
+    phone: '+1 555 0123',
+    source: 'Referral',
+    status: 'New',
+    assetType: 'Commercial Real Estate' as any,
+    requirements: 'Retail mall valuation for internal restructuring.',
+    createdAt: '2024-03-15T14:00:00Z',
+    updatedAt: '2024-03-15T14:00:00Z',
     assignedToName: 'Sarah Smith'
   }
 ];
@@ -125,6 +142,24 @@ export const mockAssignments: Assignment[] = [
       ]
     }
   },
+  {
+    id: 'a3',
+    title: 'Securities Valuation - Metro Bank Portfolio',
+    clientId: 'c4',
+    clientName: 'Metro Finance Group',
+    assetType: 'Securities',
+    status: 'Lead',
+    team: [],
+    createdAt: '2024-03-18T10:00:00Z',
+    updatedAt: '2024-03-18T10:00:00Z',
+    estimatedFee: 5000,
+    advancePaid: false,
+    siteVisit: {
+      photos: [],
+      notes: '',
+      checklist: []
+    }
+  }
 ];
 
 export const mockDocuments: AssignmentDocument[] = [
@@ -141,7 +176,8 @@ export const mockDocuments: AssignmentDocument[] = [
 ];
 
 export const mockComparables: Comparable[] = [
-  { id: 'comp1', address: 'Plot 12, Sector 45', assetType: 'Building', saleDate: '2024-01-15', price: '$12.5M', distance: '0.4km' }
+  { id: 'comp1', address: 'Plot 12, Sector 45', assetType: 'Building', saleDate: '2024-01-15', price: '$12.5M', distance: '0.4km' },
+  { id: 'comp2', address: 'Block C, Tech Park', assetType: 'Building', saleDate: '2024-02-20', price: '$18.2M', distance: '1.2km' }
 ];
 
 export const mockAuditLogs: AuditLogEntry[] = [

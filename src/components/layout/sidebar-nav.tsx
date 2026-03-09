@@ -9,14 +9,13 @@ import {
   Briefcase, 
   FileText, 
   Users, 
-  ShieldCheck, 
   History, 
-  Settings,
   PlusCircle,
   TrendingUp,
   CreditCard,
   BarChart4,
-  LogOut
+  LogOut,
+  Building2
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 
@@ -24,6 +23,7 @@ const navItems = [
   { name: 'Dashboard', href: '/', icon: LayoutDashboard },
   { name: 'Leads & CRM', href: '/leads', icon: TrendingUp },
   { name: 'Assignments', href: '/assignments', icon: Briefcase },
+  { name: 'Client Master', href: '/clients', icon: Building2 },
   { name: 'Reports', href: '/reports', icon: FileText },
   { name: 'Invoices', href: '/invoices', icon: CreditCard },
   { name: 'Intelligence', href: '/analytics', icon: BarChart4 },
@@ -35,22 +35,24 @@ export function SidebarNav() {
   const pathname = usePathname()
   const router = useRouter()
   const [user, setUser] = useState<{name: string, email: string} | null>(null)
+  const [mounted, setMounted] = useState(false)
 
   useEffect(() => {
     const storedUser = localStorage.getItem('verifyflow_user')
     if (storedUser) {
       setUser(JSON.parse(storedUser))
     } else {
-      // For prototype, if no user found, we don't force redirect here 
-      // but the UI will show default
-      setUser({ name: 'Admin User', email: 'admin@verifyflow.ai' })
+      router.push('/login')
     }
-  }, [])
+    setMounted(true)
+  }, [router])
 
   const handleLogout = () => {
     localStorage.removeItem('verifyflow_user')
     router.push('/login')
   }
+
+  if (!mounted) return null
 
   return (
     <div className="flex flex-col h-full bg-white border-r w-64 shadow-sm">
@@ -92,12 +94,12 @@ export function SidebarNav() {
         
         <div className="flex flex-col gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center text-primary text-xs font-bold shrink-0">
-              {user?.name.split(' ').map(n => n[0]).join('')}
+            <div className="w-8 h-8 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center text-primary text-xs font-bold shrink-0 uppercase">
+              {user?.name ? user.name.split(' ').map(n => n[0]).join('') : 'U'}
             </div>
             <div className="flex flex-col overflow-hidden">
-              <span className="text-sm font-medium truncate">{user?.name}</span>
-              <span className="text-[10px] text-muted-foreground truncate">{user?.email}</span>
+              <span className="text-sm font-medium truncate">{user?.name || 'Guest User'}</span>
+              <span className="text-[10px] text-muted-foreground truncate">{user?.email || 'Not logged in'}</span>
             </div>
           </div>
           
