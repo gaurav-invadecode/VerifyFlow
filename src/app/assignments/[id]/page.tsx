@@ -31,7 +31,8 @@ import {
   FileCheck,
   Camera,
   AlertCircle,
-  ArrowLeft
+  ArrowLeft,
+  Loader2
 } from "lucide-react"
 import { mockAssignments } from "../../lib/mock-data"
 import { useParams, useRouter } from "next/navigation"
@@ -73,6 +74,10 @@ export default function AssignmentDetailPage() {
   const [mounted, setMounted] = useState(false)
   const assignment = mockAssignments.find(a => a.id === params.id) || mockAssignments[0]
   const [currentMacroStage, setCurrentMacroStage] = useState<MacroStage>(assignment.macroStage)
+  
+  // Compliance Workspace States
+  const [isCheckingKyc, setIsCheckingKyc] = useState(false)
+  const [isConfirmingAdvance, setIsConfirmingAdvance] = useState(false)
 
   useEffect(() => {
     setMounted(true)
@@ -85,6 +90,30 @@ export default function AssignmentDetailPage() {
       setCurrentMacroStage(nextStage)
       toast({ title: "Workflow Advanced", description: `Moved to ${stageLabels[nextStage]}` })
     }
+  }
+
+  const handleCheckKyc = () => {
+    setIsCheckingKyc(true)
+    // Simulate regulatory verification check
+    setTimeout(() => {
+      setIsCheckingKyc(false)
+      toast({ 
+        title: "KYC Verified", 
+        description: `Identity & background verification cleared for ${assignment.clientName}.` 
+      })
+    }, 1500)
+  }
+
+  const handleConfirmAdvance = () => {
+    setIsConfirmingAdvance(true)
+    // Simulate payment gateway/ledger confirmation
+    setTimeout(() => {
+      setIsConfirmingAdvance(false)
+      toast({ 
+        title: "Advance Confirmed", 
+        description: "Advance professional fee receipt has been logged. Compliance clearance complete." 
+      })
+    }, 1200)
   }
 
   if (!mounted) return null
@@ -181,8 +210,25 @@ export default function AssignmentDetailPage() {
                   <p className="text-xs text-muted-foreground">Verify mandatory documents and confirm advance receipt to initiate assignment.</p>
                 </div>
                 <div className="flex gap-2">
-                  <Button size="sm" variant="outline" className="text-[10px] font-bold uppercase border-blue-500/20">Check KYC Status</Button>
-                  <Button size="sm" className="bg-blue-600 text-white text-[10px] font-bold uppercase">Confirm Advance</Button>
+                  <Button 
+                    size="sm" 
+                    variant="outline" 
+                    className="text-[10px] font-bold uppercase border-blue-500/20 gap-2"
+                    onClick={handleCheckKyc}
+                    disabled={isCheckingKyc}
+                  >
+                    {isCheckingKyc ? <Loader2 className="w-3 h-3 animate-spin" /> : null}
+                    Check KYC Status
+                  </Button>
+                  <Button 
+                    size="sm" 
+                    className="bg-blue-600 text-white text-[10px] font-bold uppercase gap-2 hover:bg-blue-700"
+                    onClick={handleConfirmAdvance}
+                    disabled={isConfirmingAdvance}
+                  >
+                    {isConfirmingAdvance ? <Loader2 className="w-3 h-3 animate-spin" /> : null}
+                    Confirm Advance
+                  </Button>
                 </div>
               </CardContent>
             </Card>
