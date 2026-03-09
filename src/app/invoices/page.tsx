@@ -13,8 +13,10 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { Download } from "lucide-react"
+import { Download, Loader2, Zap } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { useToast } from "@/hooks/use-toast"
+import { useState } from "react"
 
 const mockInvoices = [
   { id: 'inv-101', client: 'Global Tech Corp', amount: 15000, type: 'Tax Invoice', status: 'Paid', date: '2024-03-01', age: 10, held: false },
@@ -24,6 +26,39 @@ const mockInvoices = [
 ];
 
 export default function InvoicesPage() {
+  const { toast } = useToast()
+  const [isExporting, setIsExporting] = useState(false)
+  const [isGenerating, setIsGenerating] = useState(false)
+
+  const handleTallyExport = () => {
+    setIsExporting(true)
+    setTimeout(() => {
+      setIsExporting(false)
+      toast({
+        title: "Tally XML Exported",
+        description: "Financial data for the current period has been exported for Tally Prime integration.",
+      })
+    }, 1500)
+  }
+
+  const handleGenerateBatch = () => {
+    setIsGenerating(true)
+    setTimeout(() => {
+      setIsGenerating(false)
+      toast({
+        title: "Batch Generation Complete",
+        description: "Successfully generated 8 pending invoices for the current billing cycle.",
+      })
+    }, 2000)
+  }
+
+  const handleDownloadSingle = (id: string) => {
+    toast({
+      title: "Downloading Invoice",
+      description: `Preparing secure PDF for document ${id.toUpperCase()}.`,
+    })
+  }
+
   return (
     <div className="flex h-screen overflow-hidden bg-background">
       <SidebarNav />
@@ -34,10 +69,23 @@ export default function InvoicesPage() {
             <p className="text-muted-foreground">Regulatory financial management with CGST/SGST auditability.</p>
           </div>
           <div className="flex gap-3">
-            <Button variant="outline" className="gap-2 font-bold uppercase tracking-widest text-[10px]">
-              <Download className="w-3 h-3" /> Tally Export (XML)
+            <Button 
+              variant="outline" 
+              className="gap-2 font-bold uppercase tracking-widest text-[10px]"
+              onClick={handleTallyExport}
+              disabled={isExporting}
+            >
+              {isExporting ? <Loader2 className="w-3 h-3 animate-spin" /> : <Download className="w-3 h-3" />}
+              Tally Export (XML)
             </Button>
-            <Button className="bg-primary text-primary-foreground hover:opacity-90 font-bold uppercase tracking-widest text-[10px]">Generate Batch Invoices</Button>
+            <Button 
+              className="bg-primary text-primary-foreground hover:opacity-90 font-bold uppercase tracking-widest text-[10px] gap-2"
+              onClick={handleGenerateBatch}
+              disabled={isGenerating}
+            >
+              {isGenerating ? <Loader2 className="w-3 h-3 animate-spin" /> : <Zap className="w-3 h-3" />}
+              Generate Batch Invoices
+            </Button>
           </div>
         </header>
 
@@ -132,7 +180,14 @@ export default function InvoicesPage() {
                       )}>{inv.age} Days</span>
                     </TableCell>
                     <TableCell className="text-right">
-                      <Button variant="ghost" size="sm" className="text-primary"><Download className="w-4 h-4" /></Button>
+                      <Button 
+                        variant="ghost" 
+                        size="sm" 
+                        className="text-primary hover:text-primary hover:bg-primary/10"
+                        onClick={() => handleDownloadSingle(inv.id)}
+                      >
+                        <Download className="w-4 h-4" />
+                      </Button>
                     </TableCell>
                   </TableRow>
                 )
