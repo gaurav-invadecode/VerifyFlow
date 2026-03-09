@@ -18,7 +18,8 @@ import {
   ListTodo,
   FileSearch,
   Zap,
-  Loader2
+  Loader2,
+  AlertTriangle
 } from "lucide-react"
 import { mockAssignments, mockComparables } from "@/app/lib/mock-data"
 import { cn } from "@/lib/utils"
