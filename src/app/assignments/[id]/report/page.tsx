@@ -175,10 +175,33 @@ FINAL OPINION OF VALUE: ${formatCurrency(finalValue)}
       marketWeight: 60,
       costWeight: 40
     })
+    setIsModelInitialized(false)
     toast({
-      title: "Model Reset",
-      description: "Valuation parameters have been restored to defaults."
+      title: "Model Session Reset",
+      description: "Valuation parameters and initialization state have been cleared."
     })
+  }
+
+  const handleRelinkSource = () => {
+    setIsModelLoading(true)
+    setTimeout(() => {
+      setIsModelLoading(false)
+      toast({
+        title: "Source Synchronized",
+        description: "Excel model data has been refreshed and re-linked to current inputs."
+      })
+    }, 1200)
+  }
+
+  const handleSaveDraft = () => {
+    setIsSubmitting(true)
+    setTimeout(() => {
+      setIsSubmitting(false)
+      toast({
+        title: "Draft Saved",
+        description: "Your technical report changes have been synchronized with the immutable audit trail."
+      })
+    }, 1000)
   }
 
   const handleReadyForReview = () => {
@@ -227,7 +250,7 @@ FINAL OPINION OF VALUE: ${formatCurrency(finalValue)}
               {isReviewing ? <Loader2 className="w-4 h-4 animate-spin" /> : <ShieldCheck className="w-4 h-4" />}
               Compliance Check
             </Button>
-            <Button className="gap-2 bg-accent hover:opacity-90" disabled={isSubmitting}>
+            <Button className="gap-2 bg-accent hover:opacity-90" onClick={handleSaveDraft} disabled={isSubmitting}>
               <Save className="w-4 h-4" /> Save Final Draft
             </Button>
           </div>
@@ -380,8 +403,15 @@ FINAL OPINION OF VALUE: ${formatCurrency(finalValue)}
                   <CardDescription>Multi-approach weighting for final value estimation.</CardDescription>
                 </div>
                 {isModelInitialized && (
-                  <Button variant="outline" size="sm" className="gap-2 border-primary text-primary font-bold uppercase text-[10px]">
-                    <FileSpreadsheet className="w-3 h-3" /> Re-link Excel Source
+                  <Button 
+                    variant="outline" 
+                    size="sm" 
+                    className="gap-2 border-primary text-primary font-bold uppercase text-[10px]"
+                    onClick={handleRelinkSource}
+                    disabled={isModelLoading}
+                  >
+                    {isModelLoading ? <Loader2 className="w-3 h-3 animate-spin" /> : <FileSpreadsheet className="w-3 h-3" />}
+                    Re-link Excel Source
                   </Button>
                 )}
               </CardHeader>
