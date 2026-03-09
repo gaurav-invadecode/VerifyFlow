@@ -82,6 +82,9 @@ export default function AssignmentDetailPage() {
   // Financial Dispatch States
   const [isLoggingDispatch, setIsLoggingDispatch] = useState(false)
   const [isRaisingInvoice, setIsRaisingInvoice] = useState(false)
+  const [dispatchRecipient, setDispatchRecipient] = useState("")
+  const [dispatchMode, setDispatchMode] = useState("portal")
+  const [outOfPocketExpenses, setOutOfPocketExpenses] = useState("")
 
   useEffect(() => {
     setMounted(true)
@@ -121,18 +124,36 @@ export default function AssignmentDetailPage() {
   }
 
   const handleLogDispatch = () => {
+    if (!dispatchRecipient.trim()) {
+      toast({ 
+        variant: "destructive",
+        title: "Recipient Required", 
+        description: "Please enter the recipient name for the dispatch record." 
+      })
+      return
+    }
+
     setIsLoggingDispatch(true)
     setTimeout(() => {
       setIsLoggingDispatch(false)
       toast({ 
         title: "Dispatch Logged", 
-        description: "Assignment has been locked and dispatch record has been cryptographically anchored." 
+        description: `Assignment dispatched to ${dispatchRecipient} via ${dispatchMode}. Record anchored.` 
       })
       handleAdvanceStage()
     }, 1500)
   }
 
   const handleRaiseInvoice = () => {
+    if (!outOfPocketExpenses.trim()) {
+      toast({ 
+        variant: "destructive",
+        title: "Expenses Entry Required", 
+        description: "Please specify out-of-pocket expenses (enter 0 if none) to raise the invoice." 
+      })
+      return
+    }
+
     setIsRaisingInvoice(true)
     setTimeout(() => {
       setIsRaisingInvoice(false)
@@ -312,15 +333,23 @@ export default function AssignmentDetailPage() {
                 <CardContent className="space-y-4">
                   <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-1"><Label className="text-[10px] uppercase text-muted-foreground">Mode</Label>
-                      <Select defaultValue="portal"><SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+                      <Select value={dispatchMode} onValueChange={setDispatchMode}><SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
                         <SelectContent><SelectItem value="portal">Secure Portal</SelectItem><SelectItem value="email">Email</SelectItem><SelectItem value="courier">Courier</SelectItem></SelectContent>
                       </Select>
                     </div>
-                    <div className="space-y-1"><Label className="text-[10px] uppercase text-muted-foreground">Recipient</Label><Input className="h-8 text-xs" placeholder="Contact Name" /></div>
+                    <div className="space-y-1">
+                      <Label className="text-[10px] uppercase text-muted-foreground">Recipient</Label>
+                      <Input 
+                        className="h-8 text-xs" 
+                        placeholder="Contact Name" 
+                        value={dispatchRecipient}
+                        onChange={(e) => setDispatchRecipient(e.target.value)}
+                      />
+                    </div>
                   </div>
                   <div className="flex items-center justify-between p-2 bg-muted rounded border text-[10px] font-bold uppercase">
                     <span>Watermark Enforcement</span>
-                    <Switch />
+                    <Switch defaultChecked />
                   </div>
                   <Button 
                     className="w-full bg-primary text-primary-foreground font-bold uppercase text-[10px] h-9 gap-2"
@@ -336,7 +365,16 @@ export default function AssignmentDetailPage() {
                 <CardHeader className="pb-3"><CardTitle className="text-xs font-bold uppercase text-blue-600">Billing & Final Invoice</CardTitle></CardHeader>
                 <CardContent className="space-y-4">
                   <div className="flex justify-between items-center p-3 bg-blue-500/10 rounded"><span className="text-xs font-bold">Outstanding</span><span className="text-lg font-bold font-mono">₹15,000</span></div>
-                  <div className="space-y-1"><Label className="text-[10px] uppercase text-muted-foreground">Out-of-pocket Expenses</Label><Input className="h-8 text-xs" /></div>
+                  <div className="space-y-1">
+                    <Label className="text-[10px] uppercase text-muted-foreground">Out-of-pocket Expenses</Label>
+                    <Input 
+                      className="h-8 text-xs" 
+                      placeholder="e.g. 500" 
+                      type="number"
+                      value={outOfPocketExpenses}
+                      onChange={(e) => setOutOfPocketExpenses(e.target.value)}
+                    />
+                  </div>
                   <Button 
                     variant="outline" 
                     className="w-full border-blue-500/20 text-blue-600 font-bold uppercase text-[10px] h-9 gap-2"
