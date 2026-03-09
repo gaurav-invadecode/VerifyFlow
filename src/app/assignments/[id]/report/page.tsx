@@ -25,7 +25,8 @@ import {
   AlertTriangle,
   CheckCircle2,
   TrendingUp,
-  FileSpreadsheet
+  FileSpreadsheet,
+  RotateCcw
 } from "lucide-react"
 import { mockAssignments } from "@/app/lib/mock-data"
 import { cn } from "@/lib/utils"
@@ -45,13 +46,33 @@ export default function ReportPreparationPage() {
   const [isModelLoading, setIsModelLoading] = useState(false)
   const [isModelInitialized, setIsModelInitialized] = useState(false)
   const [complianceResults, setComplianceResults] = useState<AiRegulatoryComplianceReviewOutput | null>(null)
+  const [activeTab, setActiveTab] = useState("narrative")
   
+  const [valuationValues, setValuationValues] = useState({
+    market: 42000000,
+    cost: 38500000,
+    income: 40000000,
+    marketWeight: 60,
+    costWeight: 40
+  })
+
   const [narratives, setNarratives] = useState([
     { title: 'Asset Description', content: '', status: 'Draft' },
     { title: 'Market Analysis', content: '', status: 'Draft' },
     { title: 'Valuation Methodology', content: '', status: 'Draft' },
     { title: 'Documents Referred', content: '', status: 'Draft' },
   ])
+
+  const finalValue = (valuationValues.market * (valuationValues.marketWeight / 100)) + 
+                     (valuationValues.cost * (valuationValues.costWeight / 100));
+
+  const formatCurrency = (val: number) => {
+    return new Intl.NumberFormat('en-IN', {
+      style: 'currency',
+      currency: 'INR',
+      maximumFractionDigits: 0
+    }).format(val);
+  }
 
   const handleAiDraft = async (title: string, index: number) => {
     setIsDrafting(title)
@@ -110,8 +131,57 @@ export default function ReportPreparationPage() {
     }, 1500)
   }
 
+  const handlePushToNarrative = () => {
+    const summaryText = `
+VALUATION CONCLUSION & DETERMINATION
+------------------------------------
+Based on the technical analysis and market data indices reviewed for this assignment, the following valuation determinations were reached:
+
+1. Market Approach (Comparison Method): ${formatCurrency(valuationValues.market)}
+2. Cost Approach (Depreciated Replacement): ${formatCurrency(valuationValues.cost)}
+3. Income Approach (Capitalization Method): ${formatCurrency(valuationValues.income)}
+
+Weighted Determination:
+The subject asset value is derived using a weighted reconciliation of the Market Approach (${valuationValues.marketWeight}%) and Cost Approach (${valuationValues.costWeight}%). 
+
+FINAL OPINION OF VALUE: ${formatCurrency(finalValue)}
+(Audit Anchor Hash: 0x8f2a...c91)
+    `.trim();
+
+    const newNarratives = narratives.map(n => {
+      if (n.title === 'Valuation Methodology') {
+        return {
+          ...n,
+          content: n.content ? `${n.content}\n\n${summaryText}` : summaryText,
+          status: 'Model Integrated'
+        }
+      }
+      return n
+    })
+
+    setNarratives(newNarratives)
+    setActiveTab("narrative")
+    toast({
+      title: "Model Data Pushed",
+      description: "Technical conclusion has been integrated into the Valuation Methodology narrative."
+    })
+  }
+
+  const handleResetModel = () => {
+    setValuationValues({
+      market: 42000000,
+      cost: 38500000,
+      income: 40000000,
+      marketWeight: 60,
+      costWeight: 40
+    })
+    toast({
+      title: "Model Reset",
+      description: "Valuation parameters have been restored to defaults."
+    })
+  }
+
   const handleReadyForReview = () => {
-    // Check if any narrative is empty
     const isAnyEmpty = narratives.some(n => !n.content.trim())
     if (isAnyEmpty) {
       toast({
@@ -124,7 +194,6 @@ export default function ReportPreparationPage() {
 
     setIsSubmitting(true)
     
-    // Simulate API/Workflow engine call
     setTimeout(() => {
       setIsSubmitting(false)
       toast({
@@ -202,7 +271,7 @@ export default function ReportPreparationPage() {
           </Alert>
         )}
 
-        <Tabs defaultValue="narrative" className="space-y-6">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
           <TabsList className="bg-white border w-full justify-start h-12 p-1 gap-2">
             <TabsTrigger value="narrative" className="gap-2"><Bot className="w-4 h-4" /> Narrative Drafting</TabsTrigger>
             <TabsTrigger value="valuation" className="gap-2"><Calculator className="w-4 h-4" /> Valuation Modeling</TabsTrigger>
@@ -220,7 +289,7 @@ export default function ReportPreparationPage() {
                         <CardDescription className="text-[10px]">
                           Status: <span className={cn(
                             "font-bold",
-                            section.status === 'AI Suggested' ? "text-accent" : "text-muted-foreground"
+                            section.status === 'AI Suggested' || section.status === 'Model Integrated' ? "text-accent" : "text-muted-foreground"
                           )}>{section.status}</span>
                         </CardDescription>
                       </div>
@@ -346,21 +415,36 @@ export default function ReportPreparationPage() {
                             <Label className="text-[10px] uppercase font-bold text-muted-foreground">Market Approach (Comparison Method)</Label>
                             <div className="relative">
                               <span className="absolute left-3 top-2.5 text-muted-foreground font-bold">₹</span>
-                              <Input type="number" defaultValue={42000000} className="pl-8 font-mono font-bold" />
+                              <Input 
+                                type="number" 
+                                value={valuationValues.market} 
+                                onChange={(e) => setValuationValues({...valuationValues, market: Number(e.target.value)})}
+                                className="pl-8 font-mono font-bold" 
+                              />
                             </div>
                           </div>
                           <div className="space-y-2">
                             <Label className="text-[10px] uppercase font-bold text-muted-foreground">Cost Approach (Depreciated Replacement)</Label>
                             <div className="relative">
                               <span className="absolute left-3 top-2.5 text-muted-foreground font-bold">₹</span>
-                              <Input type="number" defaultValue={38500000} className="pl-8 font-mono font-bold" />
+                              <Input 
+                                type="number" 
+                                value={valuationValues.cost} 
+                                onChange={(e) => setValuationValues({...valuationValues, cost: Number(e.target.value)})}
+                                className="pl-8 font-mono font-bold" 
+                              />
                             </div>
                           </div>
                           <div className="space-y-2">
                             <Label className="text-[10px] uppercase font-bold text-muted-foreground">Income Approach (Capitalization Method)</Label>
                             <div className="relative">
                               <span className="absolute left-3 top-2.5 text-muted-foreground font-bold">₹</span>
-                              <Input type="number" defaultValue={40000000} className="pl-8 font-mono font-bold" />
+                              <Input 
+                                type="number" 
+                                value={valuationValues.income} 
+                                onChange={(e) => setValuationValues({...valuationValues, income: Number(e.target.value)})}
+                                className="pl-8 font-mono font-bold" 
+                              />
                             </div>
                           </div>
                         </div>
@@ -371,12 +455,12 @@ export default function ReportPreparationPage() {
                           <h4 className="text-xs font-bold uppercase tracking-widest text-primary border-b border-primary/10 pb-2">Weighted Determination</h4>
                           <div className="space-y-4">
                             <div className="flex justify-between items-center text-sm">
-                              <span className="text-muted-foreground font-medium">Market Weight (60%)</span>
-                              <span className="font-bold font-mono">₹2,52,00,000</span>
+                              <span className="text-muted-foreground font-medium">Market Weight ({valuationValues.marketWeight}%)</span>
+                              <span className="font-bold font-mono">{formatCurrency(valuationValues.market * (valuationValues.marketWeight / 100))}</span>
                             </div>
                             <div className="flex justify-between items-center text-sm">
-                              <span className="text-muted-foreground font-medium">Cost Weight (40%)</span>
-                              <span className="font-bold font-mono">₹1,54,00,000</span>
+                              <span className="text-muted-foreground font-medium">Cost Weight ({valuationValues.costWeight}%)</span>
+                              <span className="font-bold font-mono">{formatCurrency(valuationValues.cost * (valuationValues.costWeight / 100))}</span>
                             </div>
                           </div>
                         </div>
@@ -385,7 +469,7 @@ export default function ReportPreparationPage() {
                           <div className="flex justify-between items-end">
                             <div>
                               <p className="text-[10px] font-bold uppercase text-primary mb-1 tracking-widest">Final Opinion of Value</p>
-                              <p className="text-4xl font-bold tracking-tighter text-foreground">₹4,06,00,000</p>
+                              <p className="text-4xl font-bold tracking-tighter text-foreground">{formatCurrency(finalValue)}</p>
                             </div>
                             <div className="flex flex-col items-end gap-2">
                               <Badge className="bg-green-600 uppercase text-[8px] font-bold tracking-widest">Balanced Opinion</Badge>
@@ -397,8 +481,13 @@ export default function ReportPreparationPage() {
                     </div>
                     
                     <div className="mt-8 pt-6 border-t flex justify-end gap-3">
-                      <Button variant="outline" className="text-xs font-bold uppercase h-10 px-6">Discard & Reset</Button>
-                      <Button className="bg-primary hover:opacity-90 font-bold uppercase text-xs h-10 px-8 shadow-lg shadow-primary/20">
+                      <Button variant="outline" className="text-xs font-bold uppercase h-10 px-6 gap-2" onClick={handleResetModel}>
+                        <RotateCcw className="w-3 h-3" /> Discard & Reset
+                      </Button>
+                      <Button 
+                        className="bg-primary hover:opacity-90 font-bold uppercase text-xs h-10 px-8 shadow-lg shadow-primary/20"
+                        onClick={handlePushToNarrative}
+                      >
                         Confirm & Push to Narrative
                       </Button>
                     </div>
