@@ -36,6 +36,7 @@ import {
   PieChart,
   Pie
 } from "recharts"
+import { SubStatus, StatusDisplayLabels } from "./lib/types"
 
 const utilizationData = [
   { name: 'Rajesh K.', usage: 85 },
@@ -171,7 +172,7 @@ export default function Dashboard() {
                   <div key={assignment.id} className="flex items-center justify-between p-4 rounded-lg border border-border bg-background hover:bg-secondary/20 transition-colors">
                     <div className="flex flex-col">
                       <div className="flex items-center gap-2 mb-1">
-                        <span className="text-[10px] font-mono font-bold text-muted-foreground">{assignment.id.toUpperCase()}</span>
+                        <span className="text-[10px] font-mono font-bold text-muted-foreground">{assignment.jobNumber || assignment.id.toUpperCase()}</span>
                         <span className="font-bold text-sm text-foreground">{assignment.title}</span>
                       </div>
                       <span className="text-xs text-muted-foreground">{assignment.clientName} • {assignment.assetType}</span>
@@ -179,9 +180,11 @@ export default function Dashboard() {
                     <div className="flex items-center gap-4">
                       <span className={cn(
                         "px-2 py-1 rounded-full text-[10px] font-bold border",
-                        assignment.status === 'Closed' ? "bg-green-100/10 text-green-600 border-green-600/20" : "bg-amber-500/10 text-amber-600 border-amber-500/20"
+                        assignment.subStatus === SubStatus.CLOSED || assignment.subStatus === SubStatus.ARCHIVED 
+                          ? "bg-green-100/10 text-green-600 border-green-600/20" 
+                          : "bg-amber-500/10 text-amber-600 border-amber-500/20"
                       )}>
-                        {assignment.status}
+                        {StatusDisplayLabels[assignment.subStatus]}
                       </span>
                     </div>
                   </div>
