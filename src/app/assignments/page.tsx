@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useEffect } from "react"
@@ -34,6 +35,7 @@ import {
   SelectValue 
 } from "@/components/ui/select"
 import { useToast } from "@/hooks/use-toast"
+import { StatusDisplayLabels } from "@/app/lib/types"
 
 export default function AssignmentsPage() {
   const [mounted, setMounted] = useState(false)
@@ -46,14 +48,13 @@ export default function AssignmentsPage() {
   }, [])
 
   const handleExportCSV = () => {
-    const headers = ["Job ID", "Title", "Client", "Asset Type", "Status", "Engineer", "Last Updated"]
+    const headers = ["Job ID", "Title", "Client", "Asset Type", "Status", "Last Updated"]
     const rows = mockAssignments.map(a => [
-      a.id.toUpperCase(),
+      a.jobNumber,
       a.title,
       a.clientName,
       a.assetType,
-      a.status,
-      a.team?.[0]?.name || 'Unassigned',
+      StatusDisplayLabels[a.subStatus],
       new Date(a.updatedAt).toLocaleDateString()
     ])
 
@@ -86,7 +87,7 @@ export default function AssignmentsPage() {
   const filteredAssignments = mockAssignments.filter(a => 
     a.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
     a.clientName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    a.id.toLowerCase().includes(searchTerm.toLowerCase())
+    a.jobNumber.toLowerCase().includes(searchTerm.toLowerCase())
   )
 
   return (
@@ -165,7 +166,7 @@ export default function AssignmentsPage() {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input 
               className="pl-10" 
-              placeholder="Search by job ID, client, or asset type..." 
+              placeholder="Search by job number, client, or asset type..." 
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
@@ -179,11 +180,11 @@ export default function AssignmentsPage() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="w-[100px]">Job ID</TableHead>
+                <TableHead className="w-[120px]">Job Number</TableHead>
                 <TableHead>Client & Assignment Title</TableHead>
                 <TableHead>Asset Type</TableHead>
-                <TableHead>Current Stage</TableHead>
-                <TableHead>Engineer</TableHead>
+                <TableHead>Sub-Status</TableHead>
+                <TableHead>Due Date</TableHead>
                 <TableHead>Last Updated</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
               </TableRow>
@@ -191,7 +192,7 @@ export default function AssignmentsPage() {
             <TableBody>
               {filteredAssignments.map((assignment) => (
                 <TableRow key={assignment.id} className="cursor-pointer hover:bg-secondary/10">
-                  <TableCell className="font-mono text-xs font-bold">{assignment.id.toUpperCase()}</TableCell>
+                  <TableCell className="font-mono text-[10px] font-bold">{assignment.jobNumber}</TableCell>
                   <TableCell>
                     <div className="flex flex-col">
                       <span className="font-semibold text-sm">{assignment.title}</span>
@@ -202,14 +203,14 @@ export default function AssignmentsPage() {
                   <TableCell>
                     <span className={cn(
                       "px-2 py-1 rounded-full text-[10px] font-bold border",
-                      assignment.status === 'Lead' ? "bg-muted text-muted-foreground border-muted" :
-                      assignment.status === 'Report Preparation' ? "bg-primary/10 text-primary border-primary/20" :
+                      assignment.macroStage === MacroStage.TERMINAL ? "bg-muted text-muted-foreground border-muted" :
+                      assignment.macroStage === MacroStage.REPORT_LIFECYCLE ? "bg-primary/10 text-primary border-primary/20" :
                       "bg-accent/10 text-accent border-accent/20"
                     )}>
-                      {assignment.status}
+                      {StatusDisplayLabels[assignment.subStatus]}
                     </span>
                   </TableCell>
-                  <TableCell className="text-sm">{assignment.team?.[0]?.name || 'Unassigned'}</TableCell>
+                  <TableCell className="text-xs">{new Date(assignment.dueDate).toLocaleDateString()}</TableCell>
                   <TableCell className="text-xs text-muted-foreground">
                     {mounted ? new Date(assignment.updatedAt).toLocaleDateString() : '...'}
                   </TableCell>
@@ -226,3 +227,4 @@ export default function AssignmentsPage() {
       </main>
     </div>
   )
+}

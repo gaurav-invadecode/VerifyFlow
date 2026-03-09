@@ -27,32 +27,30 @@ import {
   AlertTriangle,
   ShieldCheck,
   Zap,
-  Lock,
   History,
   FileCheck,
-  UserPlus,
-  MapPin,
   Camera,
-  Truck,
-  AlertCircle
+  AlertCircle,
+  ArrowLeft
 } from "lucide-react"
 import { mockAssignments } from "../../lib/mock-data"
 import { useParams, useRouter } from "next/navigation"
 import { cn } from "@/lib/utils"
 import Link from "next/link"
 import { useToast } from "@/hooks/use-toast"
+import { MacroStage, SubStatus, StatusDisplayLabels } from "@/app/lib/types"
 
-const stages = [
-  'Lead',
-  'Proposal & Quote',
-  'Advance & KYC',
-  'Assignment Initiation',
-  'Site & Data',
-  'Report Preparation',
-  'Review & Sign',
-  'Dispatch & Invoice',
-  'Closed'
-]
+const stages = Object.values(MacroStage);
+
+const stageLabels: Record<MacroStage, string> = {
+  [MacroStage.PRE_ENGAGEMENT]: 'Pre-Engagement',
+  [MacroStage.COMPLIANCE]: 'Compliance',
+  [MacroStage.EXECUTION]: 'Execution',
+  [MacroStage.REPORT_LIFECYCLE]: 'Reporting',
+  [MacroStage.FINANCIAL_DISPATCH]: 'Financial',
+  [MacroStage.POST_DELIVERY]: 'Post-Delivery',
+  [MacroStage.TERMINAL]: 'Closed'
+}
 
 const vaultChecklist = [
   { name: 'Property Title Deed', type: 'Ownership', required: true },
@@ -74,20 +72,30 @@ export default function AssignmentDetailPage() {
   const { toast } = useToast()
   const [mounted, setMounted] = useState(false)
   const assignment = mockAssignments.find(a => a.id === params.id) || mockAssignments[0]
-  const [currentStageIndex, setCurrentStageIndex] = useState(stages.indexOf(assignment.status))
+  const [currentMacroStage, setCurrentMacroStage] = useState<MacroStage>(assignment.macroStage)
 
   useEffect(() => {
     setMounted(true)
   }, [])
 
   const handleAdvanceStage = () => {
-    if (currentStageIndex < stages.length - 1) {
-      setCurrentStageIndex(currentStageIndex + 1)
-      toast({ title: "Workflow Advanced", description: `Moved to ${stages[currentStageIndex + 1]}` })
+    const currentIndex = stages.indexOf(currentMacroStage);
+    if (currentIndex < stages.length - 1) {
+      const nextStage = stages[currentIndex + 1] as MacroStage;
+      setCurrentMacroStage(nextStage)
+      toast({ title: "Workflow Advanced", description: `Moved to ${stageLabels[nextStage]}` })
     }
   }
 
   if (!mounted) return null
+
+  // Derived team members for display
+  const teamMembers = [
+    { id: assignment.assignees.bdId, role: 'Business Development', name: 'Amit Gupta' },
+    { id: assignment.assignees.engineerId, role: 'Lead Engineer', name: 'Rajesh Kumar' },
+    { id: assignment.assignees.chiefId, role: 'Reviewer', name: 'Dr. Mehta' },
+    { id: assignment.assignees.accountsId, role: 'Accounts', name: 'Priya Verma' },
+  ].filter(m => !!m.id);
 
   return (
     <div className="flex h-screen overflow-hidden bg-background">
@@ -97,9 +105,9 @@ export default function AssignmentDetailPage() {
           <div>
             <div className="flex items-center gap-2 mb-2">
               <span className="px-2 py-0.5 rounded bg-primary text-primary-foreground text-[10px] font-bold uppercase tracking-widest">
-                JOB ID: {assignment.id.toUpperCase()}
+                JOB ID: {assignment.jobNumber}
               </span>
-              <span className="text-muted-foreground font-bold text-[10px] uppercase tracking-widest">{assignment.assetType} • V{assignment.version}</span>
+              <span className="text-muted-foreground font-bold text-[10px] uppercase tracking-widest">{assignment.assetType} • V{assignment.versionNumber}</span>
             </div>
             <h1 className="text-3xl font-bold font-headline text-foreground">{assignment.title}</h1>
             <p className="text-muted-foreground font-medium">Client: {assignment.clientName}</p>
@@ -118,14 +126,15 @@ export default function AssignmentDetailPage() {
         <div className="relative mb-8 overflow-x-auto pb-4 bg-card p-6 rounded-xl border shadow-sm">
           <div className="flex justify-between min-w-[1000px] px-2">
             {stages.map((stage, idx) => {
-              const isPast = idx < currentStageIndex
-              const isCurrent = idx === currentStageIndex
+              const currentIdx = stages.indexOf(currentMacroStage);
+              const isPast = idx < currentIdx
+              const isCurrent = idx === currentIdx
               return (
                 <div key={stage} className="flex flex-col items-center flex-1 relative group">
                   {idx < stages.length - 1 && (
                     <div className={cn(
                       "absolute top-3 left-1/2 w-full h-0.5 z-0 transition-colors",
-                      idx < currentStageIndex ? "bg-primary" : "bg-border"
+                      idx < currentIdx ? "bg-primary" : "bg-border"
                     )} />
                   )}
                   <div className={cn(
@@ -133,14 +142,14 @@ export default function AssignmentDetailPage() {
                     isPast ? "bg-primary border-primary text-primary-foreground" :
                     isCurrent ? "bg-card border-primary text-primary shadow-md scale-110" :
                     "bg-card border-border text-muted-foreground"
-                  )} onClick={() => setCurrentStageIndex(idx)}>
+                  )} onClick={() => setCurrentMacroStage(stage as MacroStage)}>
                     {isPast ? <CheckCircle2 className="w-3.5 h-3.5" /> : idx + 1}
                   </div>
                   <span className={cn(
                     "mt-3 text-[8px] font-bold text-center px-1 uppercase tracking-tighter transition-colors max-w-[80px]",
                     isCurrent ? "text-primary" : "text-muted-foreground"
                   )}>
-                    {stage}
+                    {stageLabels[stage as MacroStage]}
                   </span>
                 </div>
               )
@@ -154,83 +163,59 @@ export default function AssignmentDetailPage() {
             <div className="flex items-center gap-2">
               <Zap className="w-4 h-4 text-primary" />
               <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground">
-                Action Workspace: {stages[currentStageIndex]}
+                Action Workspace: {stageLabels[currentMacroStage]}
               </h3>
             </div>
-            {currentStageIndex < stages.length - 1 && (
+            {stages.indexOf(currentMacroStage) < stages.length - 1 && (
               <Button variant="ghost" size="sm" className="text-[10px] font-bold uppercase text-primary" onClick={handleAdvanceStage}>
-                Advance to {stages[currentStageIndex + 1]} <Zap className="w-3 h-3 ml-1 fill-primary" />
+                Advance Workflow <Zap className="w-3 h-3 ml-1 fill-primary" />
               </Button>
             )}
           </div>
 
-          {stages[currentStageIndex] === 'Advance & KYC' && (
+          {currentMacroStage === MacroStage.COMPLIANCE && (
             <Card className="border-none shadow-sm bg-blue-500/10 border-l-4 border-l-blue-500">
               <CardContent className="p-6 flex justify-between items-center">
                 <div className="space-y-1">
-                  <p className="text-sm font-bold text-blue-500">Financial Clearance Required</p>
-                  <p className="text-xs text-muted-foreground">Issue proforma and confirm advance receipt to initiate assignment.</p>
+                  <p className="text-sm font-bold text-blue-500">Compliance & KYC Clearance</p>
+                  <p className="text-xs text-muted-foreground">Verify mandatory documents and confirm advance receipt to initiate assignment.</p>
                 </div>
                 <div className="flex gap-2">
-                  <Button size="sm" variant="outline" className="text-[10px] font-bold uppercase border-blue-500/20">Re-Issue Proforma</Button>
+                  <Button size="sm" variant="outline" className="text-[10px] font-bold uppercase border-blue-500/20">Check KYC Status</Button>
                   <Button size="sm" className="bg-blue-600 text-white text-[10px] font-bold uppercase">Confirm Advance</Button>
                 </div>
               </CardContent>
             </Card>
           )}
 
-          {stages[currentStageIndex] === 'Assignment Initiation' && (
+          {currentMacroStage === MacroStage.EXECUTION && (
             <Card className="border-none shadow-sm bg-indigo-500/10 border-l-4 border-l-indigo-500">
               <CardContent className="p-6 grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-bold uppercase text-muted-foreground">Assign Lead Engineer</Label>
-                  <Select defaultValue="u1">
-                    <SelectTrigger className="h-9 text-xs"><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="u1">Rajesh Kumar</SelectItem>
-                      <SelectItem value="u2">Sarah Smith</SelectItem>
-                    </SelectContent>
-                  </Select>
+                  <Label className="text-[10px] font-bold uppercase text-muted-foreground">Site Progress</Label>
+                  <div className="flex items-center gap-2 text-sm font-bold">
+                    <Badge className="bg-green-600 text-white text-[10px]">GPS TRACKING ACTIVE</Badge>
+                  </div>
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-bold uppercase text-muted-foreground">Reviewer</Label>
-                  <Select defaultValue="u3">
-                    <SelectTrigger className="h-9 text-xs"><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="u3">Dr. Mehta</SelectItem>
-                    </SelectContent>
-                  </Select>
+                  <Label className="text-[10px] font-bold uppercase text-muted-foreground">Lead Engineer</Label>
+                  <p className="text-sm font-bold">Rajesh Kumar</p>
                 </div>
                 <div className="flex items-end">
-                  <Button className="w-full h-9 bg-indigo-600 font-bold uppercase text-[10px]">Fix Resource Plan</Button>
+                  <Link href={`/assignments/${assignment.id}/site-visit`} className="w-full">
+                    <Button className="w-full h-9 bg-indigo-600 font-bold uppercase text-[10px] gap-2">
+                      <Camera className="w-4 h-4" /> Open Field SOP Form
+                    </Button>
+                  </Link>
                 </div>
               </CardContent>
             </Card>
           )}
 
-          {stages[currentStageIndex] === 'Site & Data' && (
-            <Card className="border-none shadow-sm bg-green-500/10 border-l-4 border-l-green-500">
-              <CardContent className="p-6 flex justify-between items-center">
-                <div className="flex items-center gap-4">
-                  <div className="flex flex-col">
-                    <span className="text-[10px] text-muted-foreground uppercase font-bold">Site Progress</span>
-                    <span className="text-sm font-bold">Technician En-Route</span>
-                  </div>
-                  <Badge className="bg-green-600 text-white text-[10px]">GPS TRACKING ACTIVE</Badge>
-                </div>
-                <Link href={`/assignments/${assignment.id}/site-visit`}>
-                  <Button className="bg-green-600 hover:bg-green-700 font-bold uppercase text-[10px] gap-2 h-9">
-                    <Camera className="w-4 h-4" /> Open Field SOP Form
-                  </Button>
-                </Link>
-              </CardContent>
-            </Card>
-          )}
-
-          {stages[currentStageIndex] === 'Report Preparation' && (
+          {currentMacroStage === MacroStage.REPORT_LIFECYCLE && (
             <Card className="border-none shadow-sm bg-primary/10 border-l-4 border-l-primary">
               <CardHeader className="pb-3 flex flex-row items-center justify-between">
-                <CardTitle className="text-sm font-bold uppercase tracking-widest">Technical Workflow (11 Sub-tasks)</CardTitle>
+                <CardTitle className="text-sm font-bold uppercase tracking-widest">Technical Workflow (Drafting)</CardTitle>
                 <Link href={`/assignments/${assignment.id}/report`}>
                   <Button className="bg-primary text-primary-foreground font-bold uppercase text-[10px] h-8">Open Report Workspace</Button>
                 </Link>
@@ -247,22 +232,7 @@ export default function AssignmentDetailPage() {
             </Card>
           )}
 
-          {stages[currentStageIndex] === 'Review & Sign' && (
-            <Card className="border-none shadow-sm bg-purple-500/10 border-l-4 border-l-purple-500">
-              <CardContent className="p-6 flex justify-between items-center">
-                <div className="space-y-1">
-                  <p className="text-sm font-bold text-purple-600">Final Review Cycle V1.0</p>
-                  <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-tight">SHA-256 HASH VERIFIED: 0x8a...2d</p>
-                </div>
-                <div className="flex gap-2">
-                  <Button variant="outline" className="text-[10px] font-bold uppercase border-purple-500/20">Request Revision</Button>
-                  <Button className="bg-purple-600 text-white text-[10px] font-bold uppercase h-9">Approve & Sign-off</Button>
-                </div>
-              </CardContent>
-            </Card>
-          )}
-
-          {stages[currentStageIndex] === 'Dispatch & Invoice' && (
+          {currentMacroStage === MacroStage.FINANCIAL_DISPATCH && (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               <Card className="border-none shadow-sm border-l-4 border-l-primary bg-card">
                 <CardHeader className="pb-3"><CardTitle className="text-xs font-bold uppercase text-primary">Dispatch Confirmation</CardTitle></CardHeader>
@@ -385,8 +355,11 @@ export default function AssignmentDetailPage() {
                   <CardHeader><CardTitle className="text-sm font-bold uppercase tracking-widest text-muted-foreground">Version History</CardTitle></CardHeader>
                   <CardContent className="space-y-4">
                     <div className="flex items-center gap-3 p-3 bg-muted rounded border-l-2 border-l-primary">
-                      <div className="w-8 h-8 rounded bg-card flex items-center justify-center text-[10px] font-bold border">V1</div>
-                      <div className="flex-1"><p className="text-xs font-bold">Initial Draft</p><p className="text-[10px] text-muted-foreground uppercase">14/03/2024 • Sent to CE</p></div>
+                      <div className="w-8 h-8 rounded bg-card flex items-center justify-center text-[10px] font-bold border">V{assignment.versionNumber}</div>
+                      <div className="flex-1">
+                        <p className="text-xs font-bold">Current Working Version</p>
+                        <p className="text-[10px] text-muted-foreground uppercase">{new Date(assignment.updatedAt).toLocaleDateString()} • In Workflow</p>
+                      </div>
                     </div>
                   </CardContent>
                 </Card>
@@ -423,15 +396,15 @@ export default function AssignmentDetailPage() {
                   <CardContent className="space-y-4">
                     <div className="p-6 rounded-xl bg-muted text-foreground space-y-4">
                       <div className="flex items-center gap-3"><Bot className="w-6 h-6 text-primary" /><h4 className="font-bold uppercase tracking-widest text-sm">System Insights</h4></div>
-                      <p className="text-xs text-muted-foreground leading-relaxed font-medium italic">"Current stage: {stages[currentStageIndex]}. OCR has verified Title Deed and KYC. Independence verified."</p>
+                      <p className="text-xs text-muted-foreground leading-relaxed font-medium italic">"Current stage: {StatusDisplayLabels[assignment.subStatus]}. Compliance checks verified. Last audit anchor: {assignment.lastAuditHash}"</p>
                     </div>
                   </CardContent>
                 </Card>
                 <Card className="border shadow-sm">
                    <CardHeader><CardTitle className="text-sm font-bold uppercase tracking-widest text-muted-foreground">Resource Team</CardTitle></CardHeader>
                    <CardContent className="space-y-4">
-                      {assignment.team.map(member => (
-                        <div key={member.userId} className="flex items-center justify-between">
+                      {teamMembers.map(member => (
+                        <div key={member.id + member.role} className="flex items-center justify-between">
                           <div className="flex items-center gap-2">
                             <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center text-[10px] font-bold">{member.name[0]}</div>
                             <div><p className="text-xs font-bold">{member.name}</p><p className="text-[10px] text-muted-foreground uppercase tracking-tight">{member.role}</p></div>
