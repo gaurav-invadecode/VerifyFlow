@@ -9,3 +9,4 @@ import '@/ai/flows/ai-query-response-flow.ts';
 import '@/ai/flows/ai-win-loss-analysis-flow.ts';
 import '@/ai/flows/ai-resource-allocation-flow.ts';
 import '@/ai/flows/ai-engagement-letter-flow.ts';
+import '@/ai/flows/ai-lead-intelligence-flow.ts';

@@ -1,7 +1,6 @@
-
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { SidebarNav } from "@/components/layout/sidebar-nav"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
@@ -28,13 +27,16 @@ import {
   Bot,
   Loader2,
   Sparkles,
-  AlertTriangle
+  AlertTriangle,
+  Lightbulb,
+  Search
 } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { cn } from "@/lib/utils"
 import { useToast } from "@/hooks/use-toast"
 import { mockClients, mockAssignments } from "@/app/lib/mock-data"
+import { aiLeadIntelligenceAnalysis, AiLeadIntelligenceOutput } from "@/ai/flows/ai-lead-intelligence-flow"
 
 const steps = [
   { id: 1, title: 'Lead Intake', icon: Building2 },
@@ -47,15 +49,54 @@ export default function NewLeadPage() {
   const { toast } = useToast()
   const [currentStep, setCurrentStep] = useState(1)
   const [isFetchingTemplate, setIsFetchingTemplate] = useState(false)
+  const [isAnalyzing, setIsAnalyzing] = useState(false)
+  const [aiIntelligence, setAiIntelligence] = useState<AiLeadIntelligenceOutput | null>(null)
+  
+  // Form State
   const [assetType, setAssetType] = useState<string>("")
   const [scope, setScope] = useState<string>("")
   const [clientName, setClientName] = useState("")
 
-  const handleNext = () => setCurrentStep(prev => Math.min(prev + 1, 3))
+  const handleNext = () => {
+    if (currentStep === 2) {
+      runIntelligenceAnalysis()
+    }
+    setCurrentStep(prev => Math.min(prev + 1, 3))
+  }
   const handleBack = () => setCurrentStep(prev => Math.max(prev - 1, 1))
+  
   const handleSave = () => {
     toast({ title: "Lead Record Created", description: "Linked to BD pipeline with compliance tracking enabled." })
     router.push('/leads')
+  }
+
+  const runIntelligenceAnalysis = async () => {
+    if (!assetType || !clientName) return;
+    
+    setIsAnalyzing(true)
+    try {
+      const result = await aiLeadIntelligenceAnalysis({
+        clientName,
+        assetType,
+        requirements: scope,
+        pastAssignments: mockAssignments.slice(0, 10).map(a => ({
+          id: a.id,
+          title: a.title,
+          clientName: a.clientName,
+          assetType: a.assetType
+        })),
+        pastClients: mockClients.slice(0, 10).map(c => ({
+          id: c.id,
+          name: c.name,
+          company: c.company
+        }))
+      })
+      setAiIntelligence(result)
+    } catch (error) {
+      console.error("AI Analysis failed", error)
+    } finally {
+      setIsAnalyzing(false)
+    }
   }
 
   const fetchAiTemplate = () => {
@@ -76,20 +117,18 @@ Scope includes:
     }, 1200)
   }
 
-  // Simulate Conflict Check
+  // Simulate Conflict Check (Basic)
   const conflictHits = clientName ? mockClients.filter(c => 
     c.name.toLowerCase().includes(clientName.toLowerCase()) || 
     c.company?.toLowerCase().includes(clientName.toLowerCase())
   ) : []
-
-  const historicalJobs = assetType ? mockAssignments.filter(a => a.assetType === assetType) : []
 
   return (
     <div className="flex h-screen overflow-hidden bg-background">
       <SidebarNav />
       <main className="flex-1 overflow-y-auto p-8">
         <header className="mb-8">
-          <Link href="/leads" className="text-xs font-bold text-muted-foreground hover:text-primary flex items-center gap-1 mb-4 uppercase tracking-widest">
+          <Link href="/leads" className="text-xs font-bold text-muted-foreground hover:text-primary flex items-center gap-1 mb-4 uppercase tracking-widest text-primary">
             <ArrowLeft className="w-3 h-3" /> Back to CRM Pipeline
           </Link>
           <h1 className="text-3xl font-bold font-headline text-foreground">New Lead Intake Wizard</h1>
@@ -164,7 +203,7 @@ Scope includes:
                 </div>
                 <div className="space-y-2">
                   <Label>Contact Phone</Label>
-                  <Input placeholder="+1..." />
+                  <Input placeholder="+91..." />
                 </div>
                 <div className="space-y-2">
                   <Label>Work Email</Label>
@@ -190,7 +229,7 @@ Scope includes:
                   size="sm" 
                   onClick={fetchAiTemplate} 
                   disabled={isFetchingTemplate}
-                  className="gap-2 text-primary border-primary/20 hover:bg-primary/5"
+                  className="gap-2 text-primary border-primary/20 hover:bg-primary/5 font-bold uppercase text-[10px]"
                 >
                   {isFetchingTemplate ? <Loader2 className="w-3 h-3 animate-spin" /> : <Sparkles className="w-3 h-3" />}
                   AI Scope Suggestion
@@ -256,13 +295,83 @@ Scope includes:
 
           {currentStep === 3 && (
             <div className="space-y-6">
-              <Card className="border shadow-sm border-l-4 border-l-primary">
+              {isAnalyzing && (
+                <Card className="border-accent bg-accent/5 animate-pulse">
+                  <CardContent className="p-12 flex flex-col items-center justify-center text-center space-y-4">
+                    <Loader2 className="w-10 h-10 text-accent animate-spin" />
+                    <div className="space-y-2">
+                      <h3 className="font-bold text-accent font-headline">AI Intelligence Analysis in Progress</h3>
+                      <p className="text-xs text-muted-foreground">Cross-referencing lead metadata with historical assignments and client behavior...</p>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
+
+              {aiIntelligence && !isAnalyzing && (
+                <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+                  <Card className="border-primary/20 bg-primary/5 border-l-4 border-l-primary">
+                    <CardHeader className="pb-2">
+                      <div className="flex items-center gap-2">
+                        <Bot className="w-5 h-5 text-primary" />
+                        <CardTitle className="text-lg font-headline text-primary">Strategic Intelligence Insights</CardTitle>
+                      </div>
+                    </CardHeader>
+                    <CardContent className="space-y-4 pt-2">
+                      <div className="p-4 bg-white dark:bg-slate-900 rounded-xl border border-primary/10 shadow-sm">
+                        <div className="flex items-start gap-3">
+                          <Lightbulb className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
+                          <p className="text-sm font-medium leading-relaxed italic text-slate-700 dark:text-slate-300">
+                            "{aiIntelligence.strategicInsights}"
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div className="space-y-3">
+                          <h4 className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground flex items-center gap-2">
+                            <History className="w-3.5 h-3.5" /> Similar Past Assignments
+                          </h4>
+                          <div className="space-y-2">
+                            {aiIntelligence.suggestedAssignments.map((job, idx) => (
+                              <div key={idx} className="p-3 bg-white dark:bg-slate-900 rounded-lg border text-xs group hover:border-primary transition-all">
+                                <p className="font-bold text-slate-900 dark:text-slate-100">{job.title}</p>
+                                <p className="text-[10px] text-muted-foreground mb-2">Client: {job.clientName}</p>
+                                <div className="p-2 bg-slate-50 dark:bg-black/20 rounded text-[9px] border-l-2 border-primary/30">
+                                  {job.similarityReason}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+
+                        <div className="space-y-3">
+                          <h4 className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground flex items-center gap-2">
+                            <Building2 className="w-3.5 h-3.5" /> Related Sector Clients
+                          </h4>
+                          <div className="space-y-2">
+                            {aiIntelligence.suggestedClients.map((client, idx) => (
+                              <div key={idx} className="p-3 bg-white dark:bg-slate-900 rounded-lg border text-xs group hover:border-accent transition-all">
+                                <p className="font-bold text-slate-900 dark:text-slate-100">{client.name}</p>
+                                <div className="mt-2 text-[9px] text-muted-foreground">
+                                  <span className="font-bold text-accent uppercase">Match Reason:</span> {client.matchReason}
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+              )}
+
+              <Card className="border shadow-sm border-l-4 border-l-destructive/50">
                 <CardHeader>
                   <div className="flex items-center gap-2">
-                    <ShieldCheck className="w-5 h-5 text-primary" />
-                    <CardTitle className="text-lg font-headline">Compliance & Conflict Check</CardTitle>
+                    <ShieldCheck className="w-5 h-5 text-destructive" />
+                    <CardTitle className="text-lg font-headline">Conflict & Independence Check</CardTitle>
                   </div>
-                  <CardDescription>Verification against existing client and assignment database.</CardDescription>
+                  <CardDescription>Verified against existing client database.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   {conflictHits.length > 0 ? (
@@ -291,45 +400,6 @@ Scope includes:
                       </div>
                     </div>
                   )}
-                </CardContent>
-              </Card>
-
-              <Card className="border bg-primary/5">
-                <CardHeader>
-                  <div className="flex items-center gap-2">
-                    <Bot className="w-5 h-5 text-primary" />
-                    <CardTitle className="text-lg font-headline">AI Fee Benchmarking</CardTitle>
-                  </div>
-                  <CardDescription>Historical data suggests the following fee structure for this service line.</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="space-y-2">
-                    <h4 className="text-[10px] font-bold uppercase tracking-widest text-primary flex items-center gap-2">
-                      <History className="w-3 h-3" /> Historical Comps
-                    </h4>
-                    <div className="grid grid-cols-1 gap-2">
-                      {historicalJobs.length > 0 ? historicalJobs.map(job => (
-                        <div key={job.id} className="bg-card p-3 rounded border border-border flex justify-between items-center group hover:border-primary transition-colors">
-                          <div>
-                            <p className="text-sm font-bold">{job.title}</p>
-                            <p className="text-[10px] text-muted-foreground uppercase">Matched on Service Line: {job.assetType}</p>
-                          </div>
-                          <span className="text-xs font-bold font-mono text-primary">₹{job.estimatedFee.toLocaleString()}</span>
-                        </div>
-                      )) : (
-                        <p className="text-xs text-muted-foreground italic">No identical service line matches found. Showing general averages.</p>
-                      )}
-                    </div>
-                  </div>
-                  <div className="p-4 bg-card rounded border border-border border-l-4 border-l-primary shadow-sm">
-                    <h4 className="text-[10px] font-bold uppercase tracking-widest text-primary mb-2 flex items-center gap-2">
-                      <Zap className="w-3 h-3" /> Recommended Fee Range
-                    </h4>
-                    <div className="flex items-end gap-2">
-                      <span className="text-2xl font-bold text-foreground">₹12,000 - ₹18,000</span>
-                      <span className="text-[10px] font-bold text-muted-foreground mb-1">Based on complexity and service line standards.</span>
-                    </div>
-                  </div>
                 </CardContent>
               </Card>
             </div>
