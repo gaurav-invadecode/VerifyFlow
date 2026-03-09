@@ -491,7 +491,7 @@ export default function LeadDetailPage() {
                 </div>
                 <h3 className="text-2xl font-bold text-slate-900 dark:text-white mb-3">Engagement Letter Generator</h3>
                 <p className="text-sm text-slate-500 max-w-sm mx-auto mb-10 leading-relaxed font-medium">
-                  Formal engagement letters are auto-generated once a quotation reaches the "Accepted" stage. The AI ensures all {{{lead.regulatoryBody || 'IBBI'}}} standards are met.
+                  Formal engagement letters are auto-generated once a quotation reaches the "Accepted" stage. The AI ensures all {lead.regulatoryBody || 'IBBI'} standards are met.
                 </p>
                 {quoteStatus === 'Accepted' ? (
                   <Button onClick={runEngagementLetterDrafting} disabled={isDraftingLetter} className="bg-primary hover:bg-primary/90 gap-2 uppercase text-xs font-bold tracking-widest h-12 px-10 shadow-xl shadow-primary/20 transition-all hover:scale-105">
