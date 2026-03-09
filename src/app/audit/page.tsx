@@ -41,25 +41,25 @@ export default function AuditLogPage() {
         </header>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-          <Card>
+          <Card className="border-none shadow-sm bg-card">
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">Total Actions Logged</CardTitle>
+              <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-widest">Total Actions Logged</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">12,408</div>
             </CardContent>
           </Card>
-          <Card>
+          <Card className="border-none shadow-sm bg-card">
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">Integrity Status</CardTitle>
+              <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-widest">Integrity Status</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold text-green-600">Verified</div>
             </CardContent>
           </Card>
-          <Card>
+          <Card className="border-none shadow-sm bg-card">
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">Last Verification</CardTitle>
+              <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-widest">Last Verification</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">2 mins ago</div>
@@ -67,48 +67,42 @@ export default function AuditLogPage() {
           </Card>
         </div>
 
-        <div className="bg-white rounded-lg border shadow-sm">
-          <div className="p-4 border-b bg-secondary/20 flex justify-between items-center">
-            <span className="text-sm font-semibold">Activity Stream</span>
-            <Button variant="ghost" size="sm" className="gap-1">
+        <div className="bg-card rounded-lg border shadow-sm overflow-hidden">
+          <div className="p-4 border-b bg-muted/50 flex justify-between items-center">
+            <span className="text-sm font-bold uppercase tracking-widest">Activity Stream</span>
+            <Button variant="ghost" size="sm" className="gap-1 text-[10px] font-bold uppercase">
               <Filter className="w-3 h-3" /> Filter Log
             </Button>
           </div>
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="w-[180px]">Timestamp</TableHead>
-                <TableHead>User</TableHead>
-                <TableHead>Assignment</TableHead>
-                <TableHead>Action</TableHead>
-                <TableHead>Details</TableHead>
-                <TableHead className="text-right">Hash Signature</TableHead>
+                <TableHead className="w-[180px] text-[10px] font-bold uppercase tracking-widest">Timestamp</TableHead>
+                <TableHead className="text-[10px] font-bold uppercase tracking-widest">User</TableHead>
+                <TableHead className="text-[10px] font-bold uppercase tracking-widest">Assignment</TableHead>
+                <TableHead className="text-[10px] font-bold uppercase tracking-widest">Action</TableHead>
+                <TableHead className="text-[10px] font-bold uppercase tracking-widest">Details</TableHead>
+                <TableHead className="text-right text-[10px] font-bold uppercase tracking-widest">Hash Signature</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {mockAuditLogs.map((log) => (
-                <TableRow key={log.id}>
+                <TableRow key={log.id} className="hover:bg-secondary/10">
                   <TableCell className="text-xs font-mono">
                     {mounted ? new Date(log.timestamp).toLocaleString() : '...'}
                   </TableCell>
                   <TableCell>
-                    <span className="font-medium text-sm">{log.userName}</span>
+                    <span className="font-medium text-sm">{log.actor.name}</span>
                   </TableCell>
                   <TableCell className="text-sm font-mono text-xs">{log.assignmentId.toUpperCase()}</TableCell>
                   <TableCell>
-                    <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-secondary border">
+                    <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-muted border">
                       {log.action.toUpperCase()}
                     </span>
                   </TableCell>
                   <TableCell>
                     <div className="flex flex-col gap-1">
                       <span className="text-sm">{log.details}</span>
-                      {log.beforeValue && (
-                        <div className="text-[10px] flex gap-2">
-                          <span className="text-red-600 line-through">From: {log.beforeValue}</span>
-                          <span className="text-green-600">To: {log.afterValue}</span>
-                        </div>
-                      )}
                     </div>
                   </TableCell>
                   <TableCell className="text-right">

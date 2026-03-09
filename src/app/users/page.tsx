@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useEffect } from "react"
@@ -19,12 +20,9 @@ import {
   UserPlus, 
   Search, 
   Filter, 
-  MoreHorizontal, 
   ShieldCheck, 
-  Briefcase,
   UserCheck,
-  MapPin,
-  CheckCircle2
+  MapPin
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { mockUsers } from "../lib/mock-data"
@@ -99,15 +97,15 @@ export default function UserManagementPage() {
             </div>
             <p className="text-muted-foreground">Manage roles, cross-branch access, and track workloads.</p>
           </div>
-          <Button className="gap-2 bg-accent hover:opacity-90">
+          <Button className="gap-2 bg-primary text-primary-foreground font-bold">
             <UserPlus className="w-4 h-4" /> Provision New User
           </Button>
         </header>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-          <Card>
+          <Card className="border-none shadow-sm bg-card">
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">Active Professional Staff</CardTitle>
+              <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-widest">Active Professional Staff</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="flex items-center gap-2">
@@ -116,9 +114,9 @@ export default function UserManagementPage() {
               </div>
             </CardContent>
           </Card>
-          <Card>
+          <Card className="border-none shadow-sm bg-card">
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">Cross-Branch Enabled</CardTitle>
+              <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-widest">Cross-Branch Enabled</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="flex items-center gap-2">
@@ -127,9 +125,9 @@ export default function UserManagementPage() {
               </div>
             </CardContent>
           </Card>
-          <Card>
+          <Card className="border-none shadow-sm bg-card">
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">RBAC Integrity Status</CardTitle>
+              <CardTitle className="text-sm font-medium text-muted-foreground uppercase tracking-widest">RBAC Integrity Status</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="flex items-center gap-2">
@@ -155,21 +153,21 @@ export default function UserManagementPage() {
           </Button>
         </div>
 
-        <div className="bg-white rounded-lg border shadow-sm">
+        <div className="bg-card rounded-lg border shadow-sm overflow-hidden">
           <Table>
-            <TableHeader>
+            <TableHeader className="bg-muted/50">
               <TableRow>
-                <TableHead>User / Email</TableHead>
-                <TableHead>System Role</TableHead>
-                <TableHead>Home Branch</TableHead>
-                <TableHead>Branch Access</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
+                <TableHead className="text-[10px] font-bold uppercase tracking-widest">User / Email</TableHead>
+                <TableHead className="text-[10px] font-bold uppercase tracking-widest">System Role</TableHead>
+                <TableHead className="text-[10px] font-bold uppercase tracking-widest">Home Branch</TableHead>
+                <TableHead className="text-[10px] font-bold uppercase tracking-widest">Branch Access</TableHead>
+                <TableHead className="text-[10px] font-bold uppercase tracking-widest">Status</TableHead>
+                <TableHead className="text-right text-[10px] font-bold uppercase tracking-widest">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {filteredUsers.map((user) => (
-                <TableRow key={user.id} className="hover:bg-secondary/5">
+                <TableRow key={user.id} className="hover:bg-secondary/10">
                   <TableCell>
                     <div className="flex items-center gap-3">
                       <div className="w-8 h-8 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center text-primary text-[10px] font-bold">
@@ -195,22 +193,24 @@ export default function UserManagementPage() {
                   <TableCell>
                     <div className="flex flex-wrap gap-1 max-w-[200px]">
                       {user.accessibleBranches.map(branch => (
-                        <Badge key={branch} className="text-[8px] bg-slate-100 text-slate-700 hover:bg-slate-100 border-none font-bold">
-                          {branch.toUpperCase()}
+                        <Badge key={branch} className="text-[8px] bg-muted text-muted-foreground hover:bg-muted border-none font-bold uppercase">
+                          {branch}
                         </Badge>
                       ))}
                     </div>
                   </TableCell>
                   <TableCell>
                     <Badge className={cn(
-                      "text-[10px] uppercase font-bold",
-                      user.status === 'Active' ? "bg-green-50 text-green-700 border-green-200" : "bg-red-50 text-red-700 border-red-200"
+                      "text-[10px] uppercase font-bold border",
+                      user.status === 'Active' 
+                        ? "bg-green-500/10 text-green-600 border-green-500/20" 
+                        : "bg-red-500/10 text-red-600 border-red-500/20"
                     )}>
                       {user.status}
                     </Badge>
                   </TableCell>
                   <TableCell className="text-right">
-                    <Button variant="ghost" size="sm" className="font-bold text-primary text-xs" onClick={() => handleOpenAccess(user)}>
+                    <Button variant="ghost" size="sm" className="font-bold text-primary text-xs uppercase tracking-widest" onClick={() => handleOpenAccess(user)}>
                       Manage Access
                     </Button>
                   </TableCell>
@@ -260,7 +260,7 @@ export default function UserManagementPage() {
             </div>
             <DialogFooter>
               <Button variant="outline" onClick={() => setIsAccessDialogOpen(false)}>Cancel</Button>
-              <Button onClick={saveAccessChanges} className="bg-primary">Save Permissions</Button>
+              <Button onClick={saveAccessChanges} className="bg-primary text-primary-foreground">Save Permissions</Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>

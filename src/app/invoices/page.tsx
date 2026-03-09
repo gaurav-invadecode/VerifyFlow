@@ -13,8 +13,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
-import { Input } from "@/components/ui/input"
-import { Search, Filter, Download, CreditCard, Clock, AlertTriangle, ArrowUpRight } from "lucide-react"
+import { Download } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 const mockInvoices = [
@@ -26,50 +25,50 @@ const mockInvoices = [
 
 export default function InvoicesPage() {
   return (
-    <div className="flex h-screen overflow-hidden bg-slate-50">
+    <div className="flex h-screen overflow-hidden bg-background">
       <SidebarNav />
       <main className="flex-1 overflow-y-auto p-8">
         <header className="flex items-center justify-between mb-8">
           <div>
-            <h1 className="text-3xl font-bold font-headline text-slate-900">Receivables & Invoicing</h1>
+            <h1 className="text-3xl font-bold font-headline text-primary">Receivables & Invoicing</h1>
             <p className="text-muted-foreground">Regulatory financial management with CGST/SGST auditability.</p>
           </div>
           <div className="flex gap-3">
             <Button variant="outline" className="gap-2 font-bold uppercase tracking-widest text-[10px]">
               <Download className="w-3 h-3" /> Tally Export (XML)
             </Button>
-            <Button className="bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold uppercase tracking-widest text-[10px]">Generate Batch Invoices</Button>
+            <Button className="bg-primary text-primary-foreground hover:opacity-90 font-bold uppercase tracking-widest text-[10px]">Generate Batch Invoices</Button>
           </div>
         </header>
 
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
-          <Card className="border-none shadow-sm bg-white">
+          <Card className="border-none shadow-sm bg-card">
             <CardHeader className="pb-2">
-              <CardTitle className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Total Receivables</CardTitle>
+              <CardTitle className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Total Receivables</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">₹142,500</div>
+              <div className="text-2xl font-bold">₹1,42,500</div>
             </CardContent>
           </Card>
-          <Card className="border-none shadow-sm bg-white">
+          <Card className="border-none shadow-sm bg-card">
             <CardHeader className="pb-2">
-              <CardTitle className="text-[10px] font-bold uppercase tracking-widest text-slate-400">0-30 Days</CardTitle>
+              <CardTitle className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">0-30 Days</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold text-green-600">₹48,200</div>
             </CardContent>
           </Card>
-          <Card className="border-none shadow-sm bg-white">
+          <Card className="border-none shadow-sm bg-card">
             <CardHeader className="pb-2">
-              <CardTitle className="text-[10px] font-bold uppercase tracking-widest text-slate-400">31-60 Days</CardTitle>
+              <CardTitle className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">31-60 Days</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold text-amber-500">₹22,400</div>
             </CardContent>
           </Card>
-          <Card className="border-none shadow-sm bg-white">
+          <Card className="border-none shadow-sm bg-card">
             <CardHeader className="pb-2">
-              <CardTitle className="text-[10px] font-bold uppercase tracking-widest text-slate-400">90+ Days (Critical)</CardTitle>
+              <CardTitle className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">90+ Days (Critical)</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold text-red-600">₹12,400</div>
@@ -77,9 +76,9 @@ export default function InvoicesPage() {
           </Card>
         </div>
 
-        <div className="bg-white rounded-xl border border-slate-100 shadow-sm overflow-hidden">
+        <div className="bg-card rounded-xl border border-border shadow-sm overflow-hidden">
           <Table>
-            <TableHeader className="bg-slate-50">
+            <TableHeader className="bg-muted/50">
               <TableRow>
                 <TableHead className="text-[10px] font-bold uppercase tracking-widest">Document ID</TableHead>
                 <TableHead className="text-[10px] font-bold uppercase tracking-widest">Type</TableHead>
@@ -94,9 +93,8 @@ export default function InvoicesPage() {
             <TableBody>
               {mockInvoices.map((inv) => {
                 const cgst = inv.amount * 0.09;
-                const total = inv.amount + (cgst * 2);
                 return (
-                  <TableRow key={inv.id} className="hover:bg-slate-50">
+                  <TableRow key={inv.id} className="hover:bg-secondary/10">
                     <TableCell className="font-mono text-[10px] font-bold">{inv.id.toUpperCase()}</TableCell>
                     <TableCell>
                       <Badge variant="outline" className="text-[8px] uppercase font-bold">{inv.type}</Badge>
@@ -104,11 +102,11 @@ export default function InvoicesPage() {
                     <TableCell>
                       <div className="flex flex-col">
                         <span className="text-sm font-bold">{inv.client}</span>
-                        <span className="text-[9px] text-slate-400 uppercase tracking-tight">SAC: 998224 (Valuation Services)</span>
+                        <span className="text-[9px] text-muted-foreground uppercase tracking-tight">SAC: 998224 (Valuation Services)</span>
                       </div>
                     </TableCell>
-                    <TableCell className="text-sm font-bold font-mono">₹{inv.amount.toLocaleString()}</TableCell>
-                    <TableCell className="text-[10px] font-medium text-slate-400">
+                    <TableCell className="text-sm font-bold font-mono text-foreground">₹{inv.amount.toLocaleString()}</TableCell>
+                    <TableCell className="text-[10px] font-medium text-muted-foreground">
                       <div className="flex flex-col">
                         <span>C: ₹{cgst.toFixed(0)}</span>
                         <span>S: ₹{cgst.toFixed(0)}</span>
@@ -117,22 +115,24 @@ export default function InvoicesPage() {
                     <TableCell>
                       <div className="flex flex-col gap-1">
                         <Badge className={cn(
-                          "text-[9px] uppercase font-bold",
-                          inv.status === 'Paid' ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"
+                          "text-[9px] uppercase font-bold border",
+                          inv.status === 'Paid' 
+                            ? "bg-green-500/10 text-green-600 border-green-500/20" 
+                            : "bg-red-500/10 text-red-600 border-red-500/20"
                         )}>{inv.status}</Badge>
-                        {inv.held && <Badge className="bg-amber-100 text-amber-700 text-[8px] uppercase font-bold">PAYMENT HELD</Badge>}
+                        {inv.held && <Badge className="bg-amber-500/10 text-amber-600 border-amber-500/20 text-[8px] uppercase font-bold">PAYMENT HELD</Badge>}
                       </div>
                     </TableCell>
                     <TableCell>
                       <span className={cn(
-                        "text-[10px] font-bold px-2 py-0.5 rounded",
-                        inv.age > 90 ? "bg-red-50 text-red-600 border border-red-100" :
-                        inv.age > 30 ? "bg-amber-50 text-amber-600 border border-amber-100" :
-                        "bg-green-50 text-green-600"
+                        "text-[10px] font-bold px-2 py-0.5 rounded border",
+                        inv.age > 90 ? "bg-red-500/10 text-red-600 border-red-500/20" :
+                        inv.age > 30 ? "bg-amber-500/10 text-amber-600 border-amber-500/20" :
+                        "bg-green-500/10 text-green-600 border-green-500/20"
                       )}>{inv.age} Days</span>
                     </TableCell>
                     <TableCell className="text-right">
-                      <Button variant="ghost" size="sm" className="text-amber-500"><Download className="w-4 h-4" /></Button>
+                      <Button variant="ghost" size="sm" className="text-primary"><Download className="w-4 h-4" /></Button>
                     </TableCell>
                   </TableRow>
                 )
