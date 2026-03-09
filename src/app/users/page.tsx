@@ -62,7 +62,6 @@ export default function UserManagementPage() {
   const [isProvisionDialogOpen, setIsProvisionDialogOpen] = useState(false)
   const { toast } = useToast()
   
-  // New User Form State
   const [newUser, setNewUser] = useState({
     name: "",
     email: "",
@@ -296,7 +295,7 @@ export default function UserManagementPage() {
                     </Badge>
                   </TableCell>
                   <TableCell className="text-right">
-                    <Button variant="ghost" size="sm" className="font-bold text-primary text-xs uppercase tracking-widest hover:bg-primary/5" onClick={() => handleOpenAccess(user)}>
+                    <Button variant="ghost" size="sm" className="font-bold text-primary text-xs uppercase tracking-widest hover:bg-primary/10 hover:text-primary" onClick={() => handleOpenAccess(user)}>
                       Manage Access
                     </Button>
                   </TableCell>
@@ -306,7 +305,6 @@ export default function UserManagementPage() {
           </Table>
         </div>
 
-        {/* Provision User Dialog */}
         <Dialog open={isProvisionDialogOpen} onOpenChange={setIsProvisionDialogOpen}>
           <DialogContent className="sm:max-w-[500px]">
             <DialogHeader>
@@ -413,7 +411,6 @@ export default function UserManagementPage() {
           </DialogContent>
         </Dialog>
 
-        {/* Manage Access Dialog */}
         <Dialog open={isAccessDialogOpen} onOpenChange={setIsAccessDialogOpen}>
           <DialogContent className="sm:max-w-[425px]">
             <DialogHeader>
