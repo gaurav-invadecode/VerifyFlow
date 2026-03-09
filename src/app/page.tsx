@@ -202,8 +202,9 @@ export default function Dashboard() {
                     <XAxis type="number" hide />
                     <YAxis dataKey="name" type="category" width={80} fontSize={12} axisLine={false} tickLine={false} />
                     <Tooltip 
-                      contentStyle={{ backgroundColor: 'hsl(var(--card))', border: 'none', borderRadius: '8px', fontSize: '10px' }}
+                      contentStyle={{ backgroundColor: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: '8px', fontSize: '10px' }}
                       itemStyle={{ color: 'hsl(var(--foreground))' }}
+                      labelStyle={{ color: 'hsl(var(--foreground))' }}
                     />
                     <Bar dataKey="usage" radius={[0, 4, 4, 0]} barSize={20}>
                       {utilizationData.map((entry, index) => (
@@ -245,6 +246,8 @@ export default function Dashboard() {
                   <YAxis fontSize={10} axisLine={false} tickLine={false} tickFormatter={(val) => `$${val/1000}k`} />
                   <Tooltip 
                     contentStyle={{ backgroundColor: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: '8px' }}
+                    itemStyle={{ color: 'hsl(var(--foreground))' }}
+                    labelStyle={{ color: 'hsl(var(--foreground))' }}
                   />
                   <Line 
                     type="monotone" 
@@ -286,6 +289,8 @@ export default function Dashboard() {
                   </Pie>
                   <Tooltip 
                     contentStyle={{ backgroundColor: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: '8px' }}
+                    itemStyle={{ color: 'hsl(var(--foreground))' }}
+                    labelStyle={{ color: 'hsl(var(--foreground))' }}
                   />
                 </PieChart>
               </ResponsiveContainer>

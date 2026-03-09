@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState } from "react"
@@ -208,7 +209,11 @@ export default function AnalyticsPage() {
                       <XAxis dataKey="month" />
                       <YAxis yAxisId="left" orientation="left" stroke="#2563eb" />
                       <YAxis yAxisId="right" orientation="right" stroke="#10b981" />
-                      <Tooltip />
+                      <Tooltip 
+                        contentStyle={{ backgroundColor: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: '8px' }}
+                        itemStyle={{ color: 'hsl(var(--foreground))' }}
+                        labelStyle={{ color: 'hsl(var(--foreground))' }}
+                      />
                       <Legend />
                       <Bar yAxisId="left" dataKey="revenue" fill="#2563eb" radius={[4, 4, 0, 0]} name="Revenue ($)" />
                       <Line yAxisId="right" dataKey="margin" stroke="#10b981" strokeWidth={3} name="Margin (%)" />
@@ -237,7 +242,11 @@ export default function AnalyticsPage() {
                           <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
                         ))}
                       </Pie>
-                      <Tooltip />
+                      <Tooltip 
+                        contentStyle={{ backgroundColor: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: '8px' }}
+                        itemStyle={{ color: 'hsl(var(--foreground))' }}
+                        labelStyle={{ color: 'hsl(var(--foreground))' }}
+                      />
                       <Legend />
                     </PieChart>
                   </ResponsiveContainer>
