@@ -38,6 +38,7 @@ export default function ReportPreparationPage() {
   
   const [isDrafting, setIsDrafting] = useState<string | null>(null)
   const [isReviewing, setIsReviewing] = useState(false)
+  const [isSubmitting, setIsSubmitting] = useState(false)
   const [complianceResults, setComplianceResults] = useState<AiRegulatoryComplianceReviewOutput | null>(null)
   
   const [narratives, setNarratives] = useState([
@@ -92,6 +93,31 @@ export default function ReportPreparationPage() {
     }
   }
 
+  const handleReadyForReview = () => {
+    // Check if any narrative is empty
+    const isAnyEmpty = narratives.some(n => !n.content.trim())
+    if (isAnyEmpty) {
+      toast({
+        variant: "destructive",
+        title: "Incomplete Narrative",
+        description: "Please ensure all mandatory sections are drafted before submitting for review."
+      })
+      return
+    }
+
+    setIsSubmitting(true)
+    
+    // Simulate API/Workflow engine call
+    setTimeout(() => {
+      setIsSubmitting(false)
+      toast({
+        title: "Workflow Advanced",
+        description: "Draft has been locked and submitted to the Chief Engineer for technical sign-off."
+      })
+      router.push(`/assignments/${assignment.id}`)
+    }, 1500)
+  }
+
   return (
     <div className="flex h-screen overflow-hidden bg-background">
       <SidebarNav />
@@ -111,11 +137,11 @@ export default function ReportPreparationPage() {
             <p className="text-muted-foreground font-medium">Drafting for: {assignment.title}</p>
           </div>
           <div className="flex gap-3">
-            <Button variant="outline" className="gap-2" onClick={runComplianceCheck} disabled={isReviewing}>
+            <Button variant="outline" className="gap-2" onClick={runComplianceCheck} disabled={isReviewing || isSubmitting}>
               {isReviewing ? <Loader2 className="w-4 h-4 animate-spin" /> : <ShieldCheck className="w-4 h-4" />}
               Compliance Check
             </Button>
-            <Button className="gap-2 bg-accent hover:opacity-90">
+            <Button className="gap-2 bg-accent hover:opacity-90" disabled={isSubmitting}>
               <Save className="w-4 h-4" /> Save Final Draft
             </Button>
           </div>
@@ -186,7 +212,7 @@ export default function ReportPreparationPage() {
                         size="sm" 
                         className="gap-2 bg-white" 
                         onClick={() => handleAiDraft(section.title, idx)}
-                        disabled={isDrafting === section.title}
+                        disabled={isDrafting === section.title || isSubmitting}
                       >
                         {isDrafting === section.title ? <Loader2 className="w-4 h-4 animate-spin" /> : <Zap className="w-3 h-3 text-accent" />}
                         AI Draft
@@ -203,6 +229,7 @@ export default function ReportPreparationPage() {
                         }}
                         className="min-h-[200px] border-none focus-visible:ring-0 rounded-none p-6 text-sm leading-relaxed"
                         placeholder={`Start drafting the ${section.title}...`}
+                        disabled={isSubmitting}
                       />
                     </CardContent>
                   </Card>
@@ -239,8 +266,19 @@ export default function ReportPreparationPage() {
                     <p className="text-[10px] text-primary-foreground/80 leading-relaxed">
                       AI suggestions are provided for efficiency. Final professional judgment and factual accuracy reside with the signing engineer.
                     </p>
-                    <Button variant="secondary" size="sm" className="w-full gap-2">
-                      <FileCheck className="w-4 h-4" /> Ready for Review
+                    <Button 
+                      variant="secondary" 
+                      size="sm" 
+                      className="w-full gap-2 font-bold text-primary hover:bg-secondary/90 transition-all"
+                      onClick={handleReadyForReview}
+                      disabled={isSubmitting}
+                    >
+                      {isSubmitting ? (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                      ) : (
+                        <FileCheck className="w-4 h-4" />
+                      )}
+                      {isSubmitting ? "Submitting..." : "Ready for Review"}
                     </Button>
                   </CardContent>
                 </Card>
