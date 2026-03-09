@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useEffect } from "react"
@@ -284,7 +285,7 @@ export default function AssignmentsPage() {
                   </TableCell>
                   <TableCell className="text-right">
                     <Link href={`/assignments/${assignment.id}`}>
-                      <Button variant="ghost" size="sm" className="text-accent font-bold text-[10px] uppercase tracking-widest hover:bg-accent/10">
+                      <Button variant="ghost" size="sm" className="text-accent font-bold text-[10px] uppercase tracking-widest hover:bg-accent/10 hover:text-accent">
                         View Workflow
                       </Button>
                     </Link>

@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useEffect } from "react"
@@ -177,7 +178,7 @@ export default function ClientMasterPage() {
                     </div>
                   </TableCell>
                   <TableCell className="text-right">
-                    <Button variant="ghost" size="sm" className="font-bold text-primary text-xs uppercase tracking-widest hover:bg-primary/10">View History</Button>
+                    <Button variant="ghost" size="sm" className="font-bold text-primary text-xs uppercase tracking-widest hover:bg-primary/10 hover:text-primary">View History</Button>
                   </TableCell>
                 </TableRow>
               ))}
