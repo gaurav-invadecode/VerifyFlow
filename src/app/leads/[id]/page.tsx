@@ -478,7 +478,7 @@ export default function LeadDetailPage() {
                     <Button 
                       variant="outline" 
                       size="sm" 
-                      className="gap-2 text-[10px] font-bold uppercase h-9 px-4 border-green-200 hover:bg-green-50"
+                      className="gap-2 text-[10px] font-bold uppercase h-9 px-4 border-green-600/30 text-green-600 hover:bg-green-600/10"
                       onClick={runEngagementLetterDrafting}
                       disabled={isDraftingLetter}
                     >
