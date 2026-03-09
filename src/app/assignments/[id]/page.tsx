@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useEffect } from "react"
@@ -27,7 +28,6 @@ import {
   ShieldCheck,
   Zap,
   Lock,
-  CreditCard,
   History,
   FileCheck,
   UserPlus,
@@ -90,32 +90,32 @@ export default function AssignmentDetailPage() {
   if (!mounted) return null
 
   return (
-    <div className="flex h-screen overflow-hidden bg-slate-50">
+    <div className="flex h-screen overflow-hidden bg-background">
       <SidebarNav />
       <main className="flex-1 overflow-y-auto p-8">
         <header className="mb-8 flex justify-between items-start">
           <div>
             <div className="flex items-center gap-2 mb-2">
-              <span className="px-2 py-0.5 rounded bg-amber-500 text-slate-900 text-[10px] font-bold uppercase tracking-widest">
+              <span className="px-2 py-0.5 rounded bg-primary text-primary-foreground text-[10px] font-bold uppercase tracking-widest">
                 JOB ID: {assignment.id.toUpperCase()}
               </span>
-              <span className="text-slate-400 font-bold text-[10px] uppercase tracking-widest">{assignment.assetType} • V{assignment.version}</span>
+              <span className="text-muted-foreground font-bold text-[10px] uppercase tracking-widest">{assignment.assetType} • V{assignment.version}</span>
             </div>
-            <h1 className="text-3xl font-bold font-headline text-slate-900">{assignment.title}</h1>
+            <h1 className="text-3xl font-bold font-headline text-foreground">{assignment.title}</h1>
             <p className="text-muted-foreground font-medium">Client: {assignment.clientName}</p>
           </div>
           <div className="flex gap-3">
             <Button variant="outline" className="gap-2">
               <History className="w-4 h-4" /> Integrity Log
             </Button>
-            <Button className="gap-2 bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold uppercase tracking-widest text-xs h-10">
+            <Button className="gap-2 bg-primary text-primary-foreground font-bold uppercase tracking-widest text-xs h-10">
               <FileCheck className="w-4 h-4" /> Final Sign-off
             </Button>
           </div>
         </header>
 
         {/* Workflow Stepper */}
-        <div className="relative mb-8 overflow-x-auto pb-4 scrollbar-hide bg-white p-6 rounded-xl border shadow-sm">
+        <div className="relative mb-8 overflow-x-auto pb-4 bg-card p-6 rounded-xl border shadow-sm">
           <div className="flex justify-between min-w-[1000px] px-2">
             {stages.map((stage, idx) => {
               const isPast = idx < currentStageIndex
@@ -125,20 +125,20 @@ export default function AssignmentDetailPage() {
                   {idx < stages.length - 1 && (
                     <div className={cn(
                       "absolute top-3 left-1/2 w-full h-0.5 z-0 transition-colors",
-                      idx < currentStageIndex ? "bg-amber-500" : "bg-slate-200"
+                      idx < currentStageIndex ? "bg-primary" : "bg-border"
                     )} />
                   )}
                   <div className={cn(
                     "w-6 h-6 rounded-full flex items-center justify-center z-10 border-2 transition-all duration-300 text-[10px] font-bold cursor-pointer hover:scale-110",
-                    isPast ? "bg-amber-500 border-amber-500 text-slate-900" :
-                    isCurrent ? "bg-white border-amber-500 text-amber-500 shadow-md scale-110" :
-                    "bg-white border-slate-200 text-slate-400"
+                    isPast ? "bg-primary border-primary text-primary-foreground" :
+                    isCurrent ? "bg-card border-primary text-primary shadow-md scale-110" :
+                    "bg-card border-border text-muted-foreground"
                   )} onClick={() => setCurrentStageIndex(idx)}>
                     {isPast ? <CheckCircle2 className="w-3.5 h-3.5" /> : idx + 1}
                   </div>
                   <span className={cn(
                     "mt-3 text-[8px] font-bold text-center px-1 uppercase tracking-tighter transition-colors max-w-[80px]",
-                    isCurrent ? "text-amber-600" : "text-slate-400"
+                    isCurrent ? "text-primary" : "text-muted-foreground"
                   )}>
                     {stage}
                   </span>
@@ -152,27 +152,27 @@ export default function AssignmentDetailPage() {
         <div className="mb-8">
           <div className="flex items-center justify-between mb-2">
             <div className="flex items-center gap-2">
-              <Zap className="w-4 h-4 text-amber-500" />
-              <h3 className="text-xs font-bold uppercase tracking-widest text-slate-500">
+              <Zap className="w-4 h-4 text-primary" />
+              <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground">
                 Action Workspace: {stages[currentStageIndex]}
               </h3>
             </div>
             {currentStageIndex < stages.length - 1 && (
-              <Button variant="ghost" size="sm" className="text-[10px] font-bold uppercase text-amber-600" onClick={handleAdvanceStage}>
-                Advance to {stages[currentStageIndex + 1]} <Zap className="w-3 h-3 ml-1 fill-amber-500" />
+              <Button variant="ghost" size="sm" className="text-[10px] font-bold uppercase text-primary" onClick={handleAdvanceStage}>
+                Advance to {stages[currentStageIndex + 1]} <Zap className="w-3 h-3 ml-1 fill-primary" />
               </Button>
             )}
           </div>
 
           {stages[currentStageIndex] === 'Advance & KYC' && (
-            <Card className="border-none shadow-sm bg-blue-50 border-l-4 border-l-blue-500">
+            <Card className="border-none shadow-sm bg-blue-500/10 border-l-4 border-l-blue-500">
               <CardContent className="p-6 flex justify-between items-center">
                 <div className="space-y-1">
-                  <p className="text-sm font-bold text-blue-900">Financial Clearance Required</p>
-                  <p className="text-xs text-blue-700">Issue proforma and confirm advance receipt to initiate assignment.</p>
+                  <p className="text-sm font-bold text-blue-500">Financial Clearance Required</p>
+                  <p className="text-xs text-muted-foreground">Issue proforma and confirm advance receipt to initiate assignment.</p>
                 </div>
                 <div className="flex gap-2">
-                  <Button size="sm" variant="outline" className="text-[10px] font-bold uppercase border-blue-200">Re-Issue Proforma</Button>
+                  <Button size="sm" variant="outline" className="text-[10px] font-bold uppercase border-blue-500/20">Re-Issue Proforma</Button>
                   <Button size="sm" className="bg-blue-600 text-white text-[10px] font-bold uppercase">Confirm Advance</Button>
                 </div>
               </CardContent>
@@ -180,10 +180,10 @@ export default function AssignmentDetailPage() {
           )}
 
           {stages[currentStageIndex] === 'Assignment Initiation' && (
-            <Card className="border-none shadow-sm bg-indigo-50 border-l-4 border-l-indigo-500">
+            <Card className="border-none shadow-sm bg-indigo-500/10 border-l-4 border-l-indigo-500">
               <CardContent className="p-6 grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-bold uppercase text-slate-500">Assign Lead Engineer</Label>
+                  <Label className="text-[10px] font-bold uppercase text-muted-foreground">Assign Lead Engineer</Label>
                   <Select defaultValue="u1">
                     <SelectTrigger className="h-9 text-xs"><SelectValue /></SelectTrigger>
                     <SelectContent>
@@ -193,7 +193,7 @@ export default function AssignmentDetailPage() {
                   </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-bold uppercase text-slate-500">Reviewer</Label>
+                  <Label className="text-[10px] font-bold uppercase text-muted-foreground">Reviewer</Label>
                   <Select defaultValue="u3">
                     <SelectTrigger className="h-9 text-xs"><SelectValue /></SelectTrigger>
                     <SelectContent>
@@ -209,11 +209,11 @@ export default function AssignmentDetailPage() {
           )}
 
           {stages[currentStageIndex] === 'Site & Data' && (
-            <Card className="border-none shadow-sm bg-green-50 border-l-4 border-l-green-500">
+            <Card className="border-none shadow-sm bg-green-500/10 border-l-4 border-l-green-500">
               <CardContent className="p-6 flex justify-between items-center">
                 <div className="flex items-center gap-4">
                   <div className="flex flex-col">
-                    <span className="text-[10px] text-slate-500 uppercase font-bold">Site Progress</span>
+                    <span className="text-[10px] text-muted-foreground uppercase font-bold">Site Progress</span>
                     <span className="text-sm font-bold">Technician En-Route</span>
                   </div>
                   <Badge className="bg-green-600 text-white text-[10px]">GPS TRACKING ACTIVE</Badge>
@@ -228,18 +228,18 @@ export default function AssignmentDetailPage() {
           )}
 
           {stages[currentStageIndex] === 'Report Preparation' && (
-            <Card className="border-none shadow-sm bg-amber-50 border-l-4 border-l-amber-500">
+            <Card className="border-none shadow-sm bg-primary/10 border-l-4 border-l-primary">
               <CardHeader className="pb-3 flex flex-row items-center justify-between">
-                <CardTitle className="text-sm font-bold uppercase tracking-widest text-amber-900">Technical Workflow (11 Sub-tasks)</CardTitle>
+                <CardTitle className="text-sm font-bold uppercase tracking-widest">Technical Workflow (11 Sub-tasks)</CardTitle>
                 <Link href={`/assignments/${assignment.id}/report`}>
-                  <Button className="bg-amber-500 text-slate-900 font-bold uppercase text-[10px] h-8">Open Report Workspace</Button>
+                  <Button className="bg-primary text-primary-foreground font-bold uppercase text-[10px] h-8">Open Report Workspace</Button>
                 </Link>
               </CardHeader>
               <CardContent>
                 <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-2">
                   {reportPrepTasks.map(task => (
-                    <div key={task} className="flex items-center gap-2 p-2 rounded bg-white border border-amber-200 text-[9px] font-bold text-amber-900 uppercase">
-                      <Checkbox disabled className="w-3 h-3 rounded-sm border-amber-300" /> {task}
+                    <div key={task} className="flex items-center gap-2 p-2 rounded bg-card border border-border text-[9px] font-bold uppercase">
+                      <Checkbox disabled className="w-3 h-3 rounded-sm border-border" /> {task}
                     </div>
                   ))}
                 </div>
@@ -248,14 +248,14 @@ export default function AssignmentDetailPage() {
           )}
 
           {stages[currentStageIndex] === 'Review & Sign' && (
-            <Card className="border-none shadow-sm bg-purple-50 border-l-4 border-l-purple-500">
+            <Card className="border-none shadow-sm bg-purple-500/10 border-l-4 border-l-purple-500">
               <CardContent className="p-6 flex justify-between items-center">
                 <div className="space-y-1">
-                  <p className="text-sm font-bold text-purple-900">Final Review Cycle V1.0</p>
-                  <p className="text-[10px] text-purple-700 uppercase font-bold tracking-tight">SHA-256 HASH VERIFIED: 0x8a...2d</p>
+                  <p className="text-sm font-bold text-purple-600">Final Review Cycle V1.0</p>
+                  <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-tight">SHA-256 HASH VERIFIED: 0x8a...2d</p>
                 </div>
                 <div className="flex gap-2">
-                  <Button variant="outline" className="text-[10px] font-bold uppercase border-purple-200 text-purple-700">Request Revision</Button>
+                  <Button variant="outline" className="text-[10px] font-bold uppercase border-purple-500/20">Request Revision</Button>
                   <Button className="bg-purple-600 text-white text-[10px] font-bold uppercase h-9">Approve & Sign-off</Button>
                 </div>
               </CardContent>
@@ -264,30 +264,30 @@ export default function AssignmentDetailPage() {
 
           {stages[currentStageIndex] === 'Dispatch & Invoice' && (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              <Card className="border-none shadow-sm border-l-4 border-l-amber-500 bg-white">
-                <CardHeader className="pb-3"><CardTitle className="text-xs font-bold uppercase text-amber-600">Dispatch Confirmation</CardTitle></CardHeader>
+              <Card className="border-none shadow-sm border-l-4 border-l-primary bg-card">
+                <CardHeader className="pb-3"><CardTitle className="text-xs font-bold uppercase text-primary">Dispatch Confirmation</CardTitle></CardHeader>
                 <CardContent className="space-y-4">
                   <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-1"><Label className="text-[10px] uppercase text-slate-500">Mode</Label>
+                    <div className="space-y-1"><Label className="text-[10px] uppercase text-muted-foreground">Mode</Label>
                       <Select defaultValue="portal"><SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
                         <SelectContent><SelectItem value="portal">Secure Portal</SelectItem><SelectItem value="email">Email</SelectItem><SelectItem value="courier">Courier</SelectItem></SelectContent>
                       </Select>
                     </div>
-                    <div className="space-y-1"><Label className="text-[10px] uppercase text-slate-500">Recipient</Label><Input className="h-8 text-xs" placeholder="Contact Name" /></div>
+                    <div className="space-y-1"><Label className="text-[10px] uppercase text-muted-foreground">Recipient</Label><Input className="h-8 text-xs" placeholder="Contact Name" /></div>
                   </div>
-                  <div className="flex items-center justify-between p-2 bg-slate-50 rounded border text-[10px] font-bold uppercase">
+                  <div className="flex items-center justify-between p-2 bg-muted rounded border text-[10px] font-bold uppercase">
                     <span>Watermark Enforcement</span>
                     <Switch />
                   </div>
-                  <Button className="w-full bg-amber-500 text-slate-900 font-bold uppercase text-[10px] h-9">LOG DISPATCH & LOCK</Button>
+                  <Button className="w-full bg-primary text-primary-foreground font-bold uppercase text-[10px] h-9">LOG DISPATCH & LOCK</Button>
                 </CardContent>
               </Card>
-              <Card className="border-none shadow-sm border-l-4 border-l-blue-500 bg-white">
+              <Card className="border-none shadow-sm border-l-4 border-l-blue-500 bg-card">
                 <CardHeader className="pb-3"><CardTitle className="text-xs font-bold uppercase text-blue-600">Billing & Final Invoice</CardTitle></CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="flex justify-between items-center p-3 bg-blue-50 rounded"><span className="text-xs font-bold">Outstanding</span><span className="text-lg font-bold font-mono">$15,000</span></div>
-                  <div className="space-y-1"><Label className="text-[10px] uppercase text-slate-500">Out-of-pocket Expenses</Label><Input className="h-8 text-xs" /></div>
-                  <Button variant="outline" className="w-full border-blue-200 text-blue-700 font-bold uppercase text-[10px] h-9">RAISE FINAL TAX INVOICE</Button>
+                  <div className="flex justify-between items-center p-3 bg-blue-500/10 rounded"><span className="text-xs font-bold">Outstanding</span><span className="text-lg font-bold font-mono">$15,000</span></div>
+                  <div className="space-y-1"><Label className="text-[10px] uppercase text-muted-foreground">Out-of-pocket Expenses</Label><Input className="h-8 text-xs" /></div>
+                  <Button variant="outline" className="w-full border-blue-500/20 text-blue-600 font-bold uppercase text-[10px] h-9">RAISE FINAL TAX INVOICE</Button>
                 </CardContent>
               </Card>
             </div>
@@ -295,7 +295,7 @@ export default function AssignmentDetailPage() {
         </div>
 
         <Tabs defaultValue="overview" className="space-y-6">
-          <TabsList className="bg-white border-none shadow-sm w-full justify-start h-12 p-1 gap-1">
+          <TabsList className="bg-card border-none shadow-sm w-full justify-start h-12 p-1 gap-1">
             <TabsTrigger value="overview">Overview</TabsTrigger>
             <TabsTrigger value="vault">Document Vault</TabsTrigger>
             <TabsTrigger value="review">Review Queue</TabsTrigger>
@@ -304,74 +304,74 @@ export default function AssignmentDetailPage() {
           <TabsContent value="review">
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               <div className="lg:col-span-2 space-y-6">
-                <Card className="border-none shadow-sm border-l-4 border-l-red-500">
+                <Card className="border-none shadow-sm border-l-4 border-l-destructive">
                   <CardHeader className="flex flex-row items-center justify-between pb-2">
                     <div className="flex items-center gap-2">
-                      <Bot className="w-5 h-5 text-red-500" />
+                      <Bot className="w-5 h-5 text-destructive" />
                       <CardTitle className="text-sm font-bold uppercase tracking-widest">AI Consistency Check</CardTitle>
                     </div>
                     <Badge variant="destructive" className="text-[8px]">3 ISSUES</Badge>
                   </CardHeader>
                   <CardContent className="space-y-3">
-                    <div className="flex items-start gap-3 p-3 bg-red-50 rounded border border-red-100">
-                      <AlertCircle className="w-4 h-4 text-red-600 mt-0.5" />
+                    <div className="flex items-start gap-3 p-3 bg-destructive/10 rounded border border-destructive/20">
+                      <AlertCircle className="w-4 h-4 text-destructive mt-0.5" />
                       <div>
-                        <p className="text-xs font-bold text-red-900">Value Mismatch Found</p>
-                        <p className="text-[10px] text-red-700">Value figure in body text (₹4.2 Cr) does not match summary table (₹4.15 Cr).</p>
+                        <p className="text-xs font-bold text-destructive">Value Mismatch Found</p>
+                        <p className="text-[10px] text-destructive/80">Value figure in body text (₹4.2 Cr) does not match summary table (₹4.15 Cr).</p>
                       </div>
                     </div>
-                    <div className="flex items-start gap-3 p-3 bg-red-50 rounded border border-red-100">
-                      <AlertTriangle className="w-4 h-4 text-red-600 mt-0.5" />
+                    <div className="flex items-start gap-3 p-3 bg-destructive/10 rounded border border-destructive/20">
+                      <AlertTriangle className="w-4 h-4 text-destructive mt-0.5" />
                       <div>
-                        <p className="text-xs font-bold text-red-900">Missing Mandatory Disclosure</p>
-                        <p className="text-[10px] text-red-700">Missing: Limiting Conditions clause (mandatory per IBBI Reg 8).</p>
+                        <p className="text-xs font-bold text-destructive">Missing Mandatory Disclosure</p>
+                        <p className="text-[10px] text-destructive/80">Missing: Limiting Conditions clause (mandatory per IBBI Reg 8).</p>
                       </div>
                     </div>
-                    <div className="flex items-start gap-3 p-3 bg-amber-50 rounded border border-amber-100">
-                      <AlertTriangle className="w-4 h-4 text-amber-600 mt-0.5" />
+                    <div className="flex items-start gap-3 p-3 bg-primary/10 rounded border border-primary/20">
+                      <AlertTriangle className="w-4 h-4 text-primary mt-0.5" />
                       <div>
-                        <p className="text-xs font-bold text-amber-900">Methodology Warning</p>
-                        <p className="text-[10px] text-amber-700">Market approach methodology not fully documented.</p>
+                        <p className="text-xs font-bold text-primary">Methodology Warning</p>
+                        <p className="text-[10px] text-primary/80">Market approach methodology not fully documented.</p>
                       </div>
                     </div>
                   </CardContent>
                 </Card>
 
-                <Card className="border-none shadow-sm">
+                <Card className="border shadow-sm">
                   <CardHeader>
                     <div className="flex items-center gap-2"><ShieldCheck className="w-5 h-5 text-primary" /><CardTitle className="text-sm font-bold uppercase tracking-widest">Chief Engineer Approval Panel</CardTitle></div>
                   </CardHeader>
                   <CardContent className="space-y-6">
                     <div className="grid grid-cols-2 gap-4">
                       {['Methodology Sound', 'Comparables Verified', 'Calculations Reviewed', 'Disclosures Complete'].map(item => (
-                        <div key={item} className="flex items-center space-x-2 p-3 bg-slate-50 rounded border">
+                        <div key={item} className="flex items-center space-x-2 p-3 bg-muted rounded border">
                           <Checkbox id={item} /><label htmlFor={item} className="text-xs font-medium leading-none">{item}</label>
                         </div>
                       ))}
                     </div>
                     <div className="flex gap-4">
-                      <Button className="flex-1 bg-green-600 hover:bg-green-700 gap-2 uppercase tracking-widest text-[10px] font-bold"><FileCheck className="w-4 h-4" /> APPROVE DRAFT</Button>
-                      <Button variant="outline" className="flex-1 border-red-200 text-red-600 hover:bg-red-50 gap-2 uppercase tracking-widest text-[10px] font-bold"><History className="w-4 h-4" /> SEND BACK FOR REVISION</Button>
+                      <Button className="flex-1 bg-green-600 hover:bg-green-700 text-white gap-2 uppercase tracking-widest text-[10px] font-bold"><FileCheck className="w-4 h-4" /> APPROVE DRAFT</Button>
+                      <Button variant="outline" className="flex-1 border-destructive/20 text-destructive hover:bg-destructive/10 gap-2 uppercase tracking-widest text-[10px] font-bold"><History className="w-4 h-4" /> SEND BACK FOR REVISION</Button>
                     </div>
                   </CardContent>
                 </Card>
               </div>
 
               <div className="space-y-6">
-                <Card className="border-none shadow-sm bg-purple-50 border-l-4 border-l-purple-500">
-                  <CardHeader><CardTitle className="text-sm font-bold uppercase tracking-widest text-purple-900">Director Escalation</CardTitle></CardHeader>
+                <Card className="border-none shadow-sm bg-purple-500/10 border-l-4 border-l-purple-500">
+                  <CardHeader><CardTitle className="text-sm font-bold uppercase tracking-widest text-purple-600">Director Escalation</CardTitle></CardHeader>
                   <CardContent className="space-y-4">
-                    <div className="flex items-center space-x-2"><Checkbox id="escalate" /><label htmlFor="escalate" className="text-[10px] font-bold text-purple-900 uppercase">High-value threshold escalation</label></div>
-                    <div className="space-y-1"><Label className="text-[10px] uppercase text-purple-700">Reason</Label><Textarea className="min-h-[80px] text-xs" /></div>
-                    <Button className="w-full bg-purple-600 text-[10px] font-bold uppercase">INITIATE DIRECTOR REVIEW</Button>
+                    <div className="flex items-center space-x-2"><Checkbox id="escalate" /><label htmlFor="escalate" className="text-[10px] font-bold uppercase">High-value threshold escalation</label></div>
+                    <div className="space-y-1"><Label className="text-[10px] uppercase text-muted-foreground">Reason</Label><Textarea className="min-h-[80px] text-xs" /></div>
+                    <Button className="w-full bg-purple-600 text-white text-[10px] font-bold uppercase">INITIATE DIRECTOR REVIEW</Button>
                   </CardContent>
                 </Card>
-                <Card className="border-none shadow-sm">
-                  <CardHeader><CardTitle className="text-sm font-bold uppercase tracking-widest text-slate-500">Version History</CardTitle></CardHeader>
+                <Card className="border shadow-sm">
+                  <CardHeader><CardTitle className="text-sm font-bold uppercase tracking-widest text-muted-foreground">Version History</CardTitle></CardHeader>
                   <CardContent className="space-y-4">
-                    <div className="flex items-center gap-3 p-3 bg-slate-50 rounded border-l-2 border-l-primary">
-                      <div className="w-8 h-8 rounded bg-white flex items-center justify-center text-[10px] font-bold border">V1</div>
-                      <div className="flex-1"><p className="text-xs font-bold text-slate-900">Initial Draft</p><p className="text-[10px] text-muted-foreground uppercase">14/03/2024 • Sent to CE</p></div>
+                    <div className="flex items-center gap-3 p-3 bg-muted rounded border-l-2 border-l-primary">
+                      <div className="w-8 h-8 rounded bg-card flex items-center justify-center text-[10px] font-bold border">V1</div>
+                      <div className="flex-1"><p className="text-xs font-bold">Initial Draft</p><p className="text-[10px] text-muted-foreground uppercase">14/03/2024 • Sent to CE</p></div>
                     </div>
                   </CardContent>
                 </Card>
@@ -380,20 +380,20 @@ export default function AssignmentDetailPage() {
           </TabsContent>
 
           <TabsContent value="vault">
-            <Card className="border-none shadow-sm">
+            <Card className="border shadow-sm">
               <CardHeader className="flex flex-row items-center justify-between">
                 <div><CardTitle className="text-lg font-headline">Compliance Document Repository</CardTitle><CardDescription>SHA-256 integrity enabled.</CardDescription></div>
-                <Button className="bg-slate-900 text-white text-xs font-bold uppercase tracking-widest gap-2"><Upload className="w-3 h-3" /> Batch Upload</Button>
+                <Button className="bg-primary text-primary-foreground text-xs font-bold uppercase tracking-widest gap-2"><Upload className="w-3 h-3" /> Batch Upload</Button>
               </CardHeader>
               <CardContent>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {vaultChecklist.map((doc, idx) => (
-                    <div key={idx} className="p-4 rounded-lg border border-slate-100 bg-slate-50/50 flex items-center justify-between group hover:bg-white hover:shadow-md transition-all">
+                    <div key={idx} className="p-4 rounded-lg border border-border bg-card flex items-center justify-between group hover:bg-muted transition-all">
                       <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded bg-white flex items-center justify-center border text-slate-400"><FileText className="w-5 h-5" /></div>
-                        <div><p className="text-sm font-bold text-slate-900">{doc.name}</p><div className="flex items-center gap-2"><span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">{doc.type}</span>{doc.required && <Badge className="text-[8px] bg-red-100 text-red-600 border-none">MANDATORY</Badge>}</div></div>
+                        <div className="w-10 h-10 rounded bg-background flex items-center justify-center border text-muted-foreground"><FileText className="w-5 h-5" /></div>
+                        <div><p className="text-sm font-bold">{doc.name}</p><div className="flex items-center gap-2"><span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">{doc.type}</span>{doc.required && <Badge className="text-[8px] bg-destructive/10 text-destructive border-none">MANDATORY</Badge>}</div></div>
                       </div>
-                      <div className="flex items-center gap-3"><Badge variant="outline" className="text-[8px] uppercase font-bold">OCR: READY</Badge><Button variant="ghost" size="icon" className="text-amber-500"><Upload className="w-4 h-4" /></Button></div>
+                      <div className="flex items-center gap-3"><Badge variant="outline" className="text-[8px] uppercase font-bold">OCR: READY</Badge><Button variant="ghost" size="icon" className="text-primary"><Upload className="w-4 h-4" /></Button></div>
                     </div>
                   ))}
                 </div>
@@ -403,23 +403,23 @@ export default function AssignmentDetailPage() {
 
           <TabsContent value="overview">
              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <Card className="md:col-span-2 border-none shadow-sm">
+                <Card className="md:col-span-2 border shadow-sm">
                   <CardHeader><CardTitle className="text-lg font-headline">Job Intelligence Summary</CardTitle></CardHeader>
                   <CardContent className="space-y-4">
-                    <div className="p-6 rounded-xl bg-[#0F172A] text-white space-y-4">
-                      <div className="flex items-center gap-3"><Bot className="w-6 h-6 text-amber-500" /><h4 className="font-bold uppercase tracking-widest text-sm">System Insights</h4></div>
-                      <p className="text-xs text-slate-400 leading-relaxed font-medium italic">"Current stage: {stages[currentStageIndex]}. OCR has verified Title Deed and KYC. Independence verified."</p>
+                    <div className="p-6 rounded-xl bg-muted text-foreground space-y-4">
+                      <div className="flex items-center gap-3"><Bot className="w-6 h-6 text-primary" /><h4 className="font-bold uppercase tracking-widest text-sm">System Insights</h4></div>
+                      <p className="text-xs text-muted-foreground leading-relaxed font-medium italic">"Current stage: {stages[currentStageIndex]}. OCR has verified Title Deed and KYC. Independence verified."</p>
                     </div>
                   </CardContent>
                 </Card>
-                <Card className="border-none shadow-sm">
-                   <CardHeader><CardTitle className="text-sm font-bold uppercase tracking-widest text-slate-500">Resource Team</CardTitle></CardHeader>
+                <Card className="border shadow-sm">
+                   <CardHeader><CardTitle className="text-sm font-bold uppercase tracking-widest text-muted-foreground">Resource Team</CardTitle></CardHeader>
                    <CardContent className="space-y-4">
                       {assignment.team.map(member => (
                         <div key={member.userId} className="flex items-center justify-between">
                           <div className="flex items-center gap-2">
-                            <div className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-[10px] font-bold">{member.name[0]}</div>
-                            <div><p className="text-xs font-bold">{member.name}</p><p className="text-[10px] text-slate-400 uppercase tracking-tight">{member.role}</p></div>
+                            <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center text-[10px] font-bold">{member.name[0]}</div>
+                            <div><p className="text-xs font-bold">{member.name}</p><p className="text-[10px] text-muted-foreground uppercase tracking-tight">{member.role}</p></div>
                           </div>
                         </div>
                       ))}

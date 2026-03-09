@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState } from "react"
@@ -73,14 +74,14 @@ Scope includes:
   }
 
   return (
-    <div className="flex h-screen overflow-hidden bg-slate-50">
+    <div className="flex h-screen overflow-hidden bg-background">
       <SidebarNav />
       <main className="flex-1 overflow-y-auto p-8">
         <header className="mb-8">
-          <Link href="/leads" className="text-xs font-bold text-slate-400 hover:text-amber-500 flex items-center gap-1 mb-4 uppercase tracking-widest">
+          <Link href="/leads" className="text-xs font-bold text-muted-foreground hover:text-primary flex items-center gap-1 mb-4 uppercase tracking-widest">
             <ArrowLeft className="w-3 h-3" /> Back to CRM Pipeline
           </Link>
-          <h1 className="text-3xl font-bold font-headline text-slate-900">New Lead Intake Wizard</h1>
+          <h1 className="text-3xl font-bold font-headline text-foreground">New Lead Intake Wizard</h1>
           <p className="text-muted-foreground">Capture multi-channel opportunities with regulatory-grade metadata.</p>
         </header>
 
@@ -90,18 +91,18 @@ Scope includes:
             <div key={step.id} className="flex flex-col items-center gap-2 relative group">
               <div className={cn(
                 "w-10 h-10 rounded-xl flex items-center justify-center border-2 transition-all",
-                currentStep >= step.id ? "bg-amber-500 border-amber-500 text-slate-900 shadow-lg shadow-amber-500/20" : "bg-white border-slate-200 text-slate-400"
+                currentStep >= step.id ? "bg-primary border-primary text-primary-foreground shadow-lg shadow-primary/20" : "bg-card border-border text-muted-foreground"
               )}>
                 <step.icon className="w-5 h-5" />
               </div>
               <span className={cn(
                 "text-[10px] font-bold uppercase tracking-wider",
-                currentStep >= step.id ? "text-amber-600" : "text-slate-400"
+                currentStep >= step.id ? "text-primary" : "text-muted-foreground"
               )}>{step.title}</span>
               {step.id < 3 && (
                 <div className={cn(
-                  "absolute top-5 left-[calc(100%+8px)] w-[140px] h-0.5 bg-slate-200",
-                  currentStep > step.id && "bg-amber-500"
+                  "absolute top-5 left-[calc(100%+8px)] w-[140px] h-0.5 bg-border",
+                  currentStep > step.id && "bg-primary"
                 )} />
               )}
             </div>
@@ -110,7 +111,7 @@ Scope includes:
 
         <div className="max-w-4xl mx-auto pb-20">
           {currentStep === 1 && (
-            <Card className="border-none shadow-sm">
+            <Card className="border shadow-sm">
               <CardHeader>
                 <CardTitle className="text-lg font-headline">Step 1: Client & Engagement Context</CardTitle>
                 <CardDescription>Capture the origin and professional details of the potential client.</CardDescription>
@@ -163,7 +164,7 @@ Scope includes:
           )}
 
           {currentStep === 2 && (
-            <Card className="border-none shadow-sm">
+            <Card className="border shadow-sm">
               <CardHeader className="flex flex-row items-center justify-between">
                 <div>
                   <CardTitle className="text-lg font-headline">Step 2: Technical Scope & Asset Definition</CardTitle>
@@ -240,58 +241,58 @@ Scope includes:
 
           {currentStep === 3 && (
             <div className="space-y-6">
-              <Card className="border-none shadow-sm bg-amber-50 border-l-4 border-l-amber-500">
+              <Card className="border bg-primary/5 border-l-4 border-l-primary">
                 <CardHeader>
                   <div className="flex items-center gap-2">
-                    <Zap className="w-5 h-5 text-amber-500" />
-                    <CardTitle className="text-lg font-headline text-amber-900">AI Intelligence Review</CardTitle>
+                    <Zap className="w-5 h-5 text-primary" />
+                    <CardTitle className="text-lg font-headline">AI Intelligence Review</CardTitle>
                   </div>
-                  <CardDescription className="text-amber-700/70">AI suggests similar past clients and assignments based on lead profile.</CardDescription>
+                  <CardDescription>AI suggests similar past clients and assignments based on lead profile.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div className="space-y-2">
-                    <h4 className="text-xs font-bold uppercase tracking-widest text-amber-700 flex items-center gap-2">
+                    <h4 className="text-xs font-bold uppercase tracking-widest text-primary flex items-center gap-2">
                       <History className="w-3 h-3" /> Similar Historical Assignments
                     </h4>
                     <div className="grid grid-cols-1 gap-2">
-                      <div className="bg-white p-3 rounded border border-amber-200 flex justify-between items-center group hover:border-amber-400 transition-colors">
+                      <div className="bg-card p-3 rounded border border-border flex justify-between items-center group hover:border-primary transition-colors">
                         <div>
                           <p className="text-sm font-bold">Valuation of IT Park - Sector 45 (2023)</p>
                           <p className="text-[10px] text-muted-foreground uppercase">Matched on: Asset Type & Purpose</p>
                         </div>
-                        <span className="text-xs font-bold font-mono text-amber-600">$12,500 Fee</span>
+                        <span className="text-xs font-bold font-mono text-primary">$12,500 Fee</span>
                       </div>
-                      <div className="bg-white p-3 rounded border border-amber-200 flex justify-between items-center group hover:border-amber-400 transition-colors">
+                      <div className="bg-card p-3 rounded border border-border flex justify-between items-center group hover:border-primary transition-colors">
                         <div>
                           <p className="text-sm font-bold">Commercial Portfolio - Metro Bank (2022)</p>
                           <p className="text-[10px] text-muted-foreground uppercase">Matched on: Client Profile</p>
                         </div>
-                        <span className="text-xs font-bold font-mono text-amber-600">$18,000 Fee</span>
+                        <span className="text-xs font-bold font-mono text-primary">$18,000 Fee</span>
                       </div>
                     </div>
                   </div>
-                  <div className="p-4 bg-white rounded border border-amber-200 border-l-4 border-l-amber-500 shadow-sm">
-                    <h4 className="text-xs font-bold uppercase tracking-widest text-amber-700 mb-2 flex items-center gap-2">
+                  <div className="p-4 bg-card rounded border border-border border-l-4 border-l-primary shadow-sm">
+                    <h4 className="text-xs font-bold uppercase tracking-widest text-primary mb-2 flex items-center gap-2">
                       <Bot className="w-3 h-3" /> Recommended Fee Structure
                     </h4>
                     <div className="flex items-end gap-2">
-                      <span className="text-2xl font-bold text-amber-900">$15,000 - $17,500</span>
-                      <span className="text-[10px] font-bold text-slate-500 mb-1">Based on historical asset scale and scope complexity.</span>
+                      <span className="text-2xl font-bold text-foreground">$15,000 - $17,500</span>
+                      <span className="text-[10px] font-bold text-muted-foreground mb-1">Based on historical asset scale and scope complexity.</span>
                     </div>
                   </div>
                 </CardContent>
               </Card>
 
-              <Card className="border-none shadow-sm">
+              <Card className="border">
                 <CardHeader>
                   <CardTitle className="text-lg font-headline">Compliance Conflict Check</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="flex items-center gap-3 p-4 bg-green-50 rounded-lg border border-green-200">
+                  <div className="flex items-center gap-3 p-4 bg-green-500/10 rounded-lg border border-green-500/20">
                     <ShieldCheck className="w-6 h-6 text-green-600" />
                     <div>
-                      <p className="text-sm font-bold text-green-900">Independence Verified</p>
-                      <p className="text-xs text-green-700">No active engagements or historical conflicts found for this client/asset combination.</p>
+                      <p className="text-sm font-bold text-green-600">Independence Verified</p>
+                      <p className="text-xs text-green-600/80">No active engagements or historical conflicts found for this client/asset combination.</p>
                     </div>
                   </div>
                 </CardContent>
@@ -301,7 +302,7 @@ Scope includes:
 
           {/* Navigation Controls */}
           <div className="mt-8 flex justify-between">
-            <Button variant="ghost" onClick={handleBack} disabled={currentStep === 1} className="font-bold text-slate-400 uppercase tracking-widest text-xs">
+            <Button variant="ghost" onClick={handleBack} disabled={currentStep === 1} className="font-bold text-muted-foreground uppercase tracking-widest text-xs">
               <ArrowLeft className="w-4 h-4 mr-2" /> Previous Step
             </Button>
             <div className="flex gap-3">
@@ -309,11 +310,11 @@ Scope includes:
                 <Button variant="outline" className="font-bold uppercase tracking-widest text-xs">Discard</Button>
               </Link>
               {currentStep < 3 ? (
-                <Button onClick={handleNext} className="bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold uppercase tracking-widest text-xs px-8">
+                <Button onClick={handleNext} className="bg-primary hover:opacity-90 text-primary-foreground font-bold uppercase tracking-widest text-xs px-8">
                   Next Step <ArrowRight className="w-4 h-4 ml-2" />
                 </Button>
               ) : (
-                <Button onClick={handleSave} className="bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold uppercase tracking-widest text-xs px-8">
+                <Button onClick={handleSave} className="bg-primary hover:opacity-90 text-primary-foreground font-bold uppercase tracking-widest text-xs px-8">
                   <Save className="w-4 h-4 mr-2" /> Initialize Lead Record
                 </Button>
               )}
