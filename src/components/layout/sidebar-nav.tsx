@@ -1,4 +1,3 @@
-
 "use client"
 
 import Link from "next/link"
@@ -13,7 +12,8 @@ import {
   Settings,
   PlusCircle,
   TrendingUp,
-  CreditCard
+  CreditCard,
+  BarChart4
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 
@@ -23,6 +23,7 @@ const navItems = [
   { name: 'Assignments', href: '/assignments', icon: Briefcase },
   { name: 'Reports', href: '/reports', icon: FileText },
   { name: 'Invoices', href: '/invoices', icon: CreditCard },
+  { name: 'Intelligence', href: '/analytics', icon: BarChart4 },
   { name: 'Audit Logs', href: '/audit', icon: History },
   { name: 'User Management', href: '/users', icon: Users },
 ]
