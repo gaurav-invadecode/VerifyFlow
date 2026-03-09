@@ -86,6 +86,19 @@ export default function AssignmentDetailPage() {
   const [dispatchMode, setDispatchMode] = useState("portal")
   const [outOfPocketExpenses, setOutOfPocketExpenses] = useState("")
 
+  // Review Queue States
+  const [chiefChecklist, setChiefChecklist] = useState({
+    methodology: false,
+    comparables: false,
+    calculations: false,
+    disclosures: false
+  })
+  const [escalationReason, setEscalationReason] = useState("")
+  const [isEscalationChecked, setIsEscalationChecked] = useState(false)
+  const [isApproving, setIsApproving] = useState(false)
+  const [isSendingBack, setIsSendingBack] = useState(false)
+  const [isEscalating, setIsEscalating] = useState(false)
+
   useEffect(() => {
     setMounted(true)
   }, [])
@@ -162,6 +175,61 @@ export default function AssignmentDetailPage() {
         description: "GST-compliant Tax Invoice has been generated and sent to the client." 
       })
     }, 1200)
+  }
+
+  const handleApproveDraft = () => {
+    const allChecked = Object.values(chiefChecklist).every(val => val)
+    if (!allChecked) {
+      toast({
+        variant: "destructive",
+        title: "Incomplete Review",
+        description: "Please verify all checklist items before technical sign-off."
+      })
+      return
+    }
+
+    setIsApproving(true)
+    setTimeout(() => {
+      setIsApproving(false)
+      toast({
+        title: "Draft Approved",
+        description: "Technical sign-off complete. Moving to final audit stage."
+      })
+      handleAdvanceStage()
+    }, 1500)
+  }
+
+  const handleSendBack = () => {
+    setIsSendingBack(true)
+    setTimeout(() => {
+      setIsSendingBack(false)
+      toast({
+        title: "Sent Back",
+        description: "Assignment returned to Engineer for mandatory revisions."
+      })
+    }, 1200)
+  }
+
+  const handleInitiateDirectorReview = () => {
+    if (!escalationReason.trim()) {
+      toast({
+        variant: "destructive",
+        title: "Reason Required",
+        description: "Please provide a professional justification for Director escalation."
+      })
+      return
+    }
+
+    setIsEscalating(true)
+    setTimeout(() => {
+      setIsEscalating(false)
+      toast({
+        title: "Escalation Successful",
+        description: "Assignment has been added to the Director's high-priority review queue."
+      })
+      setEscalationReason("")
+      setIsEscalationChecked(false)
+    }, 1500)
   }
 
   if (!mounted) return null
@@ -454,15 +522,57 @@ export default function AssignmentDetailPage() {
                   </CardHeader>
                   <CardContent className="space-y-6">
                     <div className="grid grid-cols-2 gap-4">
-                      {['Methodology Sound', 'Comparables Verified', 'Calculations Reviewed', 'Disclosures Complete'].map(item => (
-                        <div key={item} className="flex items-center space-x-2 p-3 bg-muted rounded border">
-                          <Checkbox id={item} /><label htmlFor={item} className="text-xs font-medium leading-none">{item}</label>
-                        </div>
-                      ))}
+                      <div className="flex items-center space-x-2 p-3 bg-muted rounded border">
+                        <Checkbox 
+                          id="methodology" 
+                          checked={chiefChecklist.methodology}
+                          onCheckedChange={(checked) => setChiefChecklist({...chiefChecklist, methodology: !!checked})}
+                        />
+                        <label htmlFor="methodology" className="text-xs font-medium leading-none cursor-pointer">Methodology Sound</label>
+                      </div>
+                      <div className="flex items-center space-x-2 p-3 bg-muted rounded border">
+                        <Checkbox 
+                          id="comparables" 
+                          checked={chiefChecklist.comparables}
+                          onCheckedChange={(checked) => setChiefChecklist({...chiefChecklist, comparables: !!checked})}
+                        />
+                        <label htmlFor="comparables" className="text-xs font-medium leading-none cursor-pointer">Comparables Verified</label>
+                      </div>
+                      <div className="flex items-center space-x-2 p-3 bg-muted rounded border">
+                        <Checkbox 
+                          id="calculations" 
+                          checked={chiefChecklist.calculations}
+                          onCheckedChange={(checked) => setChiefChecklist({...chiefChecklist, calculations: !!checked})}
+                        />
+                        <label htmlFor="calculations" className="text-xs font-medium leading-none cursor-pointer">Calculations Reviewed</label>
+                      </div>
+                      <div className="flex items-center space-x-2 p-3 bg-muted rounded border">
+                        <Checkbox 
+                          id="disclosures" 
+                          checked={chiefChecklist.disclosures}
+                          onCheckedChange={(checked) => setChiefChecklist({...chiefChecklist, disclosures: !!checked})}
+                        />
+                        <label htmlFor="disclosures" className="text-xs font-medium leading-none cursor-pointer">Disclosures Complete</label>
+                      </div>
                     </div>
                     <div className="flex gap-4">
-                      <Button className="flex-1 bg-green-600 hover:bg-green-700 text-white gap-2 uppercase tracking-widest text-[10px] font-bold"><FileCheck className="w-4 h-4" /> APPROVE DRAFT</Button>
-                      <Button variant="outline" className="flex-1 border-destructive/20 text-destructive hover:bg-destructive/10 gap-2 uppercase tracking-widest text-[10px] font-bold"><History className="w-4 h-4" /> SEND BACK FOR REVISION</Button>
+                      <Button 
+                        className="flex-1 bg-green-600 hover:bg-green-700 text-white gap-2 uppercase tracking-widest text-[10px] font-bold"
+                        onClick={handleApproveDraft}
+                        disabled={isApproving}
+                      >
+                        {isApproving ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileCheck className="w-4 h-4" />}
+                        APPROVE DRAFT
+                      </Button>
+                      <Button 
+                        variant="outline" 
+                        className="flex-1 border-destructive/20 text-destructive hover:bg-destructive/10 gap-2 uppercase tracking-widest text-[10px] font-bold"
+                        onClick={handleSendBack}
+                        disabled={isSendingBack}
+                      >
+                        {isSendingBack ? <Loader2 className="w-4 h-4 animate-spin" /> : <History className="w-4 h-4" />}
+                        SEND BACK FOR REVISION
+                      </Button>
                     </div>
                   </CardContent>
                 </Card>
@@ -472,9 +582,31 @@ export default function AssignmentDetailPage() {
                 <Card className="border-none shadow-sm bg-purple-500/10 border-l-4 border-l-purple-500">
                   <CardHeader><CardTitle className="text-sm font-bold uppercase tracking-widest text-purple-600">Director Escalation</CardTitle></CardHeader>
                   <CardContent className="space-y-4">
-                    <div className="flex items-center space-x-2"><Checkbox id="escalate" /><label htmlFor="escalate" className="text-[10px] font-bold uppercase">High-value threshold escalation</label></div>
-                    <div className="space-y-1"><Label className="text-[10px] uppercase text-muted-foreground">Reason</Label><Textarea className="min-h-[80px] text-xs" /></div>
-                    <Button className="w-full bg-purple-600 text-white text-[10px] font-bold uppercase">INITIATE DIRECTOR REVIEW</Button>
+                    <div className="flex items-center space-x-2">
+                      <Checkbox 
+                        id="escalate" 
+                        checked={isEscalationChecked}
+                        onCheckedChange={(checked) => setIsEscalationChecked(!!checked)}
+                      />
+                      <label htmlFor="escalate" className="text-[10px] font-bold uppercase cursor-pointer">High-value threshold escalation</label>
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-[10px] uppercase text-muted-foreground">Reason</Label>
+                      <Textarea 
+                        className="min-h-[80px] text-xs" 
+                        placeholder="Provide escalation context..."
+                        value={escalationReason}
+                        onChange={(e) => setEscalationReason(e.target.value)}
+                      />
+                    </div>
+                    <Button 
+                      className="w-full bg-purple-600 text-white text-[10px] font-bold uppercase gap-2"
+                      onClick={handleInitiateDirectorReview}
+                      disabled={isEscalating}
+                    >
+                      {isEscalating ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
+                      INITIATE DIRECTOR REVIEW
+                    </Button>
                   </CardContent>
                 </Card>
                 <Card className="border shadow-sm">
