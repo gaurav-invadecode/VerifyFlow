@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useEffect } from "react"
@@ -17,6 +18,7 @@ import {
   Building2
 } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { ThemeToggle } from "@/components/theme-toggle"
 
 const navItems = [
   { name: 'Dashboard', href: '/', icon: LayoutDashboard, roles: ['admin', 'bd', 'engineer', 'chief', 'director', 'accounts'] },
@@ -59,9 +61,12 @@ export function SidebarNav() {
   return (
     <div className="flex flex-col h-full bg-[#0F172A] w-64 border-r border-slate-800 shadow-xl font-body">
       <div className="p-6">
-        <div className="flex items-center gap-2 mb-8">
-          <div className="w-8 h-8 bg-[#F59E0B] rounded-lg flex items-center justify-center text-[#0F172A] font-bold shadow-lg">V</div>
-          <span className="text-xl font-bold tracking-tight text-white font-headline">VerifyFlow AI</span>
+        <div className="flex items-center justify-between mb-8">
+          <div className="flex items-center gap-2">
+            <div className="w-8 h-8 bg-[#F59E0B] rounded-lg flex items-center justify-center text-[#0F172A] font-bold shadow-lg">V</div>
+            <span className="text-xl font-bold tracking-tight text-white font-headline">VerifyFlow</span>
+          </div>
+          <ThemeToggle />
         </div>
 
         <nav className="space-y-1">
