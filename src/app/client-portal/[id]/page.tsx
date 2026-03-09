@@ -1,7 +1,7 @@
 
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { useParams, useRouter } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
@@ -39,9 +39,14 @@ export default function ClientPortalPage() {
   const { toast } = useToast()
   const assignment = mockAssignments.find(a => a.id === params.id) || mockAssignments[0]
   
+  const [mounted, setMounted] = useState(false)
   const [printOk, setPrintOk] = useState(assignment.clientPrintOk)
   const [newComment, setNewComment] = useState("")
   const [queryCategory, setQueryCategory] = useState("Clarification")
+
+  useEffect(() => {
+    setMounted(true)
+  }, [])
 
   const handlePrintOk = () => {
     setPrintOk(true)
@@ -142,7 +147,7 @@ export default function ClientPortalPage() {
                           <div>
                             <div className="flex items-center gap-2">
                               <Badge variant="outline" className="text-[8px]">{comment.category || 'General'}</Badge>
-                              <span className="text-[10px] text-muted-foreground">{new Date(comment.timestamp).toLocaleString()}</span>
+                              <span className="text-[10px] text-muted-foreground">{mounted ? new Date(comment.timestamp).toLocaleString() : '...'}</span>
                             </div>
                             <p className="text-sm font-bold mt-2">{comment.text}</p>
                           </div>

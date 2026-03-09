@@ -1,7 +1,7 @@
 
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { SidebarNav } from "@/components/layout/sidebar-nav"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -30,8 +30,13 @@ export default function LeadDetailPage() {
   const lead = mockLeads.find(l => l.id === params.id) || mockLeads[0]
   const leadQuotes = mockQuotations.filter(q => q.leadId === lead.id)
 
+  const [mounted, setMounted] = useState(false)
   const [isGenerating, setIsGenerating] = useState(false)
   const [aiDraft, setAiDraft] = useState<AiFeeProposalDraftingOutput | null>(null)
+
+  useEffect(() => {
+    setMounted(true)
+  }, [])
 
   const runAiDrafting = async () => {
     setIsGenerating(true)
@@ -106,7 +111,7 @@ export default function LeadDetailPage() {
                     </div>
                     <div className="p-4 rounded border">
                       <p className="text-[10px] font-bold text-muted-foreground uppercase">Created On</p>
-                      <p className="text-sm font-medium">{new Date(lead.createdAt).toLocaleDateString()}</p>
+                      <p className="text-sm font-medium">{mounted ? new Date(lead.createdAt).toLocaleDateString() : '...'}</p>
                     </div>
                   </div>
                 </CardContent>
@@ -166,7 +171,7 @@ export default function LeadDetailPage() {
                             <FileText className="w-5 h-5 text-muted-foreground" />
                             <div>
                               <p className="text-sm font-bold">Quotation V{q.version}</p>
-                              <p className="text-[10px] text-muted-foreground">Issued: {new Date(q.createdAt).toLocaleDateString()}</p>
+                              <p className="text-[10px] text-muted-foreground">Issued: {mounted ? new Date(q.createdAt).toLocaleDateString() : '...'}</p>
                             </div>
                           </div>
                           <div className="flex items-center gap-3">

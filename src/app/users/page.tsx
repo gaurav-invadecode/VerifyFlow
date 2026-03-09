@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useEffect } from "react"
@@ -179,7 +180,7 @@ export default function UserManagementPage() {
                     </Badge>
                   </TableCell>
                   <TableCell className="text-xs text-muted-foreground">
-                    {new Date(user.lastLogin).toLocaleString()}
+                    {mounted ? new Date(user.lastLogin).toLocaleString() : '...'}
                   </TableCell>
                   <TableCell className="text-right">
                     <Button variant="ghost" size="icon">
