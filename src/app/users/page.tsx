@@ -22,11 +22,14 @@ import {
   Filter, 
   ShieldCheck, 
   UserCheck,
-  MapPin
+  MapPin,
+  Mail,
+  User as UserIcon,
+  Briefcase
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { mockUsers } from "../lib/mock-data"
-import { Branch, User } from "../lib/types"
+import { Branch, User, UserRole } from "../lib/types"
 import { 
   Dialog, 
   DialogContent, 
@@ -37,10 +40,18 @@ import {
 } from "@/components/ui/dialog"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Label } from "@/components/ui/label"
+import { 
+  Select, 
+  SelectContent, 
+  SelectItem, 
+  SelectTrigger, 
+  SelectValue 
+} from "@/components/ui/select"
 import { useToast } from "@/hooks/use-toast"
 import { useRouter } from "next/navigation"
 
 const branches: Branch[] = ['Pune', 'Mumbai', 'Bangalore', 'Delhi'];
+const roles: UserRole[] = ['admin', 'bd', 'engineer', 'chief', 'director', 'accounts'];
 
 export default function UserManagementPage() {
   const [mounted, setMounted] = useState(false)
@@ -48,8 +59,17 @@ export default function UserManagementPage() {
   const [users, setUsers] = useState<User[]>(mockUsers)
   const [selectedUser, setSelectedUser] = useState<User | null>(null)
   const [isAccessDialogOpen, setIsAccessDialogOpen] = useState(false)
+  const [isProvisionDialogOpen, setIsProvisionDialogOpen] = useState(false)
   const { toast } = useToast()
-  const router = useRouter()
+  
+  // New User Form State
+  const [newUser, setNewUser] = useState({
+    name: "",
+    email: "",
+    role: "engineer" as UserRole,
+    homeBranch: "Pune" as Branch,
+    accessibleBranches: ["Pune"] as Branch[]
+  })
 
   useEffect(() => {
     setMounted(true)
@@ -78,11 +98,9 @@ export default function UserManagementPage() {
   const saveAccessChanges = () => {
     if (!selectedUser) return
     
-    // Update local state for table
     const updatedUsers = users.map(u => u.id === selectedUser.id ? selectedUser : u);
     setUsers(updatedUsers)
     
-    // Sync with localStorage if the edited user is the currently logged-in persona
     const storedUserStr = localStorage.getItem('verifyflow_user');
     if (storedUserStr) {
       const currentUser = JSON.parse(storedUserStr);
@@ -91,8 +109,6 @@ export default function UserManagementPage() {
           ...currentUser,
           accessibleBranches: selectedUser.accessibleBranches
         }));
-        
-        // Dispatch custom event to notify SidebarNav
         window.dispatchEvent(new Event('user-sync'));
       }
     }
@@ -102,6 +118,52 @@ export default function UserManagementPage() {
       title: "Access Updated",
       description: `Branch access for ${selectedUser.name} has been updated.`
     })
+  }
+
+  const handleProvisionUser = () => {
+    if (!newUser.name || !newUser.email) {
+      toast({
+        variant: "destructive",
+        title: "Missing Information",
+        description: "Name and email are mandatory for provisioning."
+      })
+      return
+    }
+
+    const userToAdd: User = {
+      id: `u-${Date.now()}`,
+      name: newUser.name,
+      email: newUser.email,
+      role: newUser.role,
+      homeBranch: newUser.homeBranch,
+      accessibleBranches: newUser.accessibleBranches,
+      status: 'Active',
+      workload: 0,
+      expertise: [],
+      lastLogin: new Date().toISOString()
+    }
+
+    setUsers([userToAdd, ...users])
+    setIsProvisionDialogOpen(false)
+    setNewUser({
+      name: "",
+      email: "",
+      role: "engineer",
+      homeBranch: "Pune",
+      accessibleBranches: ["Pune"]
+    })
+
+    toast({
+      title: "User Provisioned",
+      description: `${userToAdd.name} has been added to the firm database.`
+    })
+  }
+
+  const toggleNewUserBranch = (branch: Branch) => {
+    const newAccess = newUser.accessibleBranches.includes(branch)
+      ? newUser.accessibleBranches.filter(b => b !== branch)
+      : [...newUser.accessibleBranches, branch]
+    setNewUser({ ...newUser, accessibleBranches: newAccess })
   }
 
   if (!mounted) return null
@@ -118,7 +180,10 @@ export default function UserManagementPage() {
             </div>
             <p className="text-muted-foreground">Manage roles, cross-branch access, and track workloads.</p>
           </div>
-          <Button className="gap-2 bg-primary text-primary-foreground font-bold">
+          <Button 
+            className="gap-2 bg-primary text-primary-foreground font-bold h-11 px-6 shadow-lg shadow-primary/20"
+            onClick={() => setIsProvisionDialogOpen(true)}
+          >
             <UserPlus className="w-4 h-4" /> Provision New User
           </Button>
         </header>
@@ -163,18 +228,18 @@ export default function UserManagementPage() {
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input 
-              className="pl-10" 
+              className="pl-10 h-11 bg-card border-border shadow-sm" 
               placeholder="Search by name, email, or role..." 
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
-          <Button variant="outline" className="gap-2">
+          <Button variant="outline" className="gap-2 h-11 font-bold uppercase text-[10px] tracking-widest">
             <Filter className="w-4 h-4" /> Role Filter
           </Button>
         </div>
 
-        <div className="bg-card rounded-lg border shadow-sm overflow-hidden">
+        <div className="bg-card rounded-xl border shadow-sm overflow-hidden">
           <Table>
             <TableHeader className="bg-muted/50">
               <TableRow>
@@ -188,7 +253,7 @@ export default function UserManagementPage() {
             </TableHeader>
             <TableBody>
               {filteredUsers.map((user) => (
-                <TableRow key={user.id} className="hover:bg-secondary/10">
+                <TableRow key={user.id} className="hover:bg-secondary/10 border-border">
                   <TableCell>
                     <div className="flex items-center gap-3">
                       <div className="w-8 h-8 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center text-primary text-[10px] font-bold">
@@ -201,7 +266,7 @@ export default function UserManagementPage() {
                     </div>
                   </TableCell>
                   <TableCell>
-                    <Badge variant="outline" className="text-[10px] font-bold uppercase tracking-tight">
+                    <Badge variant="outline" className="text-[10px] font-bold uppercase tracking-tight border-border/50">
                       {user.role}
                     </Badge>
                   </TableCell>
@@ -231,7 +296,7 @@ export default function UserManagementPage() {
                     </Badge>
                   </TableCell>
                   <TableCell className="text-right">
-                    <Button variant="ghost" size="sm" className="font-bold text-primary text-xs uppercase tracking-widest" onClick={() => handleOpenAccess(user)}>
+                    <Button variant="ghost" size="sm" className="font-bold text-primary text-xs uppercase tracking-widest hover:bg-primary/5" onClick={() => handleOpenAccess(user)}>
                       Manage Access
                     </Button>
                   </TableCell>
@@ -241,10 +306,120 @@ export default function UserManagementPage() {
           </Table>
         </div>
 
+        {/* Provision User Dialog */}
+        <Dialog open={isProvisionDialogOpen} onOpenChange={setIsProvisionDialogOpen}>
+          <DialogContent className="sm:max-w-[500px]">
+            <DialogHeader>
+              <DialogTitle className="text-xl font-headline flex items-center gap-2">
+                <UserPlus className="w-5 h-5 text-primary" /> Provision Professional Staff
+              </DialogTitle>
+              <DialogDescription>
+                Onboard a new member to the VerifyFlow ecosystem with precise role-based permissions.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="grid gap-6 py-6">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="name" className="text-[10px] font-bold uppercase text-muted-foreground">Full Name</Label>
+                  <div className="relative">
+                    <UserIcon className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
+                    <Input 
+                      id="name" 
+                      placeholder="e.g. John Doe" 
+                      className="pl-10 h-10" 
+                      value={newUser.name}
+                      onChange={(e) => setNewUser({ ...newUser, name: e.target.value })}
+                    />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="email" className="text-[10px] font-bold uppercase text-muted-foreground">Work Email</Label>
+                  <div className="relative">
+                    <Mail className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
+                    <Input 
+                      id="email" 
+                      type="email" 
+                      placeholder="name@firm.com" 
+                      className="pl-10 h-10" 
+                      value={newUser.email}
+                      onChange={(e) => setNewUser({ ...newUser, email: e.target.value })}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label className="text-[10px] font-bold uppercase text-muted-foreground">System Role</Label>
+                  <Select 
+                    value={newUser.role} 
+                    onValueChange={(val: UserRole) => setNewUser({ ...newUser, role: val })}
+                  >
+                    <SelectTrigger className="h-10">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {roles.map(role => (
+                        <SelectItem key={role} value={role} className="capitalize">{role}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-[10px] font-bold uppercase text-muted-foreground">Home Branch</Label>
+                  <Select 
+                    value={newUser.homeBranch} 
+                    onValueChange={(val: Branch) => setNewUser({ ...newUser, homeBranch: val, accessibleBranches: Array.from(new Set([...newUser.accessibleBranches, val])) })}
+                  >
+                    <SelectTrigger className="h-10">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {branches.map(branch => (
+                        <SelectItem key={branch} value={branch}>{branch}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              <div className="p-4 bg-muted/50 rounded-xl border space-y-3">
+                <Label className="text-[10px] font-bold uppercase text-muted-foreground tracking-widest block">Grant Location Access</Label>
+                <div className="grid grid-cols-2 gap-3">
+                  {branches.map(branch => (
+                    <div key={branch} className="flex items-center space-x-2">
+                      <Checkbox 
+                        id={`new-branch-${branch}`} 
+                        checked={newUser.accessibleBranches.includes(branch)}
+                        onCheckedChange={() => toggleNewUserBranch(branch)}
+                      />
+                      <label 
+                        htmlFor={`new-branch-${branch}`} 
+                        className="text-xs font-medium cursor-pointer"
+                      >
+                        {branch}
+                      </label>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setIsProvisionDialogOpen(false)}>Cancel</Button>
+              <Button onClick={handleProvisionUser} className="bg-primary text-primary-foreground h-10 px-8 font-bold uppercase text-xs tracking-widest">
+                Authorize & Provision
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        {/* Manage Access Dialog */}
         <Dialog open={isAccessDialogOpen} onOpenChange={setIsAccessDialogOpen}>
           <DialogContent className="sm:max-w-[425px]">
             <DialogHeader>
-              <DialogTitle>Manage Location Access</DialogTitle>
+              <DialogTitle className="text-xl font-headline flex items-center gap-2">
+                <Briefcase className="w-5 h-5 text-primary" /> Manage Location Access
+              </DialogTitle>
               <DialogDescription>
                 Grant or revoke cross-branch access for <strong>{selectedUser?.name}</strong>.
               </DialogDescription>
