@@ -15,7 +15,9 @@ import {
   BarChart3,
   ArrowRight,
   Zap,
-  Target
+  Target,
+  LineChart as LineChartIcon,
+  PieChart as PieChartIcon
 } from "lucide-react"
 import { mockAssignments } from "./lib/mock-data"
 import Link from "next/link"
@@ -28,7 +30,11 @@ import {
   XAxis, 
   YAxis, 
   Tooltip, 
-  Cell 
+  Cell,
+  LineChart,
+  Line,
+  PieChart,
+  Pie
 } from "recharts"
 
 const utilizationData = [
@@ -36,6 +42,23 @@ const utilizationData = [
   { name: 'Sarah S.', usage: 42 },
   { name: 'Dr. Mehta', usage: 92 },
   { name: 'Anil P.', usage: 20 },
+];
+
+const revenueTrendData = [
+  { month: 'Jan', amount: 45000 },
+  { month: 'Feb', amount: 52000 },
+  { month: 'Mar', amount: 48000 },
+  { month: 'Apr', amount: 61000 },
+  { month: 'May', amount: 55000 },
+  { month: 'Jun', amount: 67000 },
+];
+
+const statusDistributionData = [
+  { name: 'Leads', value: 12, color: '#f59e0b' },
+  { name: 'Site Visit', value: 8, color: '#3b82f6' },
+  { name: 'Reporting', value: 15, color: '#8b5cf6' },
+  { name: 'Review', value: 5, color: '#ec4899' },
+  { name: 'Closed', value: 10, color: '#10b981' },
 ];
 
 export default function Dashboard() {
@@ -109,6 +132,7 @@ export default function Dashboard() {
           <p className="text-muted-foreground">Strategic overview of your department's performance.</p>
         </header>
 
+        {/* Top Stats Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
           {stats.map((stat) => (
             <Card key={stat.title} className="border-none shadow-sm bg-card">
@@ -123,7 +147,8 @@ export default function Dashboard() {
           ))}
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        {/* Primary Row: Action Items & Resource Intel */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
           <Card className="lg:col-span-2 border-none shadow-sm bg-card">
             <CardHeader className="flex flex-row items-center justify-between">
               <div>
@@ -168,7 +193,7 @@ export default function Dashboard() {
           <Card className="border-none shadow-sm flex flex-col bg-card">
             <CardHeader>
               <CardTitle className="text-lg font-headline">Resource Intelligence</CardTitle>
-              <p className="text-sm text-muted-foreground">Current workload distribution across the team.</p>
+              <p className="text-sm text-muted-foreground">Current workload distribution.</p>
             </CardHeader>
             <CardContent className="flex-1 space-y-4">
               <div className="h-[200px] w-full">
@@ -176,7 +201,10 @@ export default function Dashboard() {
                   <BarChart data={utilizationData} layout="vertical" margin={{ left: -20, right: 20 }}>
                     <XAxis type="number" hide />
                     <YAxis dataKey="name" type="category" width={80} fontSize={12} axisLine={false} tickLine={false} />
-                    <Tooltip contentStyle={{ backgroundColor: 'hsl(var(--card))', borderColor: 'hsl(var(--border))', color: 'hsl(var(--foreground))' }} />
+                    <Tooltip 
+                      contentStyle={{ backgroundColor: 'hsl(var(--card))', border: 'none', borderRadius: '8px', fontSize: '10px' }}
+                      itemStyle={{ color: 'hsl(var(--foreground))' }}
+                    />
                     <Bar dataKey="usage" radius={[0, 4, 4, 0]} barSize={20}>
                       {utilizationData.map((entry, index) => (
                         <Cell key={`cell-${index}`} fill={entry.usage > 90 ? '#ef4444' : entry.usage > 70 ? '#f59e0b' : '#10b981'} />
@@ -187,13 +215,87 @@ export default function Dashboard() {
               </div>
               <div className="mt-auto pt-4 border-t border-border space-y-2">
                 <div className="flex justify-between text-xs">
-                  <span className="text-muted-foreground">Capacity Health</span>
-                  <span className="font-bold text-green-600">Stable</span>
+                  <span className="text-muted-foreground font-bold uppercase">Health Index</span>
+                  <span className="font-bold text-green-600">STABLE</span>
                 </div>
                 <div className="flex justify-between text-xs">
-                  <span className="text-muted-foreground">Efficiency Index</span>
+                  <span className="text-muted-foreground font-bold uppercase">Efficiency</span>
                   <span className="font-bold text-amber-500">84%</span>
                 </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Secondary Row: Financial Trend & Pipeline Pie */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          <Card className="border-none shadow-sm bg-card">
+            <CardHeader className="flex flex-row items-center justify-between">
+              <div>
+                <CardTitle className="text-lg font-headline flex items-center gap-2">
+                  <LineChartIcon className="w-5 h-5 text-amber-500" /> Financial Velocity
+                </CardTitle>
+                <CardDescription>Revenue trajectory across the current half-year.</CardDescription>
+              </div>
+            </CardHeader>
+            <CardContent className="h-[300px]">
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={revenueTrendData}>
+                  <XAxis dataKey="month" fontSize={10} axisLine={false} tickLine={false} />
+                  <YAxis fontSize={10} axisLine={false} tickLine={false} tickFormatter={(val) => `$${val/1000}k`} />
+                  <Tooltip 
+                    contentStyle={{ backgroundColor: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: '8px' }}
+                  />
+                  <Line 
+                    type="monotone" 
+                    dataKey="amount" 
+                    stroke="#f59e0b" 
+                    strokeWidth={3} 
+                    dot={{ fill: '#f59e0b', strokeWidth: 2, r: 4 }}
+                    activeDot={{ r: 6, strokeWidth: 0 }}
+                  />
+                </LineChart>
+              </ResponsiveContainer>
+            </CardContent>
+          </Card>
+
+          <Card className="border-none shadow-sm bg-card">
+            <CardHeader className="flex flex-row items-center justify-between">
+              <div>
+                <CardTitle className="text-lg font-headline flex items-center gap-2">
+                  <PieChartIcon className="w-5 h-5 text-blue-500" /> Assignment Distribution
+                </CardTitle>
+                <CardDescription>Breakdown of jobs by operational lifecycle stage.</CardDescription>
+              </div>
+            </CardHeader>
+            <CardContent className="h-[300px] flex items-center justify-center relative">
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    data={statusDistributionData}
+                    cx="50%"
+                    cy="50%"
+                    innerRadius={60}
+                    outerRadius={100}
+                    paddingAngle={5}
+                    dataKey="value"
+                  >
+                    {statusDistributionData.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={entry.color} />
+                    ))}
+                  </Pie>
+                  <Tooltip 
+                    contentStyle={{ backgroundColor: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: '8px' }}
+                  />
+                </PieChart>
+              </ResponsiveContainer>
+              <div className="absolute right-0 top-1/2 -translate-y-1/2 flex flex-col gap-2 pr-4">
+                {statusDistributionData.map((item) => (
+                  <div key={item.name} className="flex items-center gap-2">
+                    <div className="w-2 h-2 rounded-full" style={{ backgroundColor: item.color }} />
+                    <span className="text-[10px] font-bold uppercase text-muted-foreground">{item.name} ({item.value})</span>
+                  </div>
+                ))}
               </div>
             </CardContent>
           </Card>
