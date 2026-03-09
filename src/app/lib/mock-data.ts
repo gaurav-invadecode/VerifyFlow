@@ -38,6 +38,13 @@ export const mockAssignments: Assignment[] = [
     estimatedFee: 15000,
     advancePaid: true,
     tenantId: 't1',
+    serviceLineMetadata: {
+      buildingDetails: {
+        builtUpArea: 45000,
+        occupancyType: 'Commercial',
+        numberOfFloors: 12
+      }
+    },
     siteVisit: {
       checklist: [
         { task: 'External boundary verification', completed: true },
@@ -92,6 +99,12 @@ export const mockAssignments: Assignment[] = [
     estimatedFee: 25000,
     advancePaid: false,
     tenantId: 't1',
+    serviceLineMetadata: {
+      plantMachineryDetails: {
+        assetCount: 142,
+        installationLocation: 'Main Production Bay'
+      }
+    },
     siteVisit: {
       checklist: [
         { task: 'Machine serial number verification', completed: false },
@@ -129,13 +142,13 @@ export const mockClients: Client[] = [
 ];
 
 export const mockUsers: User[] = [
-  { id: 'u0', name: 'Admin / Operations', email: 'ops@verifyflow.ai', role: 'admin', status: 'Active', workload: 0, lastLogin: '2024-03-18T12:00:00Z', homeBranch: 'Pune', accessibleBranches: ['Pune', 'Mumbai', 'Bangalore', 'Delhi'] },
-  { id: 'u1', name: 'Rajesh Kumar', email: 'rajesh.k@verifyflow.ai', role: 'engineer', status: 'Active', workload: 4, lastLogin: '2024-03-18T10:30:00Z', homeBranch: 'Pune', accessibleBranches: ['Pune'] },
-  { id: 'u2', name: 'Sarah Smith', email: 'sarah.s@verifyflow.ai', role: 'engineer', status: 'Active', workload: 2, lastLogin: '2024-03-18T09:15:00Z', homeBranch: 'Mumbai', accessibleBranches: ['Mumbai'] },
-  { id: 'u3', name: 'Dr. Mehta', email: 'mehta.d@verifyflow.ai', role: 'chief', status: 'Active', workload: 12, lastLogin: '2024-03-17T16:45:00Z', homeBranch: 'Pune', accessibleBranches: ['Pune', 'Mumbai'] },
-  { id: 'u5', name: 'Mr. Singh', email: 'singh.m@verifyflow.ai', role: 'director', status: 'Active', workload: 1, lastLogin: '2024-03-15T14:20:00Z', homeBranch: 'Pune', accessibleBranches: ['Pune', 'Mumbai', 'Bangalore', 'Delhi'] },
-  { id: 'u6', name: 'Priya Verma', email: 'priya.v@verifyflow.ai', role: 'accounts', status: 'Active', workload: 0, lastLogin: '2024-03-18T08:00:00Z', homeBranch: 'Pune', accessibleBranches: ['Pune'] },
-  { id: 'u8', name: 'Amit Gupta', email: 'amit.g@verifyflow.ai', role: 'bd', status: 'Inactive', workload: 0, lastLogin: '2024-02-28T11:30:00Z', homeBranch: 'Pune', accessibleBranches: ['Pune', 'Mumbai'] },
+  { id: 'u0', name: 'Admin / Operations', email: 'ops@verifyflow.ai', role: 'admin', status: 'Active', workload: 0, homeBranch: 'Pune', accessibleBranches: ['Pune', 'Mumbai', 'Bangalore', 'Delhi'], expertise: [], lastLogin: '2024-03-18T12:00:00Z' },
+  { id: 'u1', name: 'Rajesh Kumar', email: 'rajesh.k@verifyflow.ai', role: 'engineer', status: 'Active', workload: 4, homeBranch: 'Pune', accessibleBranches: ['Pune'], expertise: ['Building', 'Land'], lastLogin: '2024-03-18T10:30:00Z' },
+  { id: 'u2', name: 'Sarah Smith', email: 'sarah.s@verifyflow.ai', role: 'engineer', status: 'Active', workload: 2, homeBranch: 'Mumbai', accessibleBranches: ['Mumbai'], expertise: ['Plant & Machinery', 'Building'], lastLogin: '2024-03-18T09:15:00Z' },
+  { id: 'u3', name: 'Dr. Mehta', email: 'mehta.d@verifyflow.ai', role: 'chief', status: 'Active', workload: 12, homeBranch: 'Pune', accessibleBranches: ['Pune', 'Mumbai'], expertise: ['Business', 'Securities'], lastLogin: '2024-03-17T16:45:00Z' },
+  { id: 'u5', name: 'Mr. Singh', email: 'singh.m@verifyflow.ai', role: 'director', status: 'Active', workload: 1, homeBranch: 'Pune', accessibleBranches: ['Pune', 'Mumbai', 'Bangalore', 'Delhi'], expertise: [], lastLogin: '2024-03-15T14:20:00Z' },
+  { id: 'u6', name: 'Priya Verma', email: 'priya.v@verifyflow.ai', role: 'accounts', status: 'Active', workload: 0, homeBranch: 'Pune', accessibleBranches: ['Pune'], expertise: [], lastLogin: '2024-03-18T08:00:00Z' },
+  { id: 'u8', name: 'Amit Gupta', email: 'amit.g@verifyflow.ai', role: 'bd', status: 'Inactive', workload: 0, homeBranch: 'Pune', accessibleBranches: ['Pune', 'Mumbai'], expertise: [], lastLogin: '2024-02-28T11:30:00Z' },
 ];
 
 export const mockQuotations: Quotation[] = [

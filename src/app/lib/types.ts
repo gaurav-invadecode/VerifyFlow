@@ -86,6 +86,33 @@ export interface AssigneeStructure {
   accountsId?: string;
 }
 
+/**
+ * Service Line Metadata for Intake
+ */
+export interface ServiceLineMetadata {
+  landDetails?: {
+    surveyNumber?: string;
+    village?: string;
+    taluka?: string;
+    district?: string;
+    areaSqft?: number;
+  };
+  buildingDetails?: {
+    builtUpArea?: number;
+    occupancyType?: string;
+    numberOfFloors?: number;
+  };
+  businessDetails?: {
+    incorporationDate?: string;
+    valuationMethodology?: string;
+    financialYearEnding?: string;
+  };
+  plantMachineryDetails?: {
+    assetCount?: number;
+    installationLocation?: string;
+  };
+}
+
 export interface Assignment {
   id: string;
   jobNumber: string; 
@@ -94,7 +121,7 @@ export interface Assignment {
   clientName: string;
   assetType: ServiceLine;
   tenantId: string;
-  branch: Branch; // New: Branch tagging
+  branch: Branch;
 
   macroStage: MacroStage;
   subStatus: SubStatus;
@@ -124,6 +151,10 @@ export interface Assignment {
   reopenedFromVersion?: number;
   lastAuditHash: string;
   
+  // Module 2 Additions
+  serviceLineMetadata?: ServiceLineMetadata;
+  vaultItems?: VaultItem[];
+  
   siteVisit?: {
     visitDate?: string;
     checklist: { task: string; completed: boolean }[];
@@ -133,6 +164,16 @@ export interface Assignment {
   
   createdAt: string;
   updatedAt: string;
+}
+
+export interface VaultItem {
+  id: string;
+  name: string;
+  category: 'Compliance' | 'Site Data' | 'Financial' | 'Ownership' | 'Technical';
+  status: 'PENDING' | 'UPLOADED' | 'VERIFIED' | 'REJECTED';
+  isMandatory: boolean;
+  fileUrl?: string;
+  uploadedAt?: string;
 }
 
 export interface AssignmentComment {
@@ -172,7 +213,7 @@ export interface Lead {
   contactPerson: string;
   email: string;
   phone: string;
-  branch: Branch; // New: Branch tagging
+  branch: Branch;
   source: string;
   sourceAttribution: string;
   status: 'New' | 'Contacted' | 'Quoted' | 'Won' | 'Lost';
@@ -213,6 +254,7 @@ export interface User {
   accessibleBranches: Branch[];
   status: 'Active' | 'Inactive';
   workload: number;
+  expertise: ServiceLine[];
   lastLogin: string;
 }
 
@@ -246,3 +288,13 @@ export const StatusDisplayLabels: Record<SubStatus, string> = {
   [SubStatus.CLOSED]: 'Closed',
   [SubStatus.ARCHIVED]: 'Archived',
 };
+
+export interface WorkflowTransitionConfig {
+  fromStatus: SubStatus;
+  toStatus: SubStatus;
+  allowedRoles: UserRole[];
+  prerequisites?: { field: string; expectedValue: any; errorMessage: string }[];
+  hardBlocks?: string[];
+  overrideAllowed?: boolean;
+  serviceLineScope?: ServiceLine[];
+}
