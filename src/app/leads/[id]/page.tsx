@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useEffect } from "react"
@@ -19,7 +20,10 @@ import {
   Zap,
   CheckCircle,
   Download,
-  FileCheck
+  FileCheck,
+  Plus,
+  History,
+  Trash2
 } from "lucide-react"
 import { mockLeads, mockQuotations, mockClients } from "../../lib/mock-data"
 import { useParams, useRouter } from "next/navigation"
@@ -28,26 +32,43 @@ import { cn } from "@/lib/utils"
 import { aiFeeProposalDrafting, AiFeeProposalDraftingOutput } from "@/ai/flows/ai-fee-proposal-drafting-flow"
 import { aiEngagementLetterDrafting, AiEngagementLetterOutput } from "@/ai/flows/ai-engagement-letter-flow"
 import { useToast } from "@/hooks/use-toast"
+import { 
+  Dialog, 
+  DialogContent, 
+  DialogHeader, 
+  DialogTitle, 
+  DialogTrigger,
+  DialogFooter,
+  DialogDescription
+} from "@/components/ui/dialog"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Textarea } from "@/components/ui/textarea"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 
 export default function LeadDetailPage() {
   const params = useParams()
   const router = useRouter()
   const { toast } = useToast()
   const lead = mockLeads.find(l => l.id === params.id) || mockLeads[0]
-  const leadQuotes = mockQuotations.filter(q => q.leadId === lead.id)
-
+  
   const [mounted, setMounted] = useState(false)
   const [isGenerating, setIsGenerating] = useState(false)
   const [isDraftingLetter, setIsDraftingLetter] = useState(false)
-  const [aiDraft, setAiDraft] = useState<AiFeeProposalDraftingOutput | null>(null)
   const [engagementLetter, setEngagementLetter] = useState<AiEngagementLetterOutput | null>(null)
   const [quoteStatus, setQuoteStatus] = useState<string>("Sent")
+  const [isLossDialogOpen, setIsLossDialogOpen] = useState(false)
+  const [lossReason, setLossReason] = useState("")
+
+  // Quotation Builder State
+  const [quotes, setQuotes] = useState(mockQuotations.filter(q => q.leadId === lead.id))
+  const [activeQuoteIndex, setActiveQuoteIndex] = useState(0)
 
   useEffect(() => {
     setMounted(true)
   }, [])
 
-  const runAiDrafting = async () => {
+  const runAiProposalDrafting = async () => {
     setIsGenerating(true)
     try {
       const result = await aiFeeProposalDrafting({
@@ -55,7 +76,20 @@ export default function LeadDetailPage() {
         clientRequirements: lead.requirements,
         assetType: lead.assetType
       })
-      setAiDraft(result)
+      
+      const newQuote = {
+        id: `q-${Date.now()}`,
+        leadId: lead.id,
+        version: quotes.length + 1,
+        totalAmount: result.estimatedTotal,
+        status: 'Draft' as const,
+        createdAt: new Date().toISOString(),
+        feeBreakdown: result.serviceBreakdown.map(s => ({ service: s.serviceName, amount: s.estimatedCharge }))
+      }
+      
+      setQuotes([newQuote, ...quotes])
+      setActiveQuoteIndex(0)
+      toast({ title: "AI Quotation Generated", description: "A new draft has been added to the history." })
     } catch (error) {
       toast({ variant: "destructive", title: "AI Drafting Failed" })
     } finally {
@@ -70,7 +104,7 @@ export default function LeadDetailPage() {
         clientName: lead.clientName,
         assetTitle: `Valuation of ${lead.assetType} Asset`,
         scopeDescription: lead.requirements,
-        agreedFee: aiDraft?.estimatedTotal || "$12,500",
+        agreedFee: quotes[activeQuoteIndex]?.totalAmount || "$12,500",
         regulatoryBody: lead.regulatoryBody || "IBBI"
       })
       setEngagementLetter(result)
@@ -82,27 +116,19 @@ export default function LeadDetailPage() {
     }
   }
 
-  const handleClientAccept = () => {
-    setQuoteStatus("Accepted")
-    toast({ title: "Quotation Accepted", description: "Client has provided digital approval." })
+  const handleStatusUpdate = (status: string) => {
+    setQuoteStatus(status)
+    toast({ title: `Lead Status: ${status}`, description: `The lead has been marked as ${status}.` })
   }
 
-  const handleClientNegotiate = () => {
-    setQuoteStatus("Negotiating")
-    toast({ title: "Revision Requested", description: "Client has requested a fee adjustment." })
+  const handleMarkLost = () => {
+    handleStatusUpdate("Lost")
+    setIsLossDialogOpen(false)
   }
-
-  const handleClientReject = () => {
-    setQuoteStatus("Rejected")
-    toast({ title: "Lead Lost", description: "Client has rejected the proposal." })
-  }
-
-  const conflictHits = mockClients.filter(c => 
-    c.name.toLowerCase().includes(lead.clientName.toLowerCase()) || 
-    c.company?.toLowerCase().includes(lead.clientName.toLowerCase())
-  )
 
   if (!mounted) return null
+
+  const activeQuote = quotes[activeQuoteIndex]
 
   return (
     <div className="flex h-screen overflow-hidden bg-background">
@@ -124,7 +150,44 @@ export default function LeadDetailPage() {
               <p className="text-muted-foreground font-medium">Contact: {lead.contactPerson} ({lead.email})</p>
             </div>
             <div className="flex gap-2">
-              <Button variant="outline" className="text-destructive hover:bg-destructive/10">Mark Lost</Button>
+              <Dialog open={isLossDialogOpen} onOpenChange={setIsLossDialogOpen}>
+                <DialogTrigger asChild>
+                  <Button variant="outline" className="text-destructive hover:bg-destructive/10">Mark Lost</Button>
+                </DialogTrigger>
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>Mark Lead as Lost</DialogTitle>
+                    <DialogDescription>Select the primary reason for losing this opportunity for win/loss analysis.</DialogDescription>
+                  </DialogHeader>
+                  <div className="space-y-4 py-4">
+                    <div className="space-y-2">
+                      <Label>Loss Reason Code</Label>
+                      <Select>
+                        <SelectTrigger><SelectValue placeholder="Select reason" /></SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="price">Price Too High</SelectItem>
+                          <SelectItem value="timeline">Timeline Mismatch</SelectItem>
+                          <SelectItem value="competitor">Lost to Competitor</SelectItem>
+                          <SelectItem value="compliance">Compliance Conflict</SelectItem>
+                          <SelectItem value="internal">Project Cancelled</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Additional Details</Label>
+                      <Textarea 
+                        placeholder="Provide details for strategic review..." 
+                        value={lossReason}
+                        onChange={(e) => setLossReason(e.target.value)}
+                      />
+                    </div>
+                  </div>
+                  <DialogFooter>
+                    <Button variant="outline" onClick={() => setIsLossDialogOpen(false)}>Cancel</Button>
+                    <Button variant="destructive" onClick={handleMarkLost}>Confirm Loss</Button>
+                  </DialogFooter>
+                </DialogContent>
+              </Dialog>
               <Button 
                 onClick={runEngagementLetterDrafting}
                 disabled={quoteStatus !== 'Accepted' || isDraftingLetter}
@@ -141,7 +204,7 @@ export default function LeadDetailPage() {
         </header>
 
         <Tabs defaultValue="overview" className="space-y-6">
-          <TabsList className="bg-white border w-full justify-start h-12 p-1 gap-2">
+          <TabsList className="bg-card border-none shadow-sm w-full justify-start h-12 p-1 gap-1">
             <TabsTrigger value="overview">Lead Overview</TabsTrigger>
             <TabsTrigger value="quotations">Quotation Builder</TabsTrigger>
             <TabsTrigger value="engagement">Engagement Letter</TabsTrigger>
@@ -163,8 +226,8 @@ export default function LeadDetailPage() {
                       <p className="text-sm font-medium">{lead.regulatoryBody || 'IBBI'}</p>
                     </div>
                     <div className="p-4 rounded border">
-                      <p className="text-[10px] font-bold text-muted-foreground uppercase">Created On</p>
-                      <p className="text-sm font-medium">10/03/2024</p>
+                      <p className="text-[10px] font-bold text-muted-foreground uppercase">Service Line</p>
+                      <p className="text-sm font-medium">{lead.assetType}</p>
                     </div>
                   </div>
                 </CardContent>
@@ -172,175 +235,164 @@ export default function LeadDetailPage() {
 
               <Card>
                 <CardHeader>
-                  <CardTitle className="text-lg font-headline">Conflict of Interest</CardTitle>
+                  <CardTitle className="text-lg font-headline">Lead Attribution</CardTitle>
                 </CardHeader>
-                <CardContent>
-                  {conflictHits.length > 0 ? (
-                    <div className="p-4 bg-red-50 border border-red-200 rounded-lg space-y-3">
-                      <div className="flex items-center gap-2 text-red-700 font-bold text-sm">
-                        <AlertTriangle className="w-4 h-4" /> Potential Conflict Detected
-                      </div>
-                      <p className="text-xs text-red-600">
-                        {conflictHits.length} matching entity found. Review required.
-                      </p>
-                      <Button variant="outline" size="sm" className="w-full text-red-700 border-red-300 font-bold uppercase text-[10px]">
-                        View Matches
-                      </Button>
-                    </div>
-                  ) : (
-                    <div className="p-4 bg-green-50 border border-green-200 rounded-lg space-y-2 text-center">
-                      <CheckCircle2 className="w-8 h-8 text-green-600 mx-auto mb-1" />
-                      <p className="text-sm font-bold text-green-700">Clear for Quoting</p>
-                    </div>
-                  )}
+                <CardContent className="space-y-4">
+                  <div className="flex justify-between items-center text-xs">
+                    <span className="text-muted-foreground uppercase font-bold tracking-tight">Source</span>
+                    <Badge variant="secondary">{lead.source}</Badge>
+                  </div>
+                  <div className="flex justify-between items-center text-xs">
+                    <span className="text-muted-foreground uppercase font-bold tracking-tight">Status</span>
+                    <Badge className={cn(
+                      quoteStatus === 'Accepted' ? "bg-green-600" :
+                      quoteStatus === 'Lost' ? "bg-destructive" :
+                      "bg-primary"
+                    )}>{quoteStatus}</Badge>
+                  </div>
                 </CardContent>
               </Card>
             </div>
           </TabsContent>
 
           <TabsContent value="quotations">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <div className="space-y-6">
-                <Card className="border-accent/20 bg-accent/5">
-                  <CardHeader>
-                    <div className="flex items-center gap-2 text-accent">
-                      <Zap className="w-5 h-5" />
-                      <CardTitle className="text-sm font-bold uppercase tracking-widest text-slate-900">Client Response Simulation</CardTitle>
-                    </div>
-                    <CardDescription className="text-[10px] text-slate-600">Simulate client portal interactions for prototype flow.</CardDescription>
-                  </CardHeader>
-                  <CardContent className="grid grid-cols-3 gap-3">
-                    <Button variant="outline" className="flex flex-col gap-1 h-auto py-3 border-green-200 hover:bg-green-50" onClick={handleClientAccept}>
-                      <CheckCircle className="w-4 h-4 text-green-600" />
-                      <span className="text-[9px] font-bold uppercase">Accept Quote</span>
-                    </Button>
-                    <Button variant="outline" className="flex flex-col gap-1 h-auto py-3 border-blue-200 hover:bg-blue-50" onClick={handleClientNegotiate}>
-                      <MessageSquare className="w-4 h-4 text-blue-600" />
-                      <span className="text-[9px] font-bold uppercase">Negotiate</span>
-                    </Button>
-                    <Button variant="outline" className="flex flex-col gap-1 h-auto py-3 border-red-200 hover:bg-red-50" onClick={handleClientReject}>
-                      <XCircle className="w-4 h-4 text-red-600" />
-                      <span className="text-[9px] font-bold uppercase">Reject</span>
-                    </Button>
-                  </CardContent>
-                </Card>
-
-                <Card>
-                  <CardHeader className="flex flex-row items-center justify-between">
-                    <CardTitle className="text-lg font-headline">Quotation History</CardTitle>
-                    <Button size="sm" onClick={runAiDrafting} disabled={isGenerating} className="bg-primary hover:bg-primary/90">
-                      {isGenerating ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Bot className="w-4 h-4 mr-2" />}
-                      AI Draft V2
-                    </Button>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="space-y-3">
-                      {leadQuotes.map(q => (
-                        <div key={q.id} className="flex items-center justify-between p-3 border rounded-lg hover:bg-secondary/20 transition-colors">
-                          <div className="flex items-center gap-3">
-                            <FileText className="w-5 h-5 text-muted-foreground" />
-                            <div>
-                              <p className="text-sm font-bold">Quotation V{q.version}</p>
-                              <p className="text-[10px] text-muted-foreground">Issued: 11/03/2024</p>
-                            </div>
-                          </div>
-                          <div className="flex items-center gap-3">
-                            <span className="text-xs font-bold text-primary">{q.totalAmount}</span>
-                            <Badge variant="outline" className={cn(
-                              "text-[9px] uppercase font-bold",
-                              quoteStatus === 'Accepted' ? "bg-green-100 text-green-700 border-green-200" :
-                              quoteStatus === 'Negotiating' ? "bg-blue-100 text-blue-700 border-blue-200" :
-                              quoteStatus === 'Rejected' ? "bg-red-100 text-red-700 border-red-200" :
-                              "bg-slate-100 text-slate-700"
-                            )}>
-                              {quoteStatus}
-                            </Badge>
-                          </div>
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              {/* Quote History Sidebar */}
+              <div className="space-y-4">
+                <Button 
+                  onClick={runAiProposalDrafting} 
+                  disabled={isGenerating} 
+                  className="w-full bg-primary hover:bg-primary/90 gap-2 uppercase text-[10px] font-bold"
+                >
+                  {isGenerating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Bot className="w-4 h-4" />}
+                  Generate AI Proposal Draft
+                </Button>
+                
+                <div className="space-y-2">
+                  <h4 className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground px-2">Quotation Versions</h4>
+                  {quotes.map((q, idx) => (
+                    <button 
+                      key={q.id}
+                      onClick={() => setActiveQuoteIndex(idx)}
+                      className={cn(
+                        "w-full flex items-center justify-between p-3 border rounded-lg transition-all text-left",
+                        activeQuoteIndex === idx ? "border-primary bg-primary/5 ring-1 ring-primary" : "hover:bg-secondary/20"
+                      )}
+                    >
+                      <div className="flex items-center gap-3">
+                        <FileText className={cn("w-4 h-4", activeQuoteIndex === idx ? "text-primary" : "text-muted-foreground")} />
+                        <div>
+                          <p className="text-xs font-bold">V{q.version}</p>
+                          <p className="text-[10px] text-muted-foreground">Issued: {new Date(q.createdAt).toLocaleDateString()}</p>
                         </div>
-                      ))}
-                    </div>
-                  </CardContent>
-                </Card>
+                      </div>
+                      <Badge variant="outline" className="text-[8px] uppercase">{q.status}</Badge>
+                    </button>
+                  ))}
+                </div>
               </div>
 
-              {aiDraft && (
-                <Card className="border-accent/40 shadow-lg shadow-accent/5">
-                  <CardHeader className="bg-accent/5 border-b flex flex-row items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <Bot className="w-5 h-5 text-accent" />
-                      <CardTitle className="text-lg font-headline text-accent">AI Proposed Quote</CardTitle>
-                    </div>
-                  </CardHeader>
-                  <CardContent className="p-6 space-y-6">
-                    <div className="space-y-3">
-                      <h5 className="text-[10px] font-bold uppercase text-muted-foreground tracking-widest">Service Breakdown</h5>
-                      {aiDraft.serviceBreakdown.map((item, i) => (
-                        <div key={i} className="flex justify-between items-start text-xs border-b pb-2">
-                          <div className="max-w-[70%]">
-                            <p className="font-bold">{item.serviceName}</p>
-                            <p className="text-muted-foreground">{item.description}</p>
-                          </div>
-                          <span className="font-mono font-bold text-primary">{item.estimatedCharge}</span>
+              {/* Active Quotation Builder */}
+              <div className="lg:col-span-2">
+                {activeQuote ? (
+                  <Card className="border-accent/40 shadow-lg">
+                    <CardHeader className="bg-accent/5 border-b flex flex-row items-center justify-between">
+                      <div>
+                        <CardTitle className="text-lg font-headline text-accent">Quotation V{activeQuote.version}</CardTitle>
+                        <CardDescription className="text-xs">Fee schedule and scope summary.</CardDescription>
+                      </div>
+                      <div className="flex gap-2">
+                        <Button variant="outline" size="sm" className="h-8 text-[10px] uppercase font-bold" onClick={() => handleStatusUpdate("Sent")}>
+                          <Send className="w-3 h-3 mr-1" /> Mark Sent
+                        </Button>
+                        <Button size="sm" className="h-8 text-[10px] uppercase font-bold bg-green-600" onClick={() => handleStatusUpdate("Accepted")}>
+                          <CheckCircle className="w-3 h-3 mr-1" /> Accept
+                        </Button>
+                      </div>
+                    </CardHeader>
+                    <CardContent className="p-6 space-y-6">
+                      <div className="space-y-4">
+                        <div className="flex justify-between items-center">
+                          <h5 className="text-[10px] font-bold uppercase text-muted-foreground tracking-widest">Service Fee Breakdown</h5>
+                          <Button variant="ghost" size="sm" className="h-6 text-[10px] uppercase text-primary"><Plus className="w-3 h-3 mr-1" /> Add Item</Button>
                         </div>
-                      ))}
-                    </div>
-                    <div className="flex justify-between items-center p-3 bg-primary/5 rounded border border-primary/10">
-                      <span className="text-sm font-bold">Estimated Total</span>
-                      <span className="text-lg font-bold text-primary">{aiDraft.estimatedTotal}</span>
-                    </div>
-                    <Button className="w-full bg-accent hover:opacity-90 gap-2 text-[10px] font-bold uppercase h-10">
-                      <Send className="w-3 h-3" /> Send to Client
-                    </Button>
-                  </CardContent>
-                </Card>
-              )}
+                        {activeQuote.feeBreakdown?.map((item, i) => (
+                          <div key={i} className="flex justify-between items-center text-xs p-2 border-b group">
+                            <div className="flex-1">
+                              <Input variant="ghost" defaultValue={item.service} className="h-7 text-xs font-bold p-0 border-none shadow-none focus-visible:ring-0" />
+                            </div>
+                            <div className="flex items-center gap-4">
+                              <Input variant="ghost" defaultValue={item.amount} className="h-7 text-xs font-mono text-right w-24 p-0 border-none shadow-none focus-visible:ring-0" />
+                              <button className="text-muted-foreground hover:text-destructive opacity-0 group-hover:opacity-100 transition-opacity"><Trash2 className="w-3.5 h-3.5" /></button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                      
+                      <div className="flex justify-between items-center p-4 bg-primary/5 rounded border border-primary/10">
+                        <span className="text-sm font-bold">Total Agreed Fee</span>
+                        <div className="text-right">
+                          <span className="text-lg font-bold text-primary">{activeQuote.totalAmount}</span>
+                          <p className="text-[9px] text-muted-foreground uppercase font-bold">+ GST (18%) where applicable</p>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ) : (
+                  <div className="h-full flex flex-col items-center justify-center p-12 text-center bg-slate-50 rounded-lg border-2 border-dashed">
+                    <Bot className="w-12 h-12 text-slate-300 mb-4" />
+                    <h3 className="text-lg font-bold text-slate-900">No Active Quotation</h3>
+                    <p className="text-sm text-slate-500 mb-6">Use AI to draft a preliminary fee proposal or build one manually.</p>
+                  </div>
+                )}
+              </div>
             </div>
           </TabsContent>
 
           <TabsContent value="engagement">
             {engagementLetter ? (
-              <Card className="border-green-200 bg-white">
+              <Card className="border-green-200 bg-white shadow-xl">
                 <CardHeader className="flex flex-row items-center justify-between border-b pb-4">
                   <div>
-                    <CardTitle className="text-lg font-headline flex items-center gap-2">
-                      <FileCheck className="w-5 h-5 text-green-600" /> Engagement Letter Draft
+                    <CardTitle className="text-lg font-headline flex items-center gap-2 text-green-700">
+                      <FileCheck className="w-5 h-5" /> Engagement Letter Draft
                     </CardTitle>
-                    <CardDescription className="text-xs">Generated from confirmed scope and agreed fee.</CardDescription>
+                    <CardDescription className="text-xs">Legally verified content generated from agreed scope.</CardDescription>
                   </div>
                   <div className="flex gap-2">
                     <Button variant="outline" size="sm" className="gap-2 text-[10px] font-bold uppercase">
-                      <Download className="w-4 h-4" /> Download PDF
+                      <Download className="w-4 h-4" /> PDF Export
                     </Button>
                     <Button size="sm" className="bg-green-600 gap-2 text-[10px] font-bold uppercase" onClick={() => router.push('/assignments/new')}>
-                      Convert to Live Job
+                      Initialize Live Job Card
                     </Button>
                   </div>
                 </CardHeader>
-                <CardContent className="p-8">
-                  <div className="bg-slate-50 p-6 rounded border font-serif text-sm leading-relaxed whitespace-pre-wrap text-slate-800">
+                <CardContent className="p-10">
+                  <div className="bg-slate-50 p-8 rounded-lg border font-serif text-sm leading-relaxed whitespace-pre-wrap text-slate-800 shadow-inner">
                     {engagementLetter.letterContent}
                   </div>
-                  <div className="mt-6 pt-6 border-t">
-                    <h5 className="text-xs font-bold uppercase tracking-widest text-slate-500 mb-3">Regulatory Compliance Clauses</h5>
+                  <div className="mt-8 pt-8 border-t">
+                    <h5 className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-4">Mandatory Compliance Clauses (Auto-Included)</h5>
                     <div className="flex flex-wrap gap-2">
                       {engagementLetter.mandatoryClausesIncluded.map((clause, idx) => (
-                        <Badge key={idx} variant="secondary" className="text-[9px] uppercase">{clause}</Badge>
+                        <Badge key={idx} variant="secondary" className="text-[9px] uppercase font-bold">{clause}</Badge>
                       ))}
                     </div>
                   </div>
                 </CardContent>
               </Card>
             ) : (
-              <div className="p-12 text-center bg-slate-50 rounded-lg border-2 border-dashed border-slate-200">
-                <FileText className="w-12 h-12 text-slate-300 mx-auto mb-4" />
-                <h3 className="text-lg font-bold text-slate-900 mb-2">Engagement Letter Pending</h3>
-                <p className="text-sm text-slate-500 max-w-sm mx-auto mb-6">
-                  Engagement letters are generated automatically after a quotation is accepted by the client.
+              <div className="p-20 text-center bg-slate-50 rounded-xl border-2 border-dashed border-slate-200">
+                <FileText className="w-16 h-16 text-slate-300 mx-auto mb-6" />
+                <h3 className="text-xl font-bold text-slate-900 mb-2">Engagement Letter Generator</h3>
+                <p className="text-sm text-slate-500 max-w-sm mx-auto mb-8">
+                  Formal engagement letters are auto-generated once a quotation reaches the "Accepted" stage.
                 </p>
                 {quoteStatus === 'Accepted' && (
-                  <Button onClick={runEngagementLetterDrafting} disabled={isDraftingLetter} className="bg-primary gap-2 uppercase text-xs font-bold tracking-widest">
+                  <Button onClick={runEngagementLetterDrafting} disabled={isDraftingLetter} className="bg-primary hover:bg-primary/90 gap-2 uppercase text-xs font-bold tracking-widest h-12 px-8 shadow-lg">
                     {isDraftingLetter ? <Loader2 className="w-4 h-4 animate-spin" /> : <Zap className="w-4 h-4" />}
-                    Draft Engagement Letter Now
+                    Generate Formal Engagement Letter
                   </Button>
                 )}
               </div>

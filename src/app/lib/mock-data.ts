@@ -112,7 +112,12 @@ export const mockQuotations: Quotation[] = [
     version: 1,
     totalAmount: '$12,500',
     status: 'Sent',
-    createdAt: '2024-03-11T10:00:00Z'
+    createdAt: '2024-03-11T10:00:00Z',
+    feeBreakdown: [
+      { service: 'Site Inspection', amount: '$1,500' },
+      { service: 'Market Analysis', amount: '$4,000' },
+      { service: 'Valuation Report', amount: '$7,000' }
+    ]
   },
   {
     id: 'q2',
@@ -120,7 +125,12 @@ export const mockQuotations: Quotation[] = [
     version: 2,
     totalAmount: '$11,800',
     status: 'Draft',
-    createdAt: '2024-03-12T14:00:00Z'
+    createdAt: '2024-03-12T14:00:00Z',
+    feeBreakdown: [
+      { service: 'Site Inspection', amount: '$1,500' },
+      { service: 'Market Analysis', amount: '$3,500' },
+      { service: 'Valuation Report', amount: '$6,800' }
+    ]
   }
 ];
 

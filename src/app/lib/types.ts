@@ -14,6 +14,7 @@ export type LeadStatus = 'New' | 'Contacted' | 'Quoted' | 'Won' | 'Lost';
 export type CompanyType = 'Individual' | 'Company' | 'Bank';
 export type ValuationPurpose = 'Bank Finance' | 'IBC' | 'Tax' | 'ESOP' | 'Insurance' | 'Custom';
 export type RegulatoryBody = 'IBBI' | 'RICS' | 'ICAI' | 'IVSC';
+export type LeadSource = 'BD Team' | 'Direct' | 'Phone' | 'Email' | 'Website' | 'Referral' | 'Tender';
 
 export interface Lead {
   id: string;
@@ -21,7 +22,7 @@ export interface Lead {
   contactPerson: string;
   email: string;
   phone: string;
-  source: 'BD Team' | 'Direct' | 'Phone' | 'Email' | 'Website' | 'Referral' | 'Tender';
+  source: LeadSource;
   status: LeadStatus;
   companyType: CompanyType;
   gstNumber?: string;
@@ -33,6 +34,8 @@ export interface Lead {
   createdAt: string;
   updatedAt: string;
   assignedToName?: string;
+  lossReason?: string;
+  lossReasonCode?: string;
 }
 
 export type ServiceLine = 
@@ -94,6 +97,8 @@ export interface AuditLogEntry {
   action: string;
   timestamp: string;
   details: string;
+  beforeValue?: string;
+  afterValue?: string;
 }
 
 export interface Client {
@@ -119,6 +124,10 @@ export interface Quotation {
   leadId: string;
   version: number;
   totalAmount: string;
-  status: string;
+  status: 'Draft' | 'Sent' | 'Negotiating' | 'Accepted' | 'Rejected';
   createdAt: string;
+  feeBreakdown?: {
+    service: string;
+    amount: string;
+  }[];
 }

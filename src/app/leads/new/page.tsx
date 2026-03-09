@@ -27,17 +27,19 @@ import {
   Building2,
   Bot,
   Loader2,
-  Sparkles
+  Sparkles,
+  AlertTriangle
 } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { cn } from "@/lib/utils"
 import { useToast } from "@/hooks/use-toast"
+import { mockClients, mockAssignments } from "@/app/lib/mock-data"
 
 const steps = [
   { id: 1, title: 'Lead Intake', icon: Building2 },
   { id: 2, title: 'Technical Scope', icon: Briefcase },
-  { id: 3, title: 'AI Verification', icon: Zap },
+  { id: 3, title: 'Intelligence & Conflicts', icon: ShieldCheck },
 ]
 
 export default function NewLeadPage() {
@@ -47,6 +49,7 @@ export default function NewLeadPage() {
   const [isFetchingTemplate, setIsFetchingTemplate] = useState(false)
   const [assetType, setAssetType] = useState<string>("")
   const [scope, setScope] = useState<string>("")
+  const [clientName, setClientName] = useState("")
 
   const handleNext = () => setCurrentStep(prev => Math.min(prev + 1, 3))
   const handleBack = () => setCurrentStep(prev => Math.max(prev - 1, 1))
@@ -62,7 +65,7 @@ export default function NewLeadPage() {
     }
     setIsFetchingTemplate(true)
     setTimeout(() => {
-      setScope(`Detailed valuation of the subject ${assetType} asset located at [Location].
+      setScope(`Detailed valuation of the subject ${assetType} asset.
 Scope includes:
 1. Physical inspection and photo documentation.
 2. Market survey of comparable sales/rentals.
@@ -72,6 +75,14 @@ Scope includes:
       toast({ title: "Template Pulled", description: `Standard ${assetType} scope template applied.` })
     }, 1200)
   }
+
+  // Simulate Conflict Check
+  const conflictHits = clientName ? mockClients.filter(c => 
+    c.name.toLowerCase().includes(clientName.toLowerCase()) || 
+    c.company?.toLowerCase().includes(clientName.toLowerCase())
+  ) : []
+
+  const historicalJobs = assetType ? mockAssignments.filter(a => a.assetType === assetType) : []
 
   return (
     <div className="flex h-screen overflow-hidden bg-background">
@@ -118,9 +129,9 @@ Scope includes:
               </CardHeader>
               <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
-                  <Label>Lead Source</Label>
+                  <Label>Lead Source (Attribution)</Label>
                   <Select>
-                    <SelectTrigger><SelectValue placeholder="Source" /></SelectTrigger>
+                    <SelectTrigger><SelectValue placeholder="Select Lead Source" /></SelectTrigger>
                     <SelectContent>
                       {['BD Team', 'Direct', 'Phone', 'Email', 'Website', 'Referral', 'Tender'].map(s => (
                         <SelectItem key={s} value={s.toLowerCase()}>{s}</SelectItem>
@@ -141,7 +152,11 @@ Scope includes:
                 </div>
                 <div className="space-y-2 lg:col-span-2">
                   <Label>Full Entity / Client Name</Label>
-                  <Input placeholder="e.g. Skyline Infrastructure Ltd." />
+                  <Input 
+                    placeholder="e.g. Skyline Infrastructure Ltd." 
+                    value={clientName}
+                    onChange={(e) => setClientName(e.target.value)}
+                  />
                 </div>
                 <div className="space-y-2">
                   <Label>Primary Contact Name</Label>
@@ -183,7 +198,7 @@ Scope includes:
               </CardHeader>
               <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
-                  <Label>Primary Asset Type</Label>
+                  <Label>Primary Asset Type (Service Line)</Label>
                   <Select onValueChange={setAssetType}>
                     <SelectTrigger><SelectValue placeholder="Select asset type" /></SelectTrigger>
                     <SelectContent>
@@ -241,58 +256,78 @@ Scope includes:
 
           {currentStep === 3 && (
             <div className="space-y-6">
-              <Card className="border bg-primary/5 border-l-4 border-l-primary">
+              <Card className="border shadow-sm border-l-4 border-l-primary">
                 <CardHeader>
                   <div className="flex items-center gap-2">
-                    <Zap className="w-5 h-5 text-primary" />
-                    <CardTitle className="text-lg font-headline">AI Intelligence Review</CardTitle>
+                    <ShieldCheck className="w-5 h-5 text-primary" />
+                    <CardTitle className="text-lg font-headline">Compliance & Conflict Check</CardTitle>
                   </div>
-                  <CardDescription>AI suggests similar past clients and assignments based on lead profile.</CardDescription>
+                  <CardDescription>Verification against existing client and assignment database.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="space-y-2">
-                    <h4 className="text-xs font-bold uppercase tracking-widest text-primary flex items-center gap-2">
-                      <History className="w-3 h-3" /> Similar Historical Assignments
-                    </h4>
-                    <div className="grid grid-cols-1 gap-2">
-                      <div className="bg-card p-3 rounded border border-border flex justify-between items-center group hover:border-primary transition-colors">
-                        <div>
-                          <p className="text-sm font-bold">Valuation of IT Park - Sector 45 (2023)</p>
-                          <p className="text-[10px] text-muted-foreground uppercase">Matched on: Asset Type & Purpose</p>
-                        </div>
-                        <span className="text-xs font-bold font-mono text-primary">$12,500 Fee</span>
+                  {conflictHits.length > 0 ? (
+                    <div className="p-4 bg-destructive/10 rounded-lg border border-destructive/20 space-y-3">
+                      <div className="flex items-center gap-2 text-destructive font-bold text-sm">
+                        <AlertTriangle className="w-4 h-4" /> Potential Conflict Detected
                       </div>
-                      <div className="bg-card p-3 rounded border border-border flex justify-between items-center group hover:border-primary transition-colors">
-                        <div>
-                          <p className="text-sm font-bold">Commercial Portfolio - Metro Bank (2022)</p>
-                          <p className="text-[10px] text-muted-foreground uppercase">Matched on: Client Profile</p>
-                        </div>
-                        <span className="text-xs font-bold font-mono text-primary">$18,000 Fee</span>
+                      <p className="text-xs text-muted-foreground">
+                        Matches found for "{clientName}" in existing records:
+                      </p>
+                      <ul className="text-xs list-disc pl-4 space-y-1">
+                        {conflictHits.map(c => (
+                          <li key={c.id}>{c.company} (ID: {c.id})</li>
+                        ))}
+                      </ul>
+                      <Button variant="outline" size="sm" className="w-full text-destructive border-destructive/20 hover:bg-destructive/10 text-[10px] font-bold uppercase">
+                        Request Conflict Waiver
+                      </Button>
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-3 p-4 bg-green-500/10 rounded-lg border border-green-500/20">
+                      <CheckCircle2 className="w-6 h-6 text-green-600" />
+                      <div>
+                        <p className="text-sm font-bold text-green-600">No Direct Conflicts Found</p>
+                        <p className="text-xs text-muted-foreground">Independence verified against active assignments.</p>
                       </div>
                     </div>
-                  </div>
-                  <div className="p-4 bg-card rounded border border-border border-l-4 border-l-primary shadow-sm">
-                    <h4 className="text-xs font-bold uppercase tracking-widest text-primary mb-2 flex items-center gap-2">
-                      <Bot className="w-3 h-3" /> Recommended Fee Structure
-                    </h4>
-                    <div className="flex items-end gap-2">
-                      <span className="text-2xl font-bold text-foreground">$15,000 - $17,500</span>
-                      <span className="text-[10px] font-bold text-muted-foreground mb-1">Based on historical asset scale and scope complexity.</span>
-                    </div>
-                  </div>
+                  )}
                 </CardContent>
               </Card>
 
-              <Card className="border">
+              <Card className="border bg-primary/5">
                 <CardHeader>
-                  <CardTitle className="text-lg font-headline">Compliance Conflict Check</CardTitle>
+                  <div className="flex items-center gap-2">
+                    <Bot className="w-5 h-5 text-primary" />
+                    <CardTitle className="text-lg font-headline">AI Fee Benchmarking</CardTitle>
+                  </div>
+                  <CardDescription>Historical data suggests the following fee structure for this service line.</CardDescription>
                 </CardHeader>
-                <CardContent>
-                  <div className="flex items-center gap-3 p-4 bg-green-500/10 rounded-lg border border-green-500/20">
-                    <ShieldCheck className="w-6 h-6 text-green-600" />
-                    <div>
-                      <p className="text-sm font-bold text-green-600">Independence Verified</p>
-                      <p className="text-xs text-green-600/80">No active engagements or historical conflicts found for this client/asset combination.</p>
+                <CardContent className="space-y-4">
+                  <div className="space-y-2">
+                    <h4 className="text-[10px] font-bold uppercase tracking-widest text-primary flex items-center gap-2">
+                      <History className="w-3 h-3" /> Historical Comps
+                    </h4>
+                    <div className="grid grid-cols-1 gap-2">
+                      {historicalJobs.length > 0 ? historicalJobs.map(job => (
+                        <div key={job.id} className="bg-card p-3 rounded border border-border flex justify-between items-center group hover:border-primary transition-colors">
+                          <div>
+                            <p className="text-sm font-bold">{job.title}</p>
+                            <p className="text-[10px] text-muted-foreground uppercase">Matched on Service Line: {job.assetType}</p>
+                          </div>
+                          <span className="text-xs font-bold font-mono text-primary">${job.estimatedFee.toLocaleString()}</span>
+                        </div>
+                      )) : (
+                        <p className="text-xs text-muted-foreground italic">No identical service line matches found. Showing general averages.</p>
+                      )}
+                    </div>
+                  </div>
+                  <div className="p-4 bg-card rounded border border-border border-l-4 border-l-primary shadow-sm">
+                    <h4 className="text-[10px] font-bold uppercase tracking-widest text-primary mb-2 flex items-center gap-2">
+                      <Zap className="w-3 h-3" /> Recommended Fee Range
+                    </h4>
+                    <div className="flex items-end gap-2">
+                      <span className="text-2xl font-bold text-foreground">$12,000 - $18,000</span>
+                      <span className="text-[10px] font-bold text-muted-foreground mb-1">Based on complexity and service line standards.</span>
                     </div>
                   </div>
                 </CardContent>
