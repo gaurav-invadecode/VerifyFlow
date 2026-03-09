@@ -1,4 +1,6 @@
+"use client"
 
+import { useState, useEffect } from "react"
 import { SidebarNav } from "@/components/layout/sidebar-nav"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { 
@@ -12,6 +14,12 @@ import { mockAssignments } from "./lib/mock-data"
 import Link from "next/link"
 
 export default function Dashboard() {
+  const [mounted, setMounted] = useState(false)
+
+  useEffect(() => {
+    setMounted(true)
+  }, [])
+
   const stats = [
     { title: "Active Jobs", value: "24", icon: Briefcase, color: "text-primary" },
     { title: "Pending Review", value: "8", icon: Clock, color: "text-yellow-600" },
@@ -66,7 +74,7 @@ export default function Dashboard() {
                         {assignment.status}
                       </span>
                       <span className="text-xs text-muted-foreground">
-                        {new Date(assignment.updatedAt).toLocaleDateString()}
+                        {mounted ? new Date(assignment.updatedAt).toLocaleDateString() : '...'}
                       </span>
                     </div>
                   </div>

@@ -1,6 +1,7 @@
 
 "use client"
 
+import { useState, useEffect } from "react"
 import { SidebarNav } from "@/components/layout/sidebar-nav"
 import { 
   Table, 
@@ -16,6 +17,12 @@ import { mockAuditLogs } from "../lib/mock-data"
 import { Button } from "@/components/ui/button"
 
 export default function AuditLogPage() {
+  const [mounted, setMounted] = useState(false)
+
+  useEffect(() => {
+    setMounted(true)
+  }, [])
+
   return (
     <div className="flex h-screen overflow-hidden bg-background">
       <SidebarNav />
@@ -82,7 +89,7 @@ export default function AuditLogPage() {
               {mockAuditLogs.map((log) => (
                 <TableRow key={log.id}>
                   <TableCell className="text-xs font-mono">
-                    {new Date(log.timestamp).toLocaleString()}
+                    {mounted ? new Date(log.timestamp).toLocaleString() : '...'}
                   </TableCell>
                   <TableCell>
                     <span className="font-medium text-sm">{log.userName}</span>
@@ -106,7 +113,7 @@ export default function AuditLogPage() {
                   </TableCell>
                   <TableCell className="text-right">
                     <span className="text-[10px] font-mono text-muted-foreground">
-                      0x{Math.random().toString(16).slice(2, 10)}...
+                      {mounted ? `0x${log.id.slice(0, 4)}${log.timestamp.slice(-4)}` : '0x...'}
                     </span>
                   </TableCell>
                 </TableRow>

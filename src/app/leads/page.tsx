@@ -1,7 +1,7 @@
 
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { SidebarNav } from "@/components/layout/sidebar-nav"
 import { 
   Table, 
@@ -13,13 +13,18 @@ import {
 } from "@/components/ui/table"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
-import { Search, Filter, Plus, TrendingUp, ArrowRight, User } from "lucide-react"
+import { Search, Filter, Plus, TrendingUp, ArrowRight } from "lucide-react"
 import { mockLeads } from "../lib/mock-data"
 import { cn } from "@/lib/utils"
 import Link from "next/link"
 
 export default function LeadsPage() {
   const [searchTerm, setSearchTerm] = useState("")
+  const [mounted, setMounted] = useState(false)
+
+  useEffect(() => {
+    setMounted(true)
+  }, [])
 
   const filteredLeads = mockLeads.filter(lead => 
     lead.clientName.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -106,7 +111,7 @@ export default function LeadsPage() {
                     </div>
                   </TableCell>
                   <TableCell className="text-xs text-muted-foreground">
-                    {new Date(lead.createdAt).toLocaleDateString()}
+                    {mounted ? new Date(lead.createdAt).toLocaleDateString() : '...'}
                   </TableCell>
                   <TableCell className="text-right">
                     <Link href={`/leads/${lead.id}`}>

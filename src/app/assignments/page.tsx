@@ -1,6 +1,7 @@
 
 "use client"
 
+import { useState, useEffect } from "react"
 import { SidebarNav } from "@/components/layout/sidebar-nav"
 import { 
   Table, 
@@ -12,12 +13,18 @@ import {
 } from "@/components/ui/table"
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
-import { Search, Filter, Plus, FileSpreadsheet, Download } from "lucide-react"
+import { Search, Filter, Plus, Download } from "lucide-react"
 import { mockAssignments } from "../lib/mock-data"
 import { cn } from "@/lib/utils"
 import Link from "next/link"
 
 export default function AssignmentsPage() {
+  const [mounted, setMounted] = useState(false)
+
+  useEffect(() => {
+    setMounted(true)
+  }, [])
+
   return (
     <div className="flex h-screen overflow-hidden bg-background">
       <SidebarNav />
@@ -83,7 +90,7 @@ export default function AssignmentsPage() {
                   </TableCell>
                   <TableCell className="text-sm">{assignment.engineerName || 'Unassigned'}</TableCell>
                   <TableCell className="text-xs text-muted-foreground">
-                    {new Date(assignment.updatedAt).toLocaleDateString()}
+                    {mounted ? new Date(assignment.updatedAt).toLocaleDateString() : '...'}
                   </TableCell>
                   <TableCell className="text-right">
                     <Link href={`/assignments/${assignment.id}`}>
