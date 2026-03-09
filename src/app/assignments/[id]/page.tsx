@@ -7,10 +7,11 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { Badge } from "@/components/ui/badge"
+import { ScrollArea } from "@/components/ui/scroll-area"
 import { 
   CheckCircle2, 
   Circle, 
-  ArrowRight, 
   FileText, 
   Upload, 
   Bot,
@@ -22,7 +23,12 @@ import {
   FileSearch,
   MapPin,
   Camera,
-  Edit3
+  Edit3,
+  MessageSquare,
+  Clock,
+  ExternalLink,
+  Lock,
+  Stamp
 } from "lucide-react"
 import { mockAssignments, mockDocuments } from "../../lib/mock-data"
 import { useParams, useRouter } from "next/navigation"
@@ -53,16 +59,27 @@ export default function AssignmentDetailPage() {
     <div className="flex h-screen overflow-hidden bg-background">
       <SidebarNav />
       <main className="flex-1 overflow-y-auto p-8">
-        {/* Advance Payment Warning */}
-        {!assignment.advancePaid && (
-          <Alert variant="destructive" className="mb-6 bg-red-50 border-red-200 text-red-800">
-            <AlertTriangle className="h-4 w-4 text-red-600" />
-            <AlertTitle className="font-bold">Advance Payment Pending</AlertTitle>
-            <AlertDescription>
-              Work initiation is restricted until advance payment confirmation. Please update billing status or contact the accounts team.
-            </AlertDescription>
-          </Alert>
-        )}
+        {/* Advance Payment & Lock Warning */}
+        <div className="space-y-4 mb-6">
+          {!assignment.advancePaid && (
+            <Alert variant="destructive" className="bg-red-50 border-red-200 text-red-800">
+              <AlertTriangle className="h-4 w-4 text-red-600" />
+              <AlertTitle className="font-bold">Advance Payment Pending</AlertTitle>
+              <AlertDescription>
+                Work initiation is restricted until advance payment confirmation.
+              </AlertDescription>
+            </Alert>
+          )}
+          {assignment.isLocked && (
+            <Alert className="bg-blue-50 border-blue-200 text-blue-800">
+              <Lock className="h-4 w-4 text-blue-600" />
+              <AlertTitle className="font-bold">Assignment Immutable</AlertTitle>
+              <AlertDescription>
+                Report has been locked following Print-OK. Any changes require a formal addendum.
+              </AlertDescription>
+            </Alert>
+          )}
+        </div>
 
         <header className="mb-8 flex justify-between items-start">
           <div>
@@ -82,17 +99,19 @@ export default function AssignmentDetailPage() {
             <p className="text-muted-foreground font-medium">Client: {assignment.clientName}</p>
           </div>
           <div className="flex gap-3">
-            <Button variant="outline" className="gap-2">
-              <ClipboardCheck className="w-4 h-4" /> Scope Variation
-            </Button>
+            <Link href={`/client-portal/${assignment.id}`}>
+              <Button variant="outline" className="gap-2 border-accent text-accent hover:bg-accent/10">
+                <ExternalLink className="w-4 h-4" /> Client Portal
+              </Button>
+            </Link>
             <Link href={`/assignments/${assignment.id}/report`}>
-              <Button className="gap-2 bg-primary">
+              <Button className="gap-2 bg-primary" disabled={assignment.isLocked}>
                 <Edit3 className="w-4 h-4" /> Prepare Report
               </Button>
             </Link>
             <Link href={`/assignments/${assignment.id}/site-visit`}>
-              <Button className="gap-2 bg-accent hover:opacity-90" disabled={!assignment.advancePaid}>
-                <Camera className="w-4 h-4" /> Site Visit Mode
+              <Button className="gap-2 bg-accent hover:opacity-90" disabled={!assignment.advancePaid || assignment.isLocked}>
+                <Camera className="w-4 h-4" /> Site Visit
               </Button>
             </Link>
           </div>
@@ -135,10 +154,11 @@ export default function AssignmentDetailPage() {
 
         <Tabs defaultValue="overview" className="space-y-6">
           <TabsList className="bg-white border w-full justify-start h-12 p-1 gap-2">
-            <TabsTrigger value="overview">Assignment Overview</TabsTrigger>
-            <TabsTrigger value="documents">Document Vault</TabsTrigger>
-            <TabsTrigger value="checklist">Field Checklist</TabsTrigger>
-            <TabsTrigger value="team">Team & Workload</TabsTrigger>
+            <TabsTrigger value="overview">Overview</TabsTrigger>
+            <TabsTrigger value="documents">Vault</TabsTrigger>
+            <TabsTrigger value="review">Review & Approval</TabsTrigger>
+            <TabsTrigger value="queries">Queries ({assignment.comments?.length || 0})</TabsTrigger>
+            <TabsTrigger value="team">Personnel</TabsTrigger>
           </TabsList>
 
           <TabsContent value="overview">
@@ -154,9 +174,8 @@ export default function AssignmentDetailPage() {
                       <h4 className="font-bold text-primary">AI Status Summary</h4>
                     </div>
                     <p className="text-sm leading-relaxed text-muted-foreground">
-                      Site visit data has been successfully synchronized. {assignment.siteVisit?.photos.length || 0} photos captured with geo-tags.
-                      Missing property tax records identified. 
-                      Initial valuation range suggests $14.2M - $14.8M based on similar comparables in Sector 45.
+                      Report draft v2 is in Review. Two internal queries raised regarding DCF terminal value. 
+                      Client has viewed the draft 3 times. Advance payment verified.
                     </p>
                   </div>
 
@@ -165,24 +184,21 @@ export default function AssignmentDetailPage() {
                       <h4 className="text-xs font-bold uppercase text-muted-foreground mb-3">Field Data Status</h4>
                       <div className="space-y-2">
                         <div className="flex items-center gap-2 text-sm text-green-600">
-                          <CheckCircle2 className="w-4 h-4" /> Site Visit {assignment.siteVisit?.visitDate ? 'Completed' : 'Scheduled'}
+                          <CheckCircle2 className="w-4 h-4" /> Site Visit Completed
                         </div>
                         <div className="flex items-center gap-2 text-sm text-green-600">
                           <MapPin className="w-4 h-4" /> GPS Coordinates Verified
                         </div>
-                        <div className="flex items-center gap-2 text-sm text-yellow-600">
-                          <Circle className="w-4 h-4" /> Site Narrative In-Progress
-                        </div>
                       </div>
                     </div>
                     <div>
-                      <h4 className="text-xs font-bold uppercase text-muted-foreground mb-3">Accounts & Billing</h4>
+                      <h4 className="text-xs font-bold uppercase text-muted-foreground mb-3">Approval Gate</h4>
                       <div className="space-y-2">
                         <div className="flex items-center gap-2 text-sm text-green-600">
-                          <CreditCard className="w-4 h-4" /> Advance {assignment.advancePaid ? 'Received' : 'Pending'}
+                          <ShieldCheck className="w-4 h-4" /> Compliance Check Passed
                         </div>
-                        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                          <Circle className="w-4 h-4" /> Final Invoice Pending
+                        <div className="flex items-center gap-2 text-sm text-yellow-600">
+                          <Clock className="w-4 h-4" /> Final Director Approval Pending
                         </div>
                       </div>
                     </div>
@@ -191,30 +207,21 @@ export default function AssignmentDetailPage() {
               </Card>
 
               <div className="space-y-6">
-                <Card>
+                <Card className="bg-primary text-white">
                   <CardHeader>
-                    <CardTitle className="font-headline text-lg">Assigned Personnel</CardTitle>
+                    <CardTitle className="text-sm font-headline">Dispatched Statistics</CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-4">
-                    {assignment.team.map(member => (
-                      <div key={member.userId} className="flex items-center justify-between p-3 rounded-lg bg-secondary/30">
-                        <div className="flex items-center gap-3">
-                          <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-white font-bold text-xs">
-                            {member.name.split(' ').map(n => n[0]).join('')}
-                          </div>
-                          <div>
-                            <p className="text-xs font-bold">{member.name}</p>
-                            <p className="text-[10px] text-muted-foreground uppercase">{member.role}</p>
-                          </div>
-                        </div>
-                        <div className="text-right">
-                          <p className="text-[10px] font-bold text-primary">{member.workloadCount} Jobs</p>
-                          <p className="text-[8px] text-muted-foreground uppercase">Workload</p>
-                        </div>
-                      </div>
-                    ))}
-                    <Button variant="outline" size="sm" className="w-full gap-2 text-[10px] font-bold uppercase">
-                      <UserPlus className="w-3 h-3" /> Modify Team
+                    <div className="flex justify-between items-center border-b border-primary-foreground/20 pb-2">
+                      <span className="text-[10px] uppercase font-bold">SHA-256 HASH</span>
+                      <span className="text-[10px] font-mono">Verified</span>
+                    </div>
+                    <div className="flex justify-between items-center border-b border-primary-foreground/20 pb-2">
+                      <span className="text-[10px] uppercase font-bold">Print OK Status</span>
+                      <span className="text-[10px] font-bold">{assignment.clientPrintOk ? 'RECEIVED' : 'PENDING'}</span>
+                    </div>
+                    <Button variant="secondary" size="sm" className="w-full text-[10px] font-bold uppercase">
+                      <Stamp className="w-3 h-3 mr-2" /> Dispatch Final Report
                     </Button>
                   </CardContent>
                 </Card>
@@ -222,8 +229,111 @@ export default function AssignmentDetailPage() {
             </div>
           </TabsContent>
 
-          <TabsContent value="documents">
+          <TabsContent value="review">
             <Card>
+              <CardHeader>
+                <CardTitle className="font-headline">Review Hierarchy & Sign-off</CardTitle>
+                <CardDescription>Multi-level validation trail for professional accountability.</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-6">
+                  {assignment.reviews?.map((review, idx) => (
+                    <div key={review.role} className="flex items-start gap-6 p-4 rounded-lg border bg-secondary/5">
+                      <div className={cn(
+                        "w-10 h-10 rounded-full flex items-center justify-center shrink-0 border-2",
+                        review.status === 'Approved' ? "bg-green-500 border-green-500 text-white" :
+                        review.status === 'Query Raised' ? "bg-yellow-500 border-yellow-500 text-white" :
+                        "bg-white border-border text-muted-foreground"
+                      )}>
+                        {review.status === 'Approved' ? <CheckCircle2 className="w-6 h-6" /> : idx + 1}
+                      </div>
+                      <div className="flex-1">
+                        <div className="flex justify-between items-start mb-2">
+                          <div>
+                            <h4 className="font-bold text-sm uppercase tracking-wider">{review.role}</h4>
+                            <p className="text-xs text-muted-foreground">
+                              {review.user ? `Approved by: ${review.user}` : 'Assigned but pending'}
+                            </p>
+                          </div>
+                          <Badge variant={review.status === 'Approved' ? 'default' : 'outline'}>
+                            {review.status}
+                          </Badge>
+                        </div>
+                        {review.timestamp && (
+                          <p className="text-[10px] text-muted-foreground font-mono">Timestamp: {new Date(review.timestamp).toLocaleString()}</p>
+                        )}
+                        {review.slaDeadline && !review.timestamp && (
+                          <div className="flex items-center gap-2 mt-2">
+                            <Clock className="w-3 h-3 text-red-500" />
+                            <span className="text-[10px] font-bold text-red-500 uppercase">SLA Deadline: {new Date(review.slaDeadline).toLocaleDateString()}</span>
+                          </div>
+                        )}
+                      </div>
+                      <div className="flex gap-2">
+                        {review.status === 'Pending' && (
+                          <>
+                            <Button size="sm" variant="outline" className="text-yellow-600">Raise Query</Button>
+                            <Button size="sm" className="bg-green-600 hover:bg-green-700">Approve</Button>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="queries">
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between">
+                <div>
+                  <CardTitle className="font-headline">Query Log & Communication</CardTitle>
+                  <CardDescription>Track all internal and client interactions regarding this assignment.</CardDescription>
+                </div>
+                <Button size="sm" className="gap-2">
+                  <MessageSquare className="w-4 h-4" /> New Query
+                </Button>
+              </CardHeader>
+              <CardContent>
+                <ScrollArea className="h-[400px] pr-4">
+                  <div className="space-y-4">
+                    {assignment.comments?.map((comment) => (
+                      <div key={comment.id} className={cn(
+                        "p-4 rounded-lg border",
+                        comment.isExternal ? "border-accent/20 bg-accent/5" : "bg-white"
+                      )}>
+                        <div className="flex justify-between items-start mb-2">
+                          <div className="flex items-center gap-2">
+                            <div className="w-6 h-6 rounded-full bg-secondary flex items-center justify-center text-[10px] font-bold">
+                              {comment.userName.split(' ').map(n => n[0]).join('')}
+                            </div>
+                            <span className="text-xs font-bold">{comment.userName}</span>
+                            {comment.isExternal && <Badge variant="secondary" className="text-[8px] uppercase">Client</Badge>}
+                          </div>
+                          <span className="text-[10px] text-muted-foreground">{new Date(comment.timestamp).toLocaleString()}</span>
+                        </div>
+                        <p className="text-sm text-slate-700 mb-3">{comment.text}</p>
+                        <div className="flex justify-between items-center">
+                          <Button variant="ghost" size="sm" className="h-6 text-[10px] uppercase font-bold">Reply</Button>
+                          {comment.isResolved ? (
+                            <span className="flex items-center gap-1 text-[10px] font-bold text-green-600 uppercase">
+                              <CheckCircle2 className="w-3 h-3" /> Resolved
+                            </span>
+                          ) : (
+                            <Button size="sm" variant="outline" className="h-6 text-[10px] uppercase font-bold">Mark Resolved</Button>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </ScrollArea>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="documents">
+             <Card>
               <CardHeader className="flex flex-row items-center justify-between">
                 <div>
                   <CardTitle className="font-headline">Assignment Document Vault</CardTitle>
@@ -270,51 +380,6 @@ export default function AssignmentDetailPage() {
                       </div>
                     </div>
                   ))}
-                </div>
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          <TabsContent value="checklist">
-            <Card>
-              <CardHeader>
-                <CardTitle className="font-headline">Service-Line Checklist: {assignment.assetType}</CardTitle>
-                <CardDescription>Compulsory data points for compliance with regulatory standards.</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                  <div className="space-y-4">
-                    <h5 className="text-xs font-bold uppercase text-primary border-b pb-1">Site Data</h5>
-                    {assignment.siteVisit?.checklist.map(item => (
-                      <div key={item.task} className="flex items-center gap-3">
-                        <div className={cn(
-                          "w-5 h-5 rounded border-2 flex items-center justify-center",
-                          item.completed ? "bg-green-500 border-green-500 text-white" : "border-muted"
-                        )}>
-                          {item.completed && <CheckCircle2 className="w-4 h-4" />}
-                        </div>
-                        <span className={cn("text-sm", item.completed ? "text-foreground" : "text-muted-foreground")}>{item.task}</span>
-                      </div>
-                    ))}
-                  </div>
-                  <div className="space-y-4">
-                    <h5 className="text-xs font-bold uppercase text-primary border-b pb-1">Legal & Regulatory</h5>
-                    {[
-                      { task: 'Master Plan Consistency Check', completed: true },
-                      { task: 'Revenue Record Verification', completed: false },
-                      { task: 'Environmental Compliance Clearance', completed: false },
-                    ].map(item => (
-                      <div key={item.task} className="flex items-center gap-3">
-                        <div className={cn(
-                          "w-5 h-5 rounded border-2 flex items-center justify-center",
-                          item.completed ? "bg-green-500 border-green-500 text-white" : "border-muted"
-                        )}>
-                          {item.completed && <CheckCircle2 className="w-4 h-4" />}
-                        </div>
-                        <span className={cn("text-sm", item.completed ? "text-foreground" : "text-muted-foreground")}>{item.task}</span>
-                      </div>
-                    ))}
-                  </div>
                 </div>
               </CardContent>
             </Card>

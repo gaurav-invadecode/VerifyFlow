@@ -13,6 +13,26 @@ export type AssignmentStatus =
 export type LeadStatus = 'New' | 'Contacted' | 'Quoted' | 'Won' | 'Lost';
 export type QuotationStatus = 'Draft' | 'Sent' | 'Accepted' | 'Rejected';
 
+export type ReviewStatus = 'Pending' | 'Approved' | 'Query Raised' | 'Skipped';
+
+export interface ReviewLevel {
+  role: 'Analyst' | 'Engineer' | 'Chief Engineer' | 'Director';
+  status: ReviewStatus;
+  user?: string;
+  timestamp?: string;
+  slaDeadline?: string;
+}
+
+export interface AssignmentComment {
+  id: string;
+  userId: string;
+  userName: string;
+  text: string;
+  timestamp: string;
+  isExternal: boolean; // True if visible to client
+  isResolved: boolean;
+}
+
 export type ServiceLine = 
   | 'Land'
   | 'Building'
@@ -101,6 +121,10 @@ export interface Assignment {
   estimatedFee: number;
   advancePaid: boolean;
   priorAssetRef?: string;
+  isLocked?: boolean;
+  clientPrintOk?: boolean;
+  reviews?: ReviewLevel[];
+  comments?: AssignmentComment[];
   siteVisit?: {
     visitDate?: string;
     completedAt?: string;

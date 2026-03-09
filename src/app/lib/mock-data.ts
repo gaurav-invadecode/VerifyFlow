@@ -46,16 +46,28 @@ export const mockAssignments: Assignment[] = [
     clientId: 'c1',
     clientName: 'Global Tech Corp',
     assetType: 'Building',
-    status: 'Report Preparation',
+    status: 'Review & Sign',
     team: [
       { userId: 'u1', name: 'Rajesh Kumar', role: 'Lead Engineer', workloadCount: 4 },
       { userId: 'u3', name: 'Dr. Mehta', role: 'Reviewer', workloadCount: 12 }
     ],
     createdAt: '2024-03-01T10:00:00Z',
-    updatedAt: '2024-03-10T14:30:00Z',
+    updatedAt: '2024-03-15T14:30:00Z',
     estimatedFee: 15000,
     advancePaid: true,
     priorAssetRef: 'a-old-992',
+    isLocked: false,
+    clientPrintOk: false,
+    reviews: [
+      { role: 'Analyst', status: 'Approved', user: 'Anil P.', timestamp: '2024-03-14T10:00:00Z' },
+      { role: 'Engineer', status: 'Approved', user: 'Rajesh K.', timestamp: '2024-03-15T09:00:00Z' },
+      { role: 'Chief Engineer', status: 'Pending', slaDeadline: '2024-03-16T17:00:00Z' },
+      { role: 'Director', status: 'Pending' }
+    ],
+    comments: [
+      { id: 'com1', userId: 'u3', userName: 'Dr. Mehta', text: 'Please double check the capitalization rate used in DCF.', timestamp: '2024-03-15T10:00:00Z', isExternal: false, isResolved: false },
+      { id: 'com2', userId: 'c1', userName: 'Client Admin', text: 'Can we include the latest property tax receipt in the annexure?', timestamp: '2024-03-15T11:00:00Z', isExternal: true, isResolved: true }
+    ],
     siteVisit: {
       visitDate: '2024-03-08',
       photos: [],
