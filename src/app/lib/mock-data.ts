@@ -133,13 +133,13 @@ export const mockQuotations: Quotation[] = [
     leadId: 'l1',
     version: 1,
     revisionCount: 0,
-    totalAmount: '$12,500',
+    totalAmount: '₹12,500',
     status: 'Sent',
     createdAt: '2024-03-11T10:00:00Z',
     feeBreakdown: [
-      { service: 'Site Inspection', amount: '$1,500' },
-      { service: 'Market Analysis', amount: '$4,000' },
-      { service: 'Valuation Report', amount: '$7,000' }
+      { service: 'Site Inspection', amount: '₹1,500' },
+      { service: 'Market Analysis', amount: '₹4,000' },
+      { service: 'Valuation Report', amount: '₹7,000' }
     ]
   }
 ];
@@ -172,7 +172,7 @@ export const mockComparables = [
     address: 'Sector 44, Commercial Plot 12',
     saleDate: 'Jan 2024',
     distance: '0.8 km',
-    price: '$4,200/sqft',
+    price: '₹4,200/sqft',
     assetType: 'Commercial'
   }
 ];

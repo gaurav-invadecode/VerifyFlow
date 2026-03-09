@@ -314,7 +314,7 @@ Scope includes:
                             <p className="text-sm font-bold">{job.title}</p>
                             <p className="text-[10px] text-muted-foreground uppercase">Matched on Service Line: {job.assetType}</p>
                           </div>
-                          <span className="text-xs font-bold font-mono text-primary">${job.estimatedFee.toLocaleString()}</span>
+                          <span className="text-xs font-bold font-mono text-primary">₹{job.estimatedFee.toLocaleString()}</span>
                         </div>
                       )) : (
                         <p className="text-xs text-muted-foreground italic">No identical service line matches found. Showing general averages.</p>
@@ -326,7 +326,7 @@ Scope includes:
                       <Zap className="w-3 h-3" /> Recommended Fee Range
                     </h4>
                     <div className="flex items-end gap-2">
-                      <span className="text-2xl font-bold text-foreground">$12,000 - $18,000</span>
+                      <span className="text-2xl font-bold text-foreground">₹12,000 - ₹18,000</span>
                       <span className="text-[10px] font-bold text-muted-foreground mb-1">Based on complexity and service line standards.</span>
                     </div>
                   </div>

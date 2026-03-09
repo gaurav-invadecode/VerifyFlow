@@ -155,7 +155,7 @@ export default function AnalyticsPage() {
             </CardHeader>
             <CardContent>
               <div className="flex items-end gap-2">
-                <span className="text-2xl font-bold">$1.2M</span>
+                <span className="text-2xl font-bold">₹1.2M</span>
                 <span className="text-[10px] text-amber-600 font-bold mb-1 flex items-center">
                   <ArrowDownRight className="w-3 h-3" /> -5%
                 </span>
@@ -215,7 +215,7 @@ export default function AnalyticsPage() {
                         labelStyle={{ color: 'hsl(var(--foreground))' }}
                       />
                       <Legend />
-                      <Bar yAxisId="left" dataKey="revenue" fill="#2563eb" radius={[4, 4, 0, 0]} name="Revenue ($)" />
+                      <Bar yAxisId="left" dataKey="revenue" fill="#2563eb" radius={[4, 4, 0, 0]} name="Revenue (₹)" />
                       <Line yAxisId="right" dataKey="margin" stroke="#10b981" strokeWidth={3} name="Margin (%)" />
                     </BarChart>
                   </ResponsiveContainer>
@@ -270,7 +270,7 @@ export default function AnalyticsPage() {
                     </div>
                     <div>
                       <span className="text-[10px] font-bold uppercase text-slate-500">Current Rate</span>
-                      <p className="text-sm font-bold">$4,500 / sqft</p>
+                      <p className="text-sm font-bold">₹4,500 / sqft</p>
                     </div>
                     <div>
                       <span className="text-[10px] font-bold uppercase text-slate-500">Last Updated</span>
@@ -287,7 +287,7 @@ export default function AnalyticsPage() {
                     </div>
                     <div>
                       <span className="text-[10px] font-bold uppercase text-slate-500">Current Rate</span>
-                      <p className="text-sm font-bold">$2,800 / sqft</p>
+                      <p className="text-sm font-bold">₹2,800 / sqft</p>
                     </div>
                     <div>
                       <span className="text-[10px] font-bold uppercase text-slate-500">Last Updated</span>

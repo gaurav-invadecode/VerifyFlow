@@ -1,3 +1,4 @@
+
 'use server';
 /**
  * @fileOverview This file implements a Genkit flow for drafting preliminary fee proposals.
@@ -24,9 +25,9 @@ const AiFeeProposalDraftingOutputSchema = z.object({
   serviceBreakdown: z.array(z.object({
     serviceName: z.string().describe('The name of the specific service (e.g., Site Inspection, Data Analysis).'),
     description: z.string().describe('A brief description of the service.'),
-    estimatedCharge: z.string().describe('Estimated charge for the service (e.g., "$1,500", "TBD", "Per Hour").'),
+    estimatedCharge: z.string().describe('Estimated charge for the service (e.g., "₹1,500", "TBD", "Per Hour").'),
   })).describe('A list of services with their descriptions and estimated charges.'),
-  estimatedTotal: z.string().describe('The estimated total charge for all services (e.g., "$10,000 - $12,000").'),
+  estimatedTotal: z.string().describe('The estimated total charge for all services (e.g., "₹10,000 - ₹12,000").'),
   termsAndConditionsSummary: z.string().describe('A summary of key terms and conditions applicable to the proposal.'),
   validityPeriod: z.string().describe('The period for which the proposal is valid (e.g., "30 days from date of issue").'),
 });
@@ -40,8 +41,10 @@ const aiFeeProposalDraftingPrompt = ai.definePrompt({
   name: 'aiFeeProposalDraftingPrompt',
   input: { schema: AiFeeProposalDraftingInputSchema },
   output: { schema: AiFeeProposalDraftingOutputSchema },
-  prompt: `You are an AI assistant acting as a professional valuation firm. Your task is to draft a preliminary fee proposal for valuation services.
+  prompt: `You are an AI assistant acting as a professional valuation firm based in India. Your task is to draft a preliminary fee proposal for valuation services.
 Based on the client's initial requirements and the asset type, generate a detailed fee proposal. This proposal should be structured professionally and include a title, an introduction, clear scope details, a breakdown of individual services with estimated charges, an estimated total, a summary of key terms and conditions, and the proposal's validity period.
+
+All currency values must be in Indian Rupees (₹).
 
 Client Name: {{{clientName}}}
 Client Requirements: {{{clientRequirements}}}

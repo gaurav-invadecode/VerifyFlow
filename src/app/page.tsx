@@ -82,7 +82,7 @@ export default function Dashboard() {
     switch(user.role) {
       case 'bd':
         return [
-          { title: "Lead Pipeline", value: "$1.2M", icon: Target, color: "text-blue-500" },
+          { title: "Lead Pipeline", value: "₹1.2M", icon: Target, color: "text-blue-500" },
           { title: "Conversion Rate", value: "34%", icon: Zap, color: "text-amber-500" },
           { title: "Active Leads", value: "24", icon: TrendingUp, color: "text-green-500" },
           { title: "Won this Month", value: "12", icon: CheckCircle2, color: "text-purple-500" },
@@ -103,15 +103,15 @@ export default function Dashboard() {
         ]
       case 'accounts':
         return [
-          { title: "Outstanding", value: "$142,500", icon: DollarSign, color: "text-red-500" },
-          { title: "Paid this Month", value: "$85,200", icon: CheckCircle2, color: "text-green-500" },
-          { title: "Overdue (90+)", value: "$12,400", icon: AlertCircle, color: "text-red-600" },
+          { title: "Outstanding", value: "₹142,500", icon: DollarSign, color: "text-red-500" },
+          { title: "Paid this Month", value: "₹85,200", icon: CheckCircle2, color: "text-green-500" },
+          { title: "Overdue (90+)", value: "₹12,400", icon: AlertCircle, color: "text-red-600" },
           { title: "Pending Invoices", value: "8", icon: Clock, color: "text-amber-500" },
         ]
       default:
         return [
-          { title: "Total Pipeline", value: "$420,500", icon: TrendingUp, color: "text-amber-500" },
-          { title: "Overdue Payments", value: "$12,400", icon: DollarSign, color: "text-red-500" },
+          { title: "Total Pipeline", value: "₹420,500", icon: TrendingUp, color: "text-amber-500" },
+          { title: "Overdue Payments", value: "₹12,400", icon: DollarSign, color: "text-red-500" },
           { title: "Pending Review", value: "8 Jobs", icon: Clock, color: "text-purple-500" },
           { title: "Active Utilization", value: "78%", icon: BarChart3, color: "text-green-500" },
         ]
@@ -243,7 +243,7 @@ export default function Dashboard() {
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={revenueTrendData}>
                   <XAxis dataKey="month" fontSize={10} axisLine={false} tickLine={false} />
-                  <YAxis fontSize={10} axisLine={false} tickLine={false} tickFormatter={(val) => `$${val/1000}k`} />
+                  <YAxis fontSize={10} axisLine={false} tickLine={false} tickFormatter={(val) => `₹${val/1000}k`} />
                   <Tooltip 
                     contentStyle={{ backgroundColor: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: '8px' }}
                     itemStyle={{ color: 'hsl(var(--foreground))' }}

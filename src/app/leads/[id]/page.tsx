@@ -81,10 +81,10 @@ export default function LeadDetailPage() {
         id: `q-${Date.now()}`,
         leadId: lead.id,
         version: quotes.length + 1,
-        totalAmount: result.estimatedTotal,
+        totalAmount: result.estimatedTotal.replace('$', '₹'),
         status: 'Draft' as const,
         createdAt: new Date().toISOString(),
-        feeBreakdown: result.serviceBreakdown.map(s => ({ service: s.serviceName, amount: s.estimatedCharge }))
+        feeBreakdown: result.serviceBreakdown.map(s => ({ service: s.serviceName, amount: s.estimatedCharge.replace('$', '₹') }))
       }
       
       setQuotes([newQuote, ...quotes])
@@ -104,7 +104,7 @@ export default function LeadDetailPage() {
         clientName: lead.clientName,
         assetTitle: `Valuation of ${lead.assetType} Asset`,
         scopeDescription: lead.requirements,
-        agreedFee: quotes[activeQuoteIndex]?.totalAmount || "$12,500",
+        agreedFee: quotes[activeQuoteIndex]?.totalAmount || "₹12,500",
         regulatoryBody: lead.regulatoryBody || "IBBI"
       })
       setEngagementLetter(result)

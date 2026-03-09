@@ -285,7 +285,7 @@ export default function AssignmentDetailPage() {
               <Card className="border-none shadow-sm border-l-4 border-l-blue-500 bg-card">
                 <CardHeader className="pb-3"><CardTitle className="text-xs font-bold uppercase text-blue-600">Billing & Final Invoice</CardTitle></CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="flex justify-between items-center p-3 bg-blue-500/10 rounded"><span className="text-xs font-bold">Outstanding</span><span className="text-lg font-bold font-mono">$15,000</span></div>
+                  <div className="flex justify-between items-center p-3 bg-blue-500/10 rounded"><span className="text-xs font-bold">Outstanding</span><span className="text-lg font-bold font-mono">₹15,000</span></div>
                   <div className="space-y-1"><Label className="text-[10px] uppercase text-muted-foreground">Out-of-pocket Expenses</Label><Input className="h-8 text-xs" /></div>
                   <Button variant="outline" className="w-full border-blue-500/20 text-blue-600 font-bold uppercase text-[10px] h-9">RAISE FINAL TAX INVOICE</Button>
                 </CardContent>

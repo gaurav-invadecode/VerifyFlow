@@ -48,7 +48,7 @@ export default function InvoicesPage() {
               <CardTitle className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Total Receivables</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">$142,500</div>
+              <div className="text-2xl font-bold">₹142,500</div>
             </CardContent>
           </Card>
           <Card className="border-none shadow-sm bg-white">
@@ -56,7 +56,7 @@ export default function InvoicesPage() {
               <CardTitle className="text-[10px] font-bold uppercase tracking-widest text-slate-400">0-30 Days</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-green-600">$48,200</div>
+              <div className="text-2xl font-bold text-green-600">₹48,200</div>
             </CardContent>
           </Card>
           <Card className="border-none shadow-sm bg-white">
@@ -64,7 +64,7 @@ export default function InvoicesPage() {
               <CardTitle className="text-[10px] font-bold uppercase tracking-widest text-slate-400">31-60 Days</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-amber-500">$22,400</div>
+              <div className="text-2xl font-bold text-amber-500">₹22,400</div>
             </CardContent>
           </Card>
           <Card className="border-none shadow-sm bg-white">
@@ -72,7 +72,7 @@ export default function InvoicesPage() {
               <CardTitle className="text-[10px] font-bold uppercase tracking-widest text-slate-400">90+ Days (Critical)</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-red-600">$12,400</div>
+              <div className="text-2xl font-bold text-red-600">₹12,400</div>
             </CardContent>
           </Card>
         </div>
@@ -107,11 +107,11 @@ export default function InvoicesPage() {
                         <span className="text-[9px] text-slate-400 uppercase tracking-tight">SAC: 998224 (Valuation Services)</span>
                       </div>
                     </TableCell>
-                    <TableCell className="text-sm font-bold font-mono">${inv.amount.toLocaleString()}</TableCell>
+                    <TableCell className="text-sm font-bold font-mono">₹{inv.amount.toLocaleString()}</TableCell>
                     <TableCell className="text-[10px] font-medium text-slate-400">
                       <div className="flex flex-col">
-                        <span>C: ${cgst.toFixed(0)}</span>
-                        <span>S: ${cgst.toFixed(0)}</span>
+                        <span>C: ₹{cgst.toFixed(0)}</span>
+                        <span>S: ₹{cgst.toFixed(0)}</span>
                       </div>
                     </TableCell>
                     <TableCell>
