@@ -1,6 +1,7 @@
+
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useCallback } from "react"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { 
@@ -49,22 +50,33 @@ export function SidebarNav() {
   const [mounted, setMounted] = useState(false)
   const [activeBranch, setActiveBranch] = useState<Branch>('Pune')
 
-  useEffect(() => {
+  const loadUserData = useCallback(() => {
     const storedUser = localStorage.getItem('verifyflow_user')
     if (storedUser) {
       const parsedUser = JSON.parse(storedUser)
       setUser(parsedUser)
-      // If user has an active branch stored, use it, else default to home branch
       const savedBranch = localStorage.getItem('verifyflow_active_branch')
       setActiveBranch((savedBranch as Branch) || parsedUser.homeBranch || 'Pune')
     }
-    setMounted(true)
   }, [])
+
+  useEffect(() => {
+    loadUserData()
+    setMounted(true)
+
+    // Listen for storage changes or custom sync events
+    window.addEventListener('storage', loadUserData)
+    window.addEventListener('user-sync', loadUserData)
+    
+    return () => {
+      window.removeEventListener('storage', loadUserData)
+      window.removeEventListener('user-sync', loadUserData)
+    }
+  }, [loadUserData])
 
   const handleBranchSwitch = (branch: Branch) => {
     setActiveBranch(branch)
     localStorage.setItem('verifyflow_active_branch', branch)
-    // Reload or trigger global state update to filter data
     router.refresh()
   }
 

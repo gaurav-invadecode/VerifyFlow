@@ -32,12 +32,13 @@ import {
   DialogContent, 
   DialogHeader, 
   DialogTitle, 
-  DialogDescription,
+  DialogDescription, 
   DialogFooter
 } from "@/components/ui/dialog"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Label } from "@/components/ui/label"
 import { useToast } from "@/hooks/use-toast"
+import { useRouter } from "next/navigation"
 
 const branches: Branch[] = ['Pune', 'Mumbai', 'Bangalore', 'Delhi'];
 
@@ -48,6 +49,7 @@ export default function UserManagementPage() {
   const [selectedUser, setSelectedUser] = useState<User | null>(null)
   const [isAccessDialogOpen, setIsAccessDialogOpen] = useState(false)
   const { toast } = useToast()
+  const router = useRouter()
 
   useEffect(() => {
     setMounted(true)
@@ -75,7 +77,26 @@ export default function UserManagementPage() {
 
   const saveAccessChanges = () => {
     if (!selectedUser) return
-    setUsers(users.map(u => u.id === selectedUser.id ? selectedUser : u))
+    
+    // Update local state for table
+    const updatedUsers = users.map(u => u.id === selectedUser.id ? selectedUser : u);
+    setUsers(updatedUsers)
+    
+    // Sync with localStorage if the edited user is the currently logged-in persona
+    const storedUserStr = localStorage.getItem('verifyflow_user');
+    if (storedUserStr) {
+      const currentUser = JSON.parse(storedUserStr);
+      if (currentUser.id === selectedUser.id) {
+        localStorage.setItem('verifyflow_user', JSON.stringify({
+          ...currentUser,
+          accessibleBranches: selectedUser.accessibleBranches
+        }));
+        
+        // Dispatch custom event to notify SidebarNav
+        window.dispatchEvent(new Event('user-sync'));
+      }
+    }
+
     setIsAccessDialogOpen(false)
     toast({
       title: "Access Updated",
