@@ -32,14 +32,17 @@ import {
   Camera,
   AlertCircle,
   ArrowLeft,
-  Loader2
+  Loader2,
+  Lock,
+  Fingerprint
 } from "lucide-react"
 import { mockAssignments } from "../../lib/mock-data"
 import { useParams, useRouter } from "next/navigation"
 import { cn } from "@/lib/utils"
 import Link from "next/link"
 import { useToast } from "@/hooks/use-toast"
-import { MacroStage, StatusDisplayLabels } from "@/app/lib/types"
+import { MacroStage, StatusDisplayLabels, SubStatus } from "@/app/lib/types"
+import { validateReportForSigning } from "@/ai/flows/ai-esign-validation-flow"
 
 const stages = Object.values(MacroStage);
 
@@ -53,20 +56,6 @@ const stageLabels: Record<MacroStage, string> = {
   [MacroStage.TERMINAL]: 'Closed'
 }
 
-const vaultChecklist = [
-  { name: 'Property Title Deed', type: 'Ownership', required: true },
-  { name: 'Site Inspection Photos', type: 'Site Data', required: true },
-  { name: 'Client KYC Documents', type: 'Compliance', required: true },
-  { name: 'Certified Financial Statements', type: 'Financial', required: true },
-  { name: 'Previous Inspection Reports', type: 'Historical', required: false },
-]
-
-const reportPrepTasks = [
-  'Data Collection', 'Rate Survey', 'Area Calculation', 'Document Study', 
-  'Market Rate Structure', 'Data Entry', 'Write Calculations', 
-  'Note Finalization', 'Income Study', 'Sale Instances', 'Value Calculation'
-]
-
 export default function AssignmentDetailPage() {
   const params = useParams()
   const router = useRouter()
@@ -74,9 +63,11 @@ export default function AssignmentDetailPage() {
   const [mounted, setMounted] = useState(false)
   const assignment = mockAssignments.find(a => a.id === params.id) || mockAssignments[0]
   const [currentMacroStage, setCurrentMacroStage] = useState<MacroStage>(assignment.macroStage)
+  const [subStatus, setSubStatus] = useState<SubStatus>(assignment.subStatus)
   
   // Header Actions States
   const [isSigningOff, setIsSigningOff] = useState(false)
+  const [isESigning, setIsESigning] = useState(false)
 
   // Compliance Workspace States
   const [isCheckingKyc, setIsCheckingKyc] = useState(false)
@@ -115,9 +106,55 @@ export default function AssignmentDetailPage() {
     }
   }
 
+  const handleInitiateEsign = async () => {
+    setIsESigning(true)
+    try {
+      // 1. AI Integrity Check
+      const validation = await validateReportForSigning({
+        reportContent: "Final determination of value for subject property based on market and cost approaches.",
+        assignmentMetadata: {
+          assetType: assignment.assetType,
+          valuationDate: new Date().toISOString(),
+          clientName: assignment.clientName,
+          jobId: assignment.jobNumber
+        },
+        regulatoryBody: "IBBI"
+      })
+
+      if (!validation.isReady) {
+        toast({
+          variant: "destructive",
+          title: "Compliance Failure",
+          description: `Missing elements: ${validation.missingElements.join(', ')}`
+        })
+        return
+      }
+
+      // 2. Simulate e-Mudhra Gateway Redirect
+      toast({
+        title: "e-Mudhra Gateway Link",
+        description: "Redirecting to secure Aadhaar e-Sign gateway..."
+      })
+
+      setTimeout(() => {
+        setIsESigning(false)
+        setSubStatus(SubStatus.SIGNED)
+        toast({
+          title: "Digitally Signed",
+          description: `Aadhaar e-Sign verified. Audit Hash: ${validation.integrityCheckHash}`
+        })
+        handleAdvanceStage()
+      }, 3000)
+
+    } catch (error) {
+      toast({ variant: "destructive", title: "e-Sign initialization failed" })
+    } finally {
+      setIsESigning(false)
+    }
+  }
+
   const handleCheckKyc = () => {
     setIsCheckingKyc(true)
-    // Simulate regulatory verification check
     setTimeout(() => {
       setIsCheckingKyc(false)
       toast({ 
@@ -129,7 +166,6 @@ export default function AssignmentDetailPage() {
 
   const handleConfirmAdvance = () => {
     setIsConfirmingAdvance(true)
-    // Simulate payment gateway/ledger confirmation
     setTimeout(() => {
       setIsConfirmingAdvance(false)
       toast({ 
@@ -196,9 +232,9 @@ export default function AssignmentDetailPage() {
       setIsApproving(false)
       toast({
         title: "Draft Approved",
-        description: "Technical sign-off complete. Moving to final audit stage."
+        description: "Technical sign-off complete. Moving to e-Sign stage."
       })
-      handleAdvanceStage()
+      setSubStatus(SubStatus.ESIGN_READY)
     }, 1500)
   }
 
@@ -213,48 +249,21 @@ export default function AssignmentDetailPage() {
     }, 1200)
   }
 
-  const handleInitiateDirectorReview = () => {
-    if (!escalationReason.trim()) {
-      toast({
-        variant: "destructive",
-        title: "Reason Required",
-        description: "Please provide a professional justification for Director escalation."
-      })
-      return
-    }
-
-    setIsEscalating(true)
-    setTimeout(() => {
-      setIsEscalating(false)
-      toast({
-        title: "Escalation Successful",
-        description: "Assignment has been added to the Director's high-priority review queue."
-      })
-      setEscalationReason("")
-      setIsEscalationChecked(false)
-    }, 1500)
-  }
-
-  const handleViewIntegrityLog = () => {
-    router.push('/audit')
-  }
-
   const handleFinalSignOff = () => {
     setIsSigningOff(true)
-    // Simulate digital signature and cryptographic anchoring
     setTimeout(() => {
       setIsSigningOff(false)
       toast({
-        title: "Technical Sign-off Complete",
-        description: "Assignment has been cryptographically signed and archived."
+        title: "Job Card Closed",
+        description: "Assignment archived. Reports are now immutable."
       })
+      setSubStatus(SubStatus.CLOSED)
       setCurrentMacroStage(MacroStage.TERMINAL)
     }, 2000)
   }
 
   if (!mounted) return null
 
-  // Derived team members for display from new assignee structure
   const teamMembers = [
     { role: 'BD', name: 'Amit Gupta', id: assignment.assignees.bdId },
     { role: 'Engineer', name: 'Rajesh Kumar', id: assignment.assignees.engineerId },
@@ -278,17 +287,28 @@ export default function AssignmentDetailPage() {
             <p className="text-muted-foreground font-medium">Client: {assignment.clientName}</p>
           </div>
           <div className="flex gap-3">
-            <Button variant="outline" className="gap-2" onClick={handleViewIntegrityLog}>
+            <Button variant="outline" className="gap-2" onClick={() => router.push('/audit')}>
               <History className="w-4 h-4" /> Integrity Log
             </Button>
-            <Button 
-              className="gap-2 bg-primary text-primary-foreground font-bold uppercase tracking-widest text-xs h-10 px-6 shadow-lg shadow-primary/20"
-              onClick={handleFinalSignOff}
-              disabled={isSigningOff || currentMacroStage === MacroStage.TERMINAL}
-            >
-              {isSigningOff ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileCheck className="w-4 h-4" />}
-              {currentMacroStage === MacroStage.TERMINAL ? "Job Closed" : "Final Sign-off"}
-            </Button>
+            {subStatus === SubStatus.ESIGN_READY ? (
+              <Button 
+                className="gap-2 bg-indigo-600 text-white font-bold uppercase tracking-widest text-xs h-10 px-6 shadow-lg shadow-indigo-600/20"
+                onClick={handleInitiateEsign}
+                disabled={isESigning}
+              >
+                {isESigning ? <Loader2 className="w-4 h-4 animate-spin" /> : <Fingerprint className="w-4 h-4" />}
+                e-Sign via e-Mudhra
+              </Button>
+            ) : (
+              <Button 
+                className="gap-2 bg-primary text-primary-foreground font-bold uppercase tracking-widest text-xs h-10 px-6 shadow-lg shadow-primary/20"
+                onClick={handleFinalSignOff}
+                disabled={isSigningOff || subStatus === SubStatus.CLOSED}
+              >
+                {isSigningOff ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileCheck className="w-4 h-4" />}
+                {subStatus === SubStatus.CLOSED ? "Job Closed" : "Final Closure"}
+              </Button>
+            )}
           </div>
         </header>
 
@@ -333,14 +353,9 @@ export default function AssignmentDetailPage() {
             <div className="flex items-center gap-2">
               <Zap className="w-4 h-4 text-primary" />
               <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground">
-                Action Workspace: {stageLabels[currentMacroStage]}
+                Action Workspace: {stageLabels[currentMacroStage]} ({StatusDisplayLabels[subStatus]})
               </h3>
             </div>
-            {stages.indexOf(currentMacroStage) < stages.length - 1 && (
-              <Button variant="ghost" size="sm" className="text-[10px] font-bold uppercase text-primary" onClick={handleAdvanceStage}>
-                Advance Workflow <Zap className="w-3 h-3 ml-1 fill-primary" />
-              </Button>
-            )}
           </div>
 
           {currentMacroStage === MacroStage.COMPLIANCE && (
@@ -348,26 +363,15 @@ export default function AssignmentDetailPage() {
               <CardContent className="p-6 flex justify-between items-center">
                 <div className="space-y-1">
                   <p className="text-sm font-bold text-blue-500">Compliance & KYC Clearance</p>
-                  <p className="text-xs text-muted-foreground">Verify mandatory documents and confirm advance receipt to initiate assignment.</p>
+                  <p className="text-xs text-muted-foreground">Verify mandatory documents and confirm advance receipt.</p>
                 </div>
                 <div className="flex gap-2">
-                  <Button 
-                    size="sm" 
-                    variant="outline" 
-                    className="text-[10px] font-bold uppercase border-blue-500/20 gap-2"
-                    onClick={handleCheckKyc}
-                    disabled={isCheckingKyc}
-                  >
-                    {isCheckingKyc ? <Loader2 className="w-3 h-3 animate-spin" /> : null}
-                    Check KYC Status
+                  <Button size="sm" variant="outline" onClick={handleCheckKyc} disabled={isCheckingKyc}>
+                    {isCheckingKyc ? <Loader2 className="w-3 h-3 animate-spin mr-2" /> : null}
+                    Check KYC
                   </Button>
-                  <Button 
-                    size="sm" 
-                    className="bg-blue-600 text-white text-[10px] font-bold uppercase gap-2 hover:bg-blue-700"
-                    onClick={handleConfirmAdvance}
-                    disabled={isConfirmingAdvance}
-                  >
-                    {isConfirmingAdvance ? <Loader2 className="w-3 h-3 animate-spin" /> : null}
+                  <Button size="sm" className="bg-blue-600 hover:bg-blue-700 text-white" onClick={handleConfirmAdvance} disabled={isConfirmingAdvance}>
+                    {isConfirmingAdvance ? <Loader2 className="w-3 h-3 animate-spin mr-2" /> : null}
                     Confirm Advance
                   </Button>
                 </div>
@@ -375,311 +379,85 @@ export default function AssignmentDetailPage() {
             </Card>
           )}
 
-          {currentMacroStage === MacroStage.EXECUTION && (
-            <Card className="border-none shadow-sm bg-indigo-500/10 border-l-4 border-l-indigo-500">
-              <CardContent className="p-6 grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div className="space-y-2">
-                  <Label className="text-[10px] font-bold uppercase text-muted-foreground">Site Progress</Label>
-                  <div className="flex items-center gap-2 text-sm font-bold">
-                    <Badge className="bg-green-600 text-white text-[10px]">GPS TRACKING ACTIVE</Badge>
-                  </div>
-                </div>
-                <div className="space-y-2">
-                  <Label className="text-[10px] font-bold uppercase text-muted-foreground">Lead Engineer</Label>
-                  <p className="text-sm font-bold">Rajesh Kumar</p>
-                </div>
-                <div className="flex items-end">
-                  <Link href={`/assignments/${assignment.id}/site-visit`} className="w-full">
-                    <Button className="w-full h-9 bg-indigo-600 font-bold uppercase text-[10px] gap-2">
-                      <Camera className="w-4 h-4" /> Open Field SOP Form
-                    </Button>
-                  </Link>
-                </div>
-              </CardContent>
-            </Card>
-          )}
-
-          {currentMacroStage === MacroStage.REPORT_LIFECYCLE && (
+          {currentMacroStage === MacroStage.REPORT_LIFECYCLE && subStatus !== SubStatus.ESIGN_READY && subStatus !== SubStatus.SIGNED && (
             <Card className="border-none shadow-sm bg-primary/10 border-l-4 border-l-primary">
               <CardHeader className="pb-3 flex flex-row items-center justify-between">
-                <CardTitle className="text-sm font-bold uppercase tracking-widest">Technical Workflow (Drafting)</CardTitle>
-                <Link href={`/assignments/${assignment.id}/report`}>
-                  <Button className="bg-primary text-primary-foreground font-bold uppercase text-[10px] h-8">Open Report Workspace</Button>
-                </Link>
+                <div className="flex items-center gap-3">
+                  <ShieldCheck className="w-5 h-5 text-primary" />
+                  <CardTitle className="text-sm font-bold uppercase tracking-widest">Chief Engineer Review Panel</CardTitle>
+                </div>
               </CardHeader>
-              <CardContent>
-                <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-2">
-                  {reportPrepTasks.map(task => (
-                    <div key={task} className="flex items-center gap-2 p-2 rounded bg-card border border-border text-[9px] font-bold uppercase">
-                      <Checkbox disabled className="w-3 h-3 rounded-sm border-border" /> {task}
-                    </div>
-                  ))}
+              <CardContent className="space-y-6">
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                  <div className="flex items-center space-x-2 p-3 bg-muted rounded border">
+                    <Checkbox id="meth" checked={chiefChecklist.methodology} onCheckedChange={(c) => setChiefChecklist({...chiefChecklist, methodology: !!c})} />
+                    <label htmlFor="meth" className="text-xs font-medium">Methodology OK</label>
+                  </div>
+                  <div className="flex items-center space-x-2 p-3 bg-muted rounded border">
+                    <Checkbox id="comp" checked={chiefChecklist.comparables} onCheckedChange={(c) => setChiefChecklist({...chiefChecklist, comparables: !!c})} />
+                    <label htmlFor="comp" className="text-xs font-medium">Comparables OK</label>
+                  </div>
+                  <div className="flex items-center space-x-2 p-3 bg-muted rounded border">
+                    <Checkbox id="calc" checked={chiefChecklist.calculations} onCheckedChange={(c) => setChiefChecklist({...chiefChecklist, calculations: !!c})} />
+                    <label htmlFor="calc" className="text-xs font-medium">Calculations OK</label>
+                  </div>
+                  <div className="flex items-center space-x-2 p-3 bg-muted rounded border">
+                    <Checkbox id="disc" checked={chiefChecklist.disclosures} onCheckedChange={(c) => setChiefChecklist({...chiefChecklist, disclosures: !!c})} />
+                    <label htmlFor="disc" className="text-xs font-medium">Disclosures OK</label>
+                  </div>
+                </div>
+                <div className="flex gap-3">
+                  <Button className="flex-1 bg-green-600 hover:bg-green-700 text-white font-bold" onClick={handleApproveDraft} disabled={isApproving}>
+                    {isApproving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <FileCheck className="w-4 h-4 mr-2" />}
+                    APPROVE FOR E-SIGN
+                  </Button>
+                  <Button variant="outline" className="flex-1 border-destructive text-destructive hover:bg-destructive/10" onClick={handleSendBack} disabled={isSendingBack}>
+                    {isSendingBack ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <History className="w-4 h-4 mr-2" />}
+                    SEND BACK
+                  </Button>
                 </div>
               </CardContent>
             </Card>
           )}
 
-          {currentMacroStage === MacroStage.FINANCIAL_DISPATCH && (
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              <Card className="border-none shadow-sm border-l-4 border-l-primary bg-card">
-                <CardHeader className="pb-3"><CardTitle className="text-xs font-bold uppercase text-primary">Dispatch Confirmation</CardTitle></CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-1"><Label className="text-[10px] uppercase text-muted-foreground">Mode</Label>
-                      <Select value={dispatchMode} onValueChange={setDispatchMode}><SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
-                        <SelectContent><SelectItem value="portal">Secure Portal</SelectItem><SelectItem value="email">Email</SelectItem><SelectItem value="courier">Courier</SelectItem></SelectContent>
-                      </Select>
-                    </div>
-                    <div className="space-y-1">
-                      <Label className="text-[10px] uppercase text-muted-foreground">Recipient</Label>
-                      <Input 
-                        className="h-8 text-xs" 
-                        placeholder="Contact Name" 
-                        value={dispatchRecipient}
-                        onChange={(e) => setDispatchRecipient(e.target.value)}
-                      />
-                    </div>
+          {subStatus === SubStatus.ESIGN_READY && (
+            <Card className="border-none shadow-sm bg-indigo-500/10 border-l-4 border-l-indigo-500">
+              <CardContent className="p-6 flex justify-between items-center">
+                <div className="flex items-center gap-4">
+                  <div className="w-12 h-12 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-600">
+                    <Fingerprint className="w-6 h-6" />
                   </div>
-                  <div className="flex items-center justify-between p-2 bg-muted rounded border text-[10px] font-bold uppercase">
-                    <span>Watermark Enforcement</span>
-                    <Switch defaultChecked />
+                  <div>
+                    <p className="text-sm font-bold text-indigo-600 uppercase tracking-tight">Regulatory e-Sign Required</p>
+                    <p className="text-xs text-muted-foreground">The report has been approved. Use e-Mudhra gateway for Aadhaar based signing.</p>
                   </div>
-                  <Button 
-                    className="w-full bg-primary text-primary-foreground font-bold uppercase text-[10px] h-9 gap-2"
-                    onClick={handleLogDispatch}
-                    disabled={isLoggingDispatch}
-                  >
-                    {isLoggingDispatch ? <Loader2 className="w-3 h-3 animate-spin" /> : null}
-                    LOG DISPATCH & LOCK
-                  </Button>
-                </CardContent>
-              </Card>
-              <Card className="border-none shadow-sm border-l-4 border-l-blue-500 bg-card">
-                <CardHeader className="pb-3"><CardTitle className="text-xs font-bold uppercase text-blue-600">Billing & Final Invoice</CardTitle></CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="flex justify-between items-center p-3 bg-blue-500/10 rounded"><span className="text-xs font-bold">Outstanding</span><span className="text-lg font-bold font-mono">₹15,000</span></div>
-                  <div className="space-y-1">
-                    <Label className="text-[10px] uppercase text-muted-foreground">Out-of-pocket Expenses</Label>
-                    <Input 
-                      className="h-8 text-xs" 
-                      placeholder="e.g. 500" 
-                      type="number"
-                      value={outOfPocketExpenses}
-                      onChange={(e) => setOutOfPocketExpenses(e.target.value)}
-                    />
-                  </div>
-                  <Button 
-                    variant="outline" 
-                    className="w-full border-blue-500/20 text-blue-600 font-bold uppercase text-[10px] h-9 gap-2"
-                    onClick={handleRaiseInvoice}
-                    disabled={isRaisingInvoice}
-                  >
-                    {isRaisingInvoice ? <Loader2 className="w-3 h-3 animate-spin" /> : null}
-                    RAISE FINAL TAX INVOICE
-                  </Button>
-                </CardContent>
-              </Card>
-            </div>
+                </div>
+                <Button className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold uppercase text-[10px] tracking-widest gap-2 h-10 px-8" onClick={handleInitiateEsign} disabled={isESigning}>
+                  {isESigning ? <Loader2 className="w-4 h-4 animate-spin" /> : <ShieldCheck className="w-4 h-4" />}
+                  AUTHORIZE SIGNATURE
+                </Button>
+              </CardContent>
+            </Card>
           )}
         </div>
 
         <Tabs defaultValue="overview" className="space-y-6">
           <TabsList className="bg-muted/50 border shadow-sm w-full justify-start h-auto p-1.5 gap-2 rounded-xl">
-            <TabsTrigger 
-              value="overview" 
-              className="px-6 py-2.5 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md transition-all text-[10px] font-bold uppercase tracking-widest border border-transparent data-[state=active]:border-primary/20"
-            >
-              Overview
-            </TabsTrigger>
-            <TabsTrigger 
-              value="vault" 
-              className="px-6 py-2.5 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md transition-all text-[10px] font-bold uppercase tracking-widest border border-transparent data-[state=active]:border-primary/20"
-            >
-              Document Vault
-            </TabsTrigger>
-            <TabsTrigger 
-              value="review" 
-              className="px-6 py-2.5 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md transition-all text-[10px] font-bold uppercase tracking-widest border border-transparent data-[state=active]:border-primary/20"
-            >
-              Review Queue
-            </TabsTrigger>
+            <TabsTrigger value="overview" className="px-6 py-2.5 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground text-[10px] font-bold uppercase tracking-widest">Overview</TabsTrigger>
+            <TabsTrigger value="vault" className="px-6 py-2.5 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground text-[10px] font-bold uppercase tracking-widest">Document Vault</TabsTrigger>
           </TabsList>
-
-          <TabsContent value="review">
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              <div className="lg:col-span-2 space-y-6">
-                <Card className="border-none shadow-sm border-l-4 border-l-destructive">
-                  <CardHeader className="flex flex-row items-center justify-between pb-2">
-                    <div className="flex items-center gap-2">
-                      <Bot className="w-5 h-5 text-destructive" />
-                      <CardTitle className="text-sm font-bold uppercase tracking-widest">AI Consistency Check</CardTitle>
-                    </div>
-                    <Badge variant="destructive" className="text-[8px]">3 ISSUES</Badge>
-                  </CardHeader>
-                  <CardContent className="space-y-3">
-                    <div className="flex items-start gap-3 p-3 bg-destructive/10 rounded border border-destructive/20">
-                      <AlertCircle className="w-4 h-4 text-destructive mt-0.5" />
-                      <div>
-                        <p className="text-xs font-bold text-destructive">Value Mismatch Found</p>
-                        <p className="text-[10px] text-destructive/80">Value figure in body text (₹4.2 Cr) does not match summary table (₹4.15 Cr).</p>
-                      </div>
-                    </div>
-                    <div className="flex items-start gap-3 p-3 bg-destructive/10 rounded border border-destructive/20">
-                      <AlertTriangle className="w-4 h-4 text-destructive mt-0.5" />
-                      <div>
-                        <p className="text-xs font-bold text-destructive">Missing Mandatory Disclosure</p>
-                        <p className="text-[10px] text-destructive/80">Missing: Limiting Conditions clause (mandatory per IBBI Reg 8).</p>
-                      </div>
-                    </div>
-                    <div className="flex items-start gap-3 p-3 bg-primary/10 rounded border border-primary/20">
-                      <AlertTriangle className="w-4 h-4 text-primary mt-0.5" />
-                      <div>
-                        <p className="text-xs font-bold text-primary">Methodology Warning</p>
-                        <p className="text-[10px] text-primary/80">Market approach methodology not fully documented.</p>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-
-                <Card className="border shadow-sm">
-                  <CardHeader>
-                    <div className="flex items-center gap-2"><ShieldCheck className="w-5 h-5 text-primary" /><CardTitle className="text-sm font-bold uppercase tracking-widest">Chief Engineer Approval Panel</CardTitle></div>
-                  </CardHeader>
-                  <CardContent className="space-y-6">
-                    <div className="grid grid-cols-2 gap-4">
-                      <div className="flex items-center space-x-2 p-3 bg-muted rounded border">
-                        <Checkbox 
-                          id="methodology" 
-                          checked={chiefChecklist.methodology}
-                          onCheckedChange={(checked) => setChiefChecklist({...chiefChecklist, methodology: !!checked})}
-                        />
-                        <label htmlFor="methodology" className="text-xs font-medium leading-none cursor-pointer">Methodology Sound</label>
-                      </div>
-                      <div className="flex items-center space-x-2 p-3 bg-muted rounded border">
-                        <Checkbox 
-                          id="comparables" 
-                          checked={chiefChecklist.comparables}
-                          onCheckedChange={(checked) => setChiefChecklist({...chiefChecklist, comparables: !!checked})}
-                        />
-                        <label htmlFor="comparables" className="text-xs font-medium leading-none cursor-pointer">Comparables Verified</label>
-                      </div>
-                      <div className="flex items-center space-x-2 p-3 bg-muted rounded border">
-                        <Checkbox 
-                          id="calculations" 
-                          checked={chiefChecklist.calculations}
-                          onCheckedChange={(checked) => setChiefChecklist({...chiefChecklist, calculations: !!checked})}
-                        />
-                        <label htmlFor="calculations" className="text-xs font-medium leading-none cursor-pointer">Calculations Reviewed</label>
-                      </div>
-                      <div className="flex items-center space-x-2 p-3 bg-muted rounded border">
-                        <Checkbox 
-                          id="disclosures" 
-                          checked={chiefChecklist.disclosures}
-                          onCheckedChange={(checked) => setChiefChecklist({...chiefChecklist, disclosures: !!checked})}
-                        />
-                        <label htmlFor="disclosures" className="text-xs font-medium leading-none cursor-pointer">Disclosures Complete</label>
-                      </div>
-                    </div>
-                    <div className="flex gap-4">
-                      <Button 
-                        className="flex-1 bg-green-600 hover:bg-green-700 text-white gap-2 uppercase tracking-widest text-[10px] font-bold"
-                        onClick={handleApproveDraft}
-                        disabled={isApproving}
-                      >
-                        {isApproving ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileCheck className="w-4 h-4" />}
-                        APPROVE DRAFT
-                      </Button>
-                      <Button 
-                        variant="outline" 
-                        className="flex-1 border-destructive/20 text-destructive hover:bg-destructive/10 gap-2 uppercase tracking-widest text-[10px] font-bold"
-                        onClick={handleSendBack}
-                        disabled={isSendingBack}
-                      >
-                        {isSendingBack ? <Loader2 className="w-4 h-4 animate-spin" /> : <History className="w-4 h-4" />}
-                        SEND BACK FOR REVISION
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              </div>
-
-              <div className="space-y-6">
-                <Card className="border-none shadow-sm bg-purple-500/10 border-l-4 border-l-purple-500">
-                  <CardHeader><CardTitle className="text-sm font-bold uppercase tracking-widest text-purple-600">Director Escalation</CardTitle></CardHeader>
-                  <CardContent className="space-y-4">
-                    <div className="flex items-center space-x-2">
-                      <Checkbox 
-                        id="escalate" 
-                        checked={isEscalationChecked}
-                        onCheckedChange={(checked) => setIsEscalationChecked(!!checked)}
-                      />
-                      <label htmlFor="escalate" className="text-[10px] font-bold uppercase cursor-pointer">High-value threshold escalation</label>
-                    </div>
-                    <div className="space-y-1">
-                      <Label className="text-[10px] uppercase text-muted-foreground">Reason</Label>
-                      <Textarea 
-                        className="min-h-[80px] text-xs" 
-                        placeholder="Provide escalation context..."
-                        value={escalationReason}
-                        onChange={(e) => setEscalationReason(e.target.value)}
-                      />
-                    </div>
-                    <Button 
-                      className="w-full bg-purple-600 text-white text-[10px] font-bold uppercase gap-2"
-                      onClick={handleInitiateDirectorReview}
-                      disabled={isEscalating}
-                    >
-                      {isEscalating ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
-                      INITIATE DIRECTOR REVIEW
-                    </Button>
-                  </CardContent>
-                </Card>
-                <Card className="border shadow-sm">
-                  <CardHeader><CardTitle className="text-sm font-bold uppercase tracking-widest text-muted-foreground">Version History</CardTitle></CardHeader>
-                  <CardContent className="space-y-4">
-                    <div className="flex items-center gap-3 p-3 bg-muted rounded border-l-2 border-l-primary">
-                      <div className="w-8 h-8 rounded bg-card flex items-center justify-center text-[10px] font-bold border">V{assignment.versionNumber}</div>
-                      <div className="flex-1">
-                        <p className="text-xs font-bold">Current Working Version</p>
-                        <p className="text-[10px] text-muted-foreground uppercase">{mounted ? new Date(assignment.updatedAt).toLocaleDateString() : '...'} • In Workflow</p>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              </div>
-            </div>
-          </TabsContent>
-
-          <TabsContent value="vault">
-            <Card className="border shadow-sm">
-              <CardHeader className="flex flex-row items-center justify-between">
-                <div><CardTitle className="text-lg font-headline">Compliance Document Repository</CardTitle><CardDescription>SHA-256 integrity enabled.</CardDescription></div>
-                <Button className="bg-primary text-primary-foreground text-xs font-bold uppercase tracking-widest gap-2"><Upload className="w-3 h-3" /> Batch Upload</Button>
-              </CardHeader>
-              <CardContent>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {vaultChecklist.map((doc, idx) => (
-                    <div key={idx} className="p-4 rounded-lg border border-border bg-card flex items-center justify-between group hover:bg-muted transition-all">
-                      <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded bg-background flex items-center justify-center border text-muted-foreground"><FileText className="w-5 h-5" /></div>
-                        <div><p className="text-sm font-bold">{doc.name}</p><div className="flex items-center gap-2"><span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">{doc.type}</span>{doc.required && <Badge className="text-[8px] bg-destructive/10 text-destructive border-none">MANDATORY</Badge>}</div></div>
-                      </div>
-                      <div className="flex items-center gap-3"><Badge variant="outline" className="text-[8px] uppercase font-bold">OCR: READY</Badge><Button variant="ghost" size="icon" className="text-primary"><Upload className="w-4 h-4" /></Button></div>
-                    </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-          </TabsContent>
 
           <TabsContent value="overview">
              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <Card className="md:col-span-2 border shadow-sm">
-                  <CardHeader><CardTitle className="text-lg font-headline">Job Intelligence Summary</CardTitle></CardHeader>
+                  <CardHeader><CardTitle className="text-lg font-headline">Audit Readiness Summary</CardTitle></CardHeader>
                   <CardContent className="space-y-4">
-                    <div className="p-6 rounded-xl bg-muted text-foreground space-y-4">
-                      <div className="flex items-center gap-3"><Bot className="w-6 h-6 text-primary" /><h4 className="font-bold uppercase tracking-widest text-sm">System Insights</h4></div>
-                      <p className="text-xs text-muted-foreground leading-relaxed font-medium italic">"Current stage: {StatusDisplayLabels[assignment.subStatus]}. Compliance checks verified. Last audit anchor: {assignment.lastAuditHash}"</p>
+                    <div className="p-6 rounded-xl bg-muted text-foreground space-y-4 border border-primary/10">
+                      <div className="flex items-center gap-3"><Bot className="w-6 h-6 text-primary" /><h4 className="font-bold uppercase tracking-widest text-sm">System Compliance Engine</h4></div>
+                      <p className="text-xs text-muted-foreground leading-relaxed font-medium italic">
+                        "The report is currently in <strong>{StatusDisplayLabels[subStatus]}</strong>. 
+                        {subStatus === SubStatus.SIGNED ? " Digital signature anchored. SHA-256 Verified." : " Waiting for technical sign-off."}"
+                      </p>
                     </div>
                   </CardContent>
                 </Card>
@@ -697,6 +475,29 @@ export default function AssignmentDetailPage() {
                    </CardContent>
                 </Card>
              </div>
+          </TabsContent>
+
+          <TabsContent value="vault">
+            <Card className="border shadow-sm">
+              <CardHeader className="flex flex-row items-center justify-between">
+                <div><CardTitle className="text-lg font-headline">Compliance Repository</CardTitle><CardDescription>Immutable document storage with cryptographic verification.</CardDescription></div>
+                <Button className="bg-primary text-primary-foreground text-xs font-bold uppercase tracking-widest gap-2"><Upload className="w-3 h-3" /> Batch Upload</Button>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="p-4 rounded-lg border border-border bg-card flex items-center justify-between group hover:bg-muted transition-all">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded bg-background flex items-center justify-center border text-muted-foreground"><FileText className="w-5 h-5" /></div>
+                      <div><p className="text-sm font-bold">Signed Technical Report</p><div className="flex items-center gap-2">
+                        <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Final Report</span>
+                        {subStatus === SubStatus.SIGNED && <Badge className="text-[8px] bg-green-100 text-green-700 border-none">E-SIGNED</Badge>}
+                      </div></div>
+                    </div>
+                    {subStatus === SubStatus.SIGNED && <Button variant="ghost" size="icon" className="text-primary"><ShieldCheck className="w-4 h-4" /></Button>}
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
           </TabsContent>
         </Tabs>
       </main>
