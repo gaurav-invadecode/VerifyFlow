@@ -79,6 +79,10 @@ export default function AssignmentDetailPage() {
   const [isCheckingKyc, setIsCheckingKyc] = useState(false)
   const [isConfirmingAdvance, setIsConfirmingAdvance] = useState(false)
 
+  // Financial Dispatch States
+  const [isLoggingDispatch, setIsLoggingDispatch] = useState(false)
+  const [isRaisingInvoice, setIsRaisingInvoice] = useState(false)
+
   useEffect(() => {
     setMounted(true)
   }, [])
@@ -112,6 +116,29 @@ export default function AssignmentDetailPage() {
       toast({ 
         title: "Advance Confirmed", 
         description: "Advance professional fee receipt has been logged. Compliance clearance complete." 
+      })
+    }, 1200)
+  }
+
+  const handleLogDispatch = () => {
+    setIsLoggingDispatch(true)
+    setTimeout(() => {
+      setIsLoggingDispatch(false)
+      toast({ 
+        title: "Dispatch Logged", 
+        description: "Assignment has been locked and dispatch record has been cryptographically anchored." 
+      })
+      handleAdvanceStage()
+    }, 1500)
+  }
+
+  const handleRaiseInvoice = () => {
+    setIsRaisingInvoice(true)
+    setTimeout(() => {
+      setIsRaisingInvoice(false)
+      toast({ 
+        title: "Invoice Raised", 
+        description: "GST-compliant Tax Invoice has been generated and sent to the client." 
       })
     }, 1200)
   }
@@ -295,7 +322,14 @@ export default function AssignmentDetailPage() {
                     <span>Watermark Enforcement</span>
                     <Switch />
                   </div>
-                  <Button className="w-full bg-primary text-primary-foreground font-bold uppercase text-[10px] h-9">LOG DISPATCH & LOCK</Button>
+                  <Button 
+                    className="w-full bg-primary text-primary-foreground font-bold uppercase text-[10px] h-9 gap-2"
+                    onClick={handleLogDispatch}
+                    disabled={isLoggingDispatch}
+                  >
+                    {isLoggingDispatch ? <Loader2 className="w-3 h-3 animate-spin" /> : null}
+                    LOG DISPATCH & LOCK
+                  </Button>
                 </CardContent>
               </Card>
               <Card className="border-none shadow-sm border-l-4 border-l-blue-500 bg-card">
@@ -303,7 +337,15 @@ export default function AssignmentDetailPage() {
                 <CardContent className="space-y-4">
                   <div className="flex justify-between items-center p-3 bg-blue-500/10 rounded"><span className="text-xs font-bold">Outstanding</span><span className="text-lg font-bold font-mono">₹15,000</span></div>
                   <div className="space-y-1"><Label className="text-[10px] uppercase text-muted-foreground">Out-of-pocket Expenses</Label><Input className="h-8 text-xs" /></div>
-                  <Button variant="outline" className="w-full border-blue-500/20 text-blue-600 font-bold uppercase text-[10px] h-9">RAISE FINAL TAX INVOICE</Button>
+                  <Button 
+                    variant="outline" 
+                    className="w-full border-blue-500/20 text-blue-600 font-bold uppercase text-[10px] h-9 gap-2"
+                    onClick={handleRaiseInvoice}
+                    disabled={isRaisingInvoice}
+                  >
+                    {isRaisingInvoice ? <Loader2 className="w-3 h-3 animate-spin" /> : null}
+                    RAISE FINAL TAX INVOICE
+                  </Button>
                 </CardContent>
               </Card>
             </div>
