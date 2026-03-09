@@ -74,6 +74,20 @@ export interface SitePhoto {
   description?: string;
 }
 
+export interface ReportSection {
+  title: string;
+  content: string;
+  status: 'Draft' | 'AI Suggested' | 'Finalized';
+  lastEditedBy?: string;
+}
+
+export interface ValuationApproach {
+  method: 'Market' | 'Cost' | 'Income' | 'DCF' | 'NAV';
+  value: number;
+  weightage: number;
+  notes: string;
+}
+
 export interface Assignment {
   id: string;
   title: string;
@@ -94,6 +108,13 @@ export interface Assignment {
     coordinates?: { lat: number; lng: number };
     notes: string;
     checklist: { task: string; completed: boolean }[];
+  };
+  report?: {
+    narratives: ReportSection[];
+    valuationApproaches: ValuationApproach[];
+    complianceChecks: { rule: string; passed: boolean; note?: string }[];
+    finalValue?: number;
+    draftVersion: number;
   };
 }
 

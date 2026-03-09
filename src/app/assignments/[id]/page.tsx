@@ -21,7 +21,8 @@ import {
   ShieldCheck,
   FileSearch,
   MapPin,
-  Camera
+  Camera,
+  Edit3
 } from "lucide-react"
 import { mockAssignments, mockDocuments } from "../../lib/mock-data"
 import { useParams, useRouter } from "next/navigation"
@@ -84,9 +85,14 @@ export default function AssignmentDetailPage() {
             <Button variant="outline" className="gap-2">
               <ClipboardCheck className="w-4 h-4" /> Scope Variation
             </Button>
+            <Link href={`/assignments/${assignment.id}/report`}>
+              <Button className="gap-2 bg-primary">
+                <Edit3 className="w-4 h-4" /> Prepare Report
+              </Button>
+            </Link>
             <Link href={`/assignments/${assignment.id}/site-visit`}>
               <Button className="gap-2 bg-accent hover:opacity-90" disabled={!assignment.advancePaid}>
-                <Camera className="w-4 h-4" /> Enter Site Visit Mode
+                <Camera className="w-4 h-4" /> Site Visit Mode
               </Button>
             </Link>
           </div>

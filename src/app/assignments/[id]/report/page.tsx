@@ -1,0 +1,275 @@
+
+"use client"
+
+import { useState } from "react"
+import { useParams, useRouter } from "next/navigation"
+import { SidebarNav } from "@/components/layout/sidebar-nav"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Textarea } from "@/components/ui/textarea"
+import { Label } from "@/components/ui/label"
+import { Badge } from "@/components/ui/badge"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
+import { 
+  Bot, 
+  ArrowLeft, 
+  Save, 
+  FileCheck, 
+  Calculator, 
+  History, 
+  ShieldCheck,
+  Zap,
+  Loader2,
+  AlertTriangle,
+  CheckCircle2
+} from "lucide-react"
+import { mockAssignments } from "@/app/lib/mock-data"
+import { cn } from "@/lib/utils"
+import { useToast } from "@/hooks/use-toast"
+import { aiNarrativeDrafting } from "@/ai/flows/ai-narrative-drafting-flow"
+import { aiRegulatoryComplianceReview, AiRegulatoryComplianceReviewOutput } from "@/ai/flows/ai-regulatory-compliance-review-flow"
+
+export default function ReportPreparationPage() {
+  const params = useParams()
+  const router = useRouter()
+  const { toast } = useToast()
+  const assignment = mockAssignments.find(a => a.id === params.id) || mockAssignments[0]
+  
+  const [isDrafting, setIsDrafting] = useState<string | null>(null)
+  const [isReviewing, setIsReviewing] = useState(false)
+  const [complianceResults, setComplianceResults] = useState<AiRegulatoryComplianceReviewOutput | null>(null)
+  
+  const [narratives, setNarratives] = useState([
+    { title: 'Asset Description', content: '', status: 'Draft' },
+    { title: 'Market Analysis', content: '', status: 'Draft' },
+    { title: 'Valuation Methodology', content: '', status: 'Draft' },
+    { title: 'Documents Referred', content: '', status: 'Draft' },
+  ])
+
+  const handleAiDraft = async (title: string, index: number) => {
+    setIsDrafting(title)
+    try {
+      const result = await aiNarrativeDrafting({
+        sectionTitle: title,
+        assignmentData: {
+          assetType: assignment.assetType,
+          client: assignment.clientName,
+          siteNotes: assignment.siteVisit?.notes || ''
+        },
+        templateContent: "Adhere to IVS and RICS standards for transparency and objectivity."
+      })
+      
+      const newNarratives = [...narratives]
+      newNarratives[index] = { 
+        ...newNarratives[index], 
+        content: result.draftedNarrative, 
+        status: 'AI Suggested' 
+      }
+      setNarratives(newNarratives)
+      toast({ title: "Narrative Drafted", description: `AI generated content for ${title}` })
+    } catch (error) {
+      toast({ variant: "destructive", title: "AI Drafting Failed" })
+    } finally {
+      setIsDrafting(null)
+    }
+  }
+
+  const runComplianceCheck = async () => {
+    setIsReviewing(true)
+    const fullContent = narratives.map(n => `## ${n.title}\n${n.content}`).join('\n\n')
+    try {
+      const result = await aiRegulatoryComplianceReview({
+        reportContent: fullContent,
+        regulatoryGuidelines: "IBBI Valuation Standards & IVS 2024",
+        internalComplianceRules: "No valuation summary should be missing. All site photos must be referenced."
+      })
+      setComplianceResults(result)
+    } catch (error) {
+      toast({ variant: "destructive", title: "Compliance Review Failed" })
+    } finally {
+      setIsReviewing(false)
+    }
+  }
+
+  return (
+    <div className="flex h-screen overflow-hidden bg-background">
+      <SidebarNav />
+      <main className="flex-1 overflow-y-auto p-8">
+        <header className="mb-8 flex justify-between items-end">
+          <div>
+            <Button variant="ghost" size="sm" className="mb-4 -ml-2" onClick={() => router.back()}>
+              <ArrowLeft className="w-4 h-4 mr-1" /> Back to Assignment
+            </Button>
+            <div className="flex items-center gap-2 mb-1">
+              <span className="px-2 py-0.5 rounded bg-primary/10 text-primary text-[10px] font-bold border border-primary/20">
+                REPORT MODE
+              </span>
+              <span className="text-muted-foreground text-xs uppercase font-mono">/ Job ID: {assignment.id}</span>
+            </div>
+            <h1 className="text-3xl font-bold font-headline text-primary">Technical Report Workspace</h1>
+            <p className="text-muted-foreground font-medium">Drafting for: {assignment.title}</p>
+          </div>
+          <div className="flex gap-3">
+            <Button variant="outline" className="gap-2" onClick={runComplianceCheck} disabled={isReviewing}>
+              {isReviewing ? <Loader2 className="w-4 h-4 animate-spin" /> : <ShieldCheck className="w-4 h-4" />}
+              Compliance Check
+            </Button>
+            <Button className="gap-2 bg-accent hover:opacity-90">
+              <Save className="w-4 h-4" /> Save Final Draft
+            </Button>
+          </div>
+        </header>
+
+        {complianceResults && (
+          <Alert className={cn(
+            "mb-8",
+            complianceResults.complianceIssues.length > 0 ? "border-yellow-200 bg-yellow-50" : "border-green-200 bg-green-50"
+          )}>
+            <div className="flex items-start gap-4">
+              {complianceResults.complianceIssues.length > 0 ? 
+                <AlertTriangle className="w-5 h-5 text-yellow-600 mt-1" /> : 
+                <CheckCircle2 className="w-5 h-5 text-green-600 mt-1" />
+              }
+              <div>
+                <AlertTitle className="font-bold">
+                  {complianceResults.complianceIssues.length > 0 
+                    ? `Regulatory Review: ${complianceResults.complianceIssues.length} Potential Issues` 
+                    : "Compliance Check Passed"}
+                </AlertTitle>
+                <AlertDescription className="text-sm">
+                  {complianceResults.summary}
+                </AlertDescription>
+                {complianceResults.complianceIssues.length > 0 && (
+                  <div className="mt-4 grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {complianceResults.complianceIssues.map((issue, idx) => (
+                      <div key={idx} className="bg-white p-3 rounded border border-yellow-200 shadow-sm">
+                        <div className="flex justify-between mb-1">
+                          <span className="text-[10px] font-bold uppercase text-yellow-700">{issue.relevantRule}</span>
+                          <Badge variant="outline" className="text-[8px] uppercase">{issue.severity}</Badge>
+                        </div>
+                        <p className="text-xs font-semibold mb-1">{issue.issueDescription}</p>
+                        <p className="text-[10px] text-muted-foreground italic">Action: {issue.suggestedAction}</p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </Alert>
+        )}
+
+        <Tabs defaultValue="narrative" className="space-y-6">
+          <TabsList className="bg-white border w-full justify-start h-12 p-1 gap-2">
+            <TabsTrigger value="narrative" className="gap-2"><Bot className="w-4 h-4" /> Narrative Drafting</TabsTrigger>
+            <TabsTrigger value="valuation" className="gap-2"><Calculator className="w-4 h-4" /> Valuation Modeling</TabsTrigger>
+            <TabsTrigger value="audit" className="gap-2"><History className="w-4 h-4" /> Revision History</TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="narrative">
+            <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
+              <div className="lg:col-span-3 space-y-6">
+                {narratives.map((section, idx) => (
+                  <Card key={section.title} className="relative group overflow-hidden">
+                    <CardHeader className="flex flex-row items-center justify-between bg-secondary/10 pb-4">
+                      <div>
+                        <CardTitle className="text-sm font-bold uppercase tracking-wider">{section.title}</CardTitle>
+                        <CardDescription className="text-[10px]">
+                          Status: <span className={cn(
+                            "font-bold",
+                            section.status === 'AI Suggested' ? "text-accent" : "text-muted-foreground"
+                          )}>{section.status}</span>
+                        </CardDescription>
+                      </div>
+                      <Button 
+                        variant="outline" 
+                        size="sm" 
+                        className="gap-2 bg-white" 
+                        onClick={() => handleAiDraft(section.title, idx)}
+                        disabled={isDrafting === section.title}
+                      >
+                        {isDrafting === section.title ? <Loader2 className="w-4 h-4 animate-spin" /> : <Zap className="w-3 h-3 text-accent" />}
+                        AI Draft
+                      </Button>
+                    </CardHeader>
+                    <CardContent className="p-0">
+                      <Textarea 
+                        value={section.content} 
+                        onChange={(e) => {
+                          const newNarratives = [...narratives]
+                          newNarratives[idx].content = e.target.value
+                          newNarratives[idx].status = 'Draft'
+                          setNarratives(newNarratives)
+                        }}
+                        className="min-h-[200px] border-none focus-visible:ring-0 rounded-none p-6 text-sm leading-relaxed"
+                        placeholder={`Start drafting the ${section.title}...`}
+                      />
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+
+              <div className="space-y-6">
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-sm font-headline">Guidelines & Templates</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="p-3 rounded-lg border bg-secondary/5 space-y-2">
+                      <h6 className="text-[10px] font-bold text-primary uppercase">Active Service Line</h6>
+                      <p className="text-xs font-semibold">{assignment.assetType}</p>
+                    </div>
+                    <div className="p-3 rounded-lg border bg-secondary/5 space-y-2">
+                      <h6 className="text-[10px] font-bold text-primary uppercase">Mandatory Disclosures</h6>
+                      <ul className="text-[10px] space-y-1 text-muted-foreground list-disc pl-4">
+                        <li>Purpose of valuation</li>
+                        <li>Limiting conditions</li>
+                        <li>Statement of independence</li>
+                        <li>Compliance with IVS/IBBI</li>
+                      </ul>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <Card className="bg-primary text-white">
+                  <CardHeader>
+                    <CardTitle className="text-sm">Human Review Sign-off</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <p className="text-[10px] text-primary-foreground/80 leading-relaxed">
+                      AI suggestions are provided for efficiency. Final professional judgment and factual accuracy reside with the signing engineer.
+                    </p>
+                    <Button variant="secondary" size="sm" className="w-full gap-2">
+                      <FileCheck className="w-4 h-4" /> Ready for Review
+                    </Button>
+                  </CardContent>
+                </Card>
+              </div>
+            </div>
+          </TabsContent>
+
+          <TabsContent value="valuation">
+            <Card>
+              <CardHeader>
+                <CardTitle className="font-headline">Valuation Summary Calculation</CardTitle>
+                <CardDescription>Multi-approach weighting for final value estimation.</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="bg-slate-50 p-8 rounded-lg border-2 border-dashed flex flex-col items-center justify-center text-center">
+                  <Calculator className="w-12 h-12 text-muted-foreground mb-4" />
+                  <h4 className="text-lg font-bold mb-2">Valuation Model Not Configured</h4>
+                  <p className="text-sm text-muted-foreground max-w-sm mb-6">
+                    Connect your {assignment.assetType} specific Excel model or use our integrated DCF/Market approach calculator.
+                  </p>
+                  <Button variant="outline" className="gap-2">
+                    <Zap className="w-4 h-4" /> Initialize Valuation Model
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+        </Tabs>
+      </main>
+    </div>
+  )
+}
