@@ -1,5 +1,5 @@
 
-import { Assignment, Client, AuditLogEntry, Lead, Quotation } from './types';
+import { Assignment, Client, AuditLogEntry, Lead, Quotation, TeamMember, AssignmentDocument } from './types';
 
 export const mockClients: Client[] = [
   { id: 'c1', name: 'Global Tech Corp', email: 'contact@globaltech.com', phone: '+1234567890', company: 'Global Tech Corp' },
@@ -15,38 +15,10 @@ export const mockLeads: Lead[] = [
     phone: '+91 98765 43210',
     source: 'Website Form',
     status: 'Quoted',
-    assetType: 'Commercial Real Estate',
+    assetType: 'Commercial Real Estate' as any,
     requirements: 'Full valuation of 50-acre IT park for bank financing.',
     createdAt: '2024-03-10T09:00:00Z',
     updatedAt: '2024-03-12T11:00:00Z',
-    assignedToName: 'Sarah Smith'
-  },
-  {
-    id: 'l2',
-    clientName: 'Blue Chip Logistics',
-    contactPerson: 'David Miller',
-    email: 'david@bluechip.com',
-    phone: '+1 555 123 4567',
-    source: 'Referral',
-    status: 'New',
-    assetType: 'Plant & Machinery',
-    requirements: 'Assessment of 200 electric trucks for insurance purposes.',
-    createdAt: '2024-03-14T14:30:00Z',
-    updatedAt: '2024-03-14T14:30:00Z',
-    assignedToName: 'Rajesh Kumar'
-  },
-  {
-    id: 'l3',
-    clientName: 'Legacy Estates',
-    contactPerson: 'Maria Garcia',
-    email: 'm.garcia@legacy.com',
-    phone: '+44 20 7946 0123',
-    source: 'BD Team Outreach',
-    status: 'Lost',
-    assetType: 'Residential Project',
-    requirements: 'Valuation of luxury villa project in Goa.',
-    createdAt: '2024-03-01T10:00:00Z',
-    updatedAt: '2024-03-05T16:00:00Z',
     assignedToName: 'Sarah Smith'
   }
 ];
@@ -73,13 +45,17 @@ export const mockAssignments: Assignment[] = [
     title: 'Commercial Complex Valuation - Sector 45',
     clientId: 'c1',
     clientName: 'Global Tech Corp',
-    assetType: 'Commercial Real Estate',
+    assetType: 'Building',
     status: 'Report Preparation',
-    engineerId: 'u1',
-    engineerName: 'Rajesh Kumar',
+    team: [
+      { userId: 'u1', name: 'Rajesh Kumar', role: 'Lead Engineer', workloadCount: 4 },
+      { userId: 'u3', name: 'Dr. Mehta', role: 'Reviewer', workloadCount: 12 }
+    ],
     createdAt: '2024-03-01T10:00:00Z',
     updatedAt: '2024-03-10T14:30:00Z',
     estimatedFee: 15000,
+    advancePaid: true,
+    priorAssetRef: 'a-old-992'
   },
   {
     id: 'a2',
@@ -88,12 +64,36 @@ export const mockAssignments: Assignment[] = [
     clientName: 'Greenfield Real Estate',
     assetType: 'Plant & Machinery',
     status: 'Site & Data',
-    engineerId: 'u2',
-    engineerName: 'Sarah Smith',
+    team: [
+      { userId: 'u2', name: 'Sarah Smith', role: 'Lead Engineer', workloadCount: 2 }
+    ],
     createdAt: '2024-03-05T09:00:00Z',
     updatedAt: '2024-03-11T11:00:00Z',
     estimatedFee: 25000,
+    advancePaid: false
   },
+];
+
+export const mockDocuments: AssignmentDocument[] = [
+  {
+    id: 'd1',
+    assignmentId: 'a1',
+    name: 'Property Deed - Final',
+    type: 'Deed',
+    status: 'Verified',
+    uploadedAt: '2024-03-01T11:00:00Z',
+    version: 2,
+    hash: 'sha256:7f83b1657ff1fc53b92dc18148a1d65dfc2d4b1fa3d677284addd200126d9069'
+  },
+  {
+    id: 'd2',
+    assignmentId: 'a1',
+    name: 'Tax Receipt 2023',
+    type: 'Financial',
+    status: 'Uploaded',
+    uploadedAt: '2024-03-05T14:00:00Z',
+    version: 1
+  }
 ];
 
 export const mockAuditLogs: AuditLogEntry[] = [

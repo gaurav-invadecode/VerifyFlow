@@ -4,8 +4,9 @@
 import { useState } from "react"
 import { SidebarNav } from "@/components/layout/sidebar-nav"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { 
   CheckCircle2, 
   Circle, 
@@ -16,9 +17,15 @@ import {
   Bot,
   UserCheck,
   ClipboardCheck,
-  CreditCard
+  CreditCard,
+  History,
+  AlertTriangle,
+  UserPlus,
+  ShieldCheck,
+  FileSearch,
+  Plus
 } from "lucide-react"
-import { mockAssignments } from "../../lib/mock-data"
+import { mockAssignments, mockDocuments } from "../../lib/mock-data"
 import { useParams } from "next/navigation"
 import { cn } from "@/lib/utils"
 
@@ -45,6 +52,17 @@ export default function AssignmentDetailPage() {
     <div className="flex h-screen overflow-hidden bg-background">
       <SidebarNav />
       <main className="flex-1 overflow-y-auto p-8">
+        {/* Advance Payment Warning */}
+        {!assignment.advancePaid && (
+          <Alert variant="destructive" className="mb-6 bg-red-50 border-red-200 text-red-800">
+            <AlertTriangle className="h-4 w-4 text-red-600" />
+            <AlertTitle className="font-bold">Advance Payment Pending</AlertTitle>
+            <AlertDescription>
+              Work initiation is restricted until advance payment confirmation. Please update billing status or contact the accounts team.
+            </AlertDescription>
+          </Alert>
+        )}
+
         <header className="mb-8 flex justify-between items-start">
           <div>
             <div className="flex items-center gap-2 mb-2">
@@ -53,6 +71,11 @@ export default function AssignmentDetailPage() {
               </span>
               <span className="text-muted-foreground">•</span>
               <span className="text-sm text-muted-foreground">{assignment.assetType}</span>
+              {assignment.priorAssetRef && (
+                <span className="ml-2 flex items-center gap-1 text-[10px] font-bold text-accent bg-accent/10 px-2 py-0.5 rounded border border-accent/20">
+                  <FileSearch className="w-3 h-3" /> PRIOR VALUATION DETECTED
+                </span>
+              )}
             </div>
             <h1 className="text-3xl font-bold font-headline text-primary">{assignment.title}</h1>
             <p className="text-muted-foreground font-medium">Client: {assignment.clientName}</p>
@@ -61,7 +84,7 @@ export default function AssignmentDetailPage() {
             <Button variant="outline" className="gap-2">
               <ClipboardCheck className="w-4 h-4" /> Scope Variation
             </Button>
-            <Button className="gap-2 bg-accent hover:opacity-90 transition-opacity">
+            <Button className="gap-2 bg-accent hover:opacity-90 transition-opacity" disabled={!assignment.advancePaid}>
               Next Stage: {stages[currentStageIndex + 1]} <ArrowRight className="w-4 h-4" />
             </Button>
           </div>
@@ -75,7 +98,6 @@ export default function AssignmentDetailPage() {
               const isCurrent = idx === currentStageIndex
               return (
                 <div key={stage} className="flex flex-col items-center flex-1 relative">
-                  {/* Line */}
                   {idx < stages.length - 1 && (
                     <div className={cn(
                       "absolute top-4 left-1/2 w-full h-0.5 z-0",
@@ -106,10 +128,10 @@ export default function AssignmentDetailPage() {
         <Tabs defaultValue="overview" className="space-y-6">
           <TabsList className="bg-white border w-full justify-start h-12 p-1 gap-2">
             <TabsTrigger value="overview">Assignment Overview</TabsTrigger>
-            <TabsTrigger value="documents">Document Management</TabsTrigger>
-            <TabsTrigger value="ai-assist">AI Drafting & Analysis</TabsTrigger>
-            <TabsTrigger value="review">Review Chain</TabsTrigger>
-            <TabsTrigger value="audit">History & Audit</TabsTrigger>
+            <TabsTrigger value="documents">Document Vault</TabsTrigger>
+            <TabsTrigger value="checklist">Field Checklist</TabsTrigger>
+            <TabsTrigger value="team">Team & Workload</TabsTrigger>
+            <TabsTrigger value="ai-assist">AI Drafting</TabsTrigger>
           </TabsList>
 
           <TabsContent value="overview">
@@ -150,7 +172,7 @@ export default function AssignmentDetailPage() {
                       <h4 className="text-xs font-bold uppercase text-muted-foreground mb-3">Accounts & Billing</h4>
                       <div className="space-y-2">
                         <div className="flex items-center gap-2 text-sm text-green-600">
-                          <CreditCard className="w-4 h-4" /> Advance Received ($5,000)
+                          <CreditCard className="w-4 h-4" /> Advance {assignment.advancePaid ? 'Received' : 'Pending'}
                         </div>
                         <div className="flex items-center gap-2 text-sm text-muted-foreground">
                           <Circle className="w-4 h-4" /> Final Invoice Pending
@@ -161,127 +183,77 @@ export default function AssignmentDetailPage() {
                 </CardContent>
               </Card>
 
-              <Card>
-                <CardHeader>
-                  <CardTitle className="font-headline text-lg">Assigned Personnel</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="flex items-center gap-3 p-3 rounded-lg bg-secondary/30">
-                    <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center text-white font-bold text-sm">RK</div>
-                    <div>
-                      <p className="text-sm font-bold">Rajesh Kumar</p>
-                      <p className="text-xs text-muted-foreground">Lead Engineer</p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-3 p-3 rounded-lg border border-dashed">
-                    <div className="w-10 h-10 rounded-full bg-secondary flex items-center justify-center text-muted-foreground font-bold text-sm">?</div>
-                    <div>
-                      <p className="text-sm font-bold text-muted-foreground">Assign Reviewer</p>
-                      <p className="text-xs text-muted-foreground">Chief Engineer</p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
+              <div className="space-y-6">
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="font-headline text-lg">Assigned Personnel</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    {assignment.team.map(member => (
+                      <div key={member.userId} className="flex items-center justify-between p-3 rounded-lg bg-secondary/30">
+                        <div className="flex items-center gap-3">
+                          <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-white font-bold text-xs">
+                            {member.name.split(' ').map(n => n[0]).join('')}
+                          </div>
+                          <div>
+                            <p className="text-xs font-bold">{member.name}</p>
+                            <p className="text-[10px] text-muted-foreground uppercase">{member.role}</p>
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <p className="text-[10px] font-bold text-primary">{member.workloadCount} Jobs</p>
+                          <p className="text-[8px] text-muted-foreground uppercase">Workload</p>
+                        </div>
+                      </div>
+                    ))}
+                    <Button variant="outline" size="sm" className="w-full gap-2 text-[10px] font-bold uppercase">
+                      <UserPlus className="w-3 h-3" /> Modify Team
+                    </Button>
+                  </CardContent>
+                </Card>
+              </div>
             </div>
-          </TabsContent>
-
-          <TabsContent value="ai-assist">
-             <Card>
-              <CardHeader className="border-b">
-                <div className="flex justify-between items-center">
-                  <div>
-                    <CardTitle className="font-headline text-xl">AI Workflow Engine</CardTitle>
-                    <p className="text-sm text-muted-foreground">Generate drafts and check regulatory compliance. Human sign-off required.</p>
-                  </div>
-                  <div className="flex gap-2">
-                    <Button variant="outline" size="sm" className="gap-2">
-                      <Bot className="w-4 h-4" /> Run Compliance Check
-                    </Button>
-                    <Button size="sm" className="gap-2">
-                      <Plus className="w-4 h-4" /> Generate New Section
-                    </Button>
-                  </div>
-                </div>
-              </CardHeader>
-              <CardContent className="p-0">
-                <div className="divide-y">
-                  <div className="p-6">
-                    <div className="flex items-center justify-between mb-4">
-                      <div className="flex items-center gap-2">
-                        <FileText className="w-5 h-5 text-primary" />
-                        <span className="font-bold">Narrative Section: Market Analysis</span>
-                      </div>
-                      <span className="text-[10px] px-2 py-0.5 bg-yellow-100 text-yellow-800 rounded font-bold uppercase">Pending Review</span>
-                    </div>
-                    <div className="bg-slate-50 p-4 rounded border text-sm text-slate-700 leading-relaxed font-body">
-                      The commercial real estate market in Sector 45 has shown significant resilience over the past 24 months. 
-                      Capital rates have compressed to 6.5% for Grade-A assets. Comparable transactions at Blue Tower ($12,400/sqft) 
-                      and Orion Plaza ($12,800/sqft) provide a strong baseline for the current valuation. Supply pipeline remains constrained...
-                    </div>
-                    <div className="mt-4 flex justify-end gap-2">
-                      <Button variant="ghost" size="sm">Discard</Button>
-                      <Button variant="outline" size="sm">Edit Draft</Button>
-                      <Button size="sm" className="bg-green-600 hover:bg-green-700">Approve & Insert</Button>
-                    </div>
-                  </div>
-
-                  <div className="p-6">
-                    <div className="flex items-center justify-between mb-4">
-                      <div className="flex items-center gap-2">
-                        <ShieldCheck className="w-5 h-5 text-green-600" />
-                        <span className="font-bold">Compliance Checklist Verification</span>
-                      </div>
-                      <span className="text-[10px] px-2 py-0.5 bg-green-100 text-green-800 rounded font-bold uppercase">All Passed</span>
-                    </div>
-                    <div className="space-y-3">
-                      <div className="flex items-center justify-between p-2 rounded bg-green-50/50">
-                        <span className="text-sm">Mandatory Disclosures (RICS Standards)</span>
-                        <CheckCircle2 className="w-4 h-4 text-green-600" />
-                      </div>
-                      <div className="flex items-center justify-between p-2 rounded bg-green-50/50">
-                        <span className="text-sm">Consistency: Table figures vs Narrative Text</span>
-                        <CheckCircle2 className="w-4 h-4 text-green-600" />
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
           </TabsContent>
 
           <TabsContent value="documents">
             <Card>
-              <CardHeader>
-                <div className="flex justify-between items-center">
-                  <CardTitle className="font-headline">Mandatory Assignment Documents</CardTitle>
-                  <Button variant="outline" size="sm" className="gap-2">
-                    <Upload className="w-4 h-4" /> Upload New
-                  </Button>
+              <CardHeader className="flex flex-row items-center justify-between">
+                <div>
+                  <CardTitle className="font-headline">Assignment Document Vault</CardTitle>
+                  <CardDescription>Immutable record of all client and site documents.</CardDescription>
                 </div>
+                <Button variant="outline" size="sm" className="gap-2">
+                  <Upload className="w-4 h-4" /> Upload New Version
+                </Button>
               </CardHeader>
               <CardContent>
                 <div className="space-y-4">
-                  {[
-                    { name: 'Property Deed / Conveyance', status: 'Verified', date: '2024-03-01' },
-                    { name: 'Building Approval Plan', status: 'Uploaded', date: '2024-03-05' },
-                    { name: 'Latest Tax Receipt', status: 'Pending', date: '-' },
-                    { name: 'Occupancy Certificate', status: 'Uploaded', date: '2024-03-10' },
-                  ].map((doc) => (
-                    <div key={doc.name} className="flex items-center justify-between p-4 border rounded-lg hover:bg-secondary/20 transition-colors">
+                  {mockDocuments.map((doc) => (
+                    <div key={doc.id} className="flex items-center justify-between p-4 border rounded-lg hover:bg-secondary/10 transition-colors">
                       <div className="flex items-center gap-4">
-                        <FileText className="w-6 h-6 text-muted-foreground" />
+                        <div className="relative">
+                          <FileText className="w-8 h-8 text-muted-foreground" />
+                          {doc.status === 'Verified' && <ShieldCheck className="w-4 h-4 text-green-600 absolute -top-1 -right-1 bg-white rounded-full" />}
+                        </div>
                         <div>
                           <p className="text-sm font-semibold">{doc.name}</p>
-                          <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-tighter">Document ID: {Math.random().toString(36).substr(2, 9).toUpperCase()}</p>
+                          <div className="flex items-center gap-2">
+                            <span className="text-[9px] font-mono text-muted-foreground uppercase">V{doc.version}</span>
+                            <span className="text-muted-foreground">•</span>
+                            <span className="text-[9px] font-mono text-muted-foreground uppercase">{doc.type}</span>
+                          </div>
                         </div>
                       </div>
-                      <div className="flex items-center gap-8">
-                        <span className="text-xs text-muted-foreground">{doc.date}</span>
+                      <div className="flex items-center gap-6">
+                        {doc.hash && (
+                          <div className="text-right hidden md:block">
+                            <p className="text-[8px] font-mono text-muted-foreground">SHA-256 INTEGRITY</p>
+                            <p className="text-[10px] font-mono text-primary">{doc.hash.slice(0, 16)}...</p>
+                          </div>
+                        )}
                         <span className={cn(
-                          "px-2 py-1 rounded-full text-[10px] font-bold border",
-                          doc.status === 'Verified' ? "bg-green-50 text-green-700 border-green-200" :
-                          doc.status === 'Uploaded' ? "bg-blue-50 text-blue-700 border-blue-200" :
-                          "bg-red-50 text-red-700 border-red-200"
+                          "px-2 py-0.5 rounded text-[10px] font-bold border uppercase",
+                          doc.status === 'Verified' ? "bg-green-50 text-green-700 border-green-200" : "bg-blue-50 text-blue-700 border-blue-200"
                         )}>
                           {doc.status}
                         </span>
@@ -293,16 +265,56 @@ export default function AssignmentDetailPage() {
               </CardContent>
             </Card>
           </TabsContent>
-        </Tabs>
 
-        {/* Dispatch Action (Floating/Sticky at bottom if stage is late) */}
-        {currentStageIndex >= 6 && (
-          <div className="fixed bottom-8 right-8 z-50">
-             <Button size="lg" className="bg-primary hover:bg-primary/90 shadow-2xl gap-3 px-8 h-14 rounded-full">
-               <Lock className="w-5 h-5" /> Lock & Finalize Report
-             </Button>
-          </div>
-        )}
+          <TabsContent value="checklist">
+            <Card>
+              <CardHeader>
+                <CardTitle className="font-headline">Service-Line Checklist: {assignment.assetType}</CardTitle>
+                <CardDescription>Compulsory data points for compliance with regulatory standards.</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                  <div className="space-y-4">
+                    <h5 className="text-xs font-bold uppercase text-primary border-b pb-1">Site Data</h5>
+                    {[
+                      { task: 'Physical Boundary Verification', completed: true },
+                      { task: 'Structural Integrity Assessment', completed: true },
+                      { task: 'Neighborhood Influence Study', completed: false },
+                    ].map(item => (
+                      <div key={item.task} className="flex items-center gap-3">
+                        <div className={cn(
+                          "w-5 h-5 rounded border-2 flex items-center justify-center",
+                          item.completed ? "bg-green-500 border-green-500 text-white" : "border-muted"
+                        )}>
+                          {item.completed && <CheckCircle2 className="w-4 h-4" />}
+                        </div>
+                        <span className={cn("text-sm", item.completed ? "text-foreground" : "text-muted-foreground")}>{item.task}</span>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="space-y-4">
+                    <h5 className="text-xs font-bold uppercase text-primary border-b pb-1">Legal & Regulatory</h5>
+                    {[
+                      { task: 'Master Plan Consistency Check', completed: true },
+                      { task: 'Revenue Record Verification', completed: false },
+                      { task: 'Environmental Compliance Clearance', completed: false },
+                    ].map(item => (
+                      <div key={item.task} className="flex items-center gap-3">
+                        <div className={cn(
+                          "w-5 h-5 rounded border-2 flex items-center justify-center",
+                          item.completed ? "bg-green-500 border-green-500 text-white" : "border-muted"
+                        )}>
+                          {item.completed && <CheckCircle2 className="w-4 h-4" />}
+                        </div>
+                        <span className={cn("text-sm", item.completed ? "text-foreground" : "text-muted-foreground")}>{item.task}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+        </Tabs>
       </main>
     </div>
   )

@@ -13,6 +13,17 @@ export type AssignmentStatus =
 export type LeadStatus = 'New' | 'Contacted' | 'Quoted' | 'Won' | 'Lost';
 export type QuotationStatus = 'Draft' | 'Sent' | 'Accepted' | 'Rejected';
 
+export type ServiceLine = 
+  | 'Land'
+  | 'Building'
+  | 'Plant & Machinery'
+  | 'Business'
+  | 'Securities'
+  | 'TEVS'
+  | 'DPR'
+  | 'LIER'
+  | 'Chartered Engineering';
+
 export interface Client {
   id: string;
   name: string;
@@ -29,7 +40,7 @@ export interface Lead {
   phone: string;
   source: string;
   status: LeadStatus;
-  assetType: string;
+  assetType: ServiceLine;
   requirements: string;
   createdAt: string;
   updatedAt: string;
@@ -47,18 +58,26 @@ export interface Quotation {
   createdAt: string;
 }
 
+export interface TeamMember {
+  userId: string;
+  name: string;
+  role: 'Lead Engineer' | 'Reviewer' | 'Operator' | 'Director';
+  workloadCount: number;
+}
+
 export interface Assignment {
   id: string;
   title: string;
   clientId: string;
   clientName: string;
-  assetType: string;
+  assetType: ServiceLine;
   status: AssignmentStatus;
-  engineerId?: string;
-  engineerName?: string;
+  team: TeamMember[];
   createdAt: string;
   updatedAt: string;
-  estimatedFee?: number;
+  estimatedFee: number;
+  advancePaid: boolean;
+  priorAssetRef?: string; // ID of a previous valuation of the same asset
 }
 
 export interface AuditLogEntry {
@@ -73,11 +92,20 @@ export interface AuditLogEntry {
   afterValue?: string;
 }
 
-export interface Document {
+export interface AssignmentDocument {
   id: string;
   assignmentId: string;
   name: string;
   type: string;
   status: 'Pending' | 'Uploaded' | 'Verified';
   uploadedAt?: string;
+  version: number;
+  hash?: string; // SHA-256 for integrity
+}
+
+export interface ChecklistItem {
+  id: string;
+  task: string;
+  completed: boolean;
+  requiredForStage: AssignmentStatus;
 }
