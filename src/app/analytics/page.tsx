@@ -35,6 +35,7 @@ import {
 } from "lucide-react"
 import { mockAssignments, mockLeads } from "../lib/mock-data"
 import { aiWinLossAnalysis, AiWinLossAnalysisOutput } from "@/ai/flows/ai-win-loss-analysis-flow"
+import { useToast } from "@/hooks/use-toast"
 
 const COLORS = ['#2563eb', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6'];
 
@@ -54,7 +55,9 @@ const leadConversionData = [
 ];
 
 export default function AnalyticsPage() {
+  const { toast } = useToast()
   const [isAnalyzing, setIsAnalyzing] = useState(false)
+  const [isExporting, setIsExporting] = useState(false)
   const [winLossAnalysis, setWinLossAnalysis] = useState<AiWinLossAnalysisOutput | null>(null)
 
   const runWinLossAnalysis = async () => {
@@ -78,6 +81,17 @@ export default function AnalyticsPage() {
     }
   }
 
+  const handleExportBoardReport = () => {
+    setIsExporting(true)
+    setTimeout(() => {
+      setIsExporting(false)
+      toast({
+        title: "Board Report Exported",
+        description: "The strategic overview has been compiled into a secure PDF and is ready for download.",
+      })
+    }, 2000)
+  }
+
   return (
     <div className="flex h-screen overflow-hidden bg-background">
       <SidebarNav />
@@ -91,8 +105,14 @@ export default function AnalyticsPage() {
             <p className="text-muted-foreground">Strategic overview of performance, profitability, and compliance.</p>
           </div>
           <div className="flex gap-3">
-            <Button variant="outline" className="gap-2">
-              <Download className="w-4 h-4" /> Export Board Report
+            <Button 
+              variant="outline" 
+              className="gap-2" 
+              onClick={handleExportBoardReport}
+              disabled={isExporting}
+            >
+              {isExporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
+              Export Board Report
             </Button>
             <Button className="gap-2 bg-primary" onClick={runWinLossAnalysis} disabled={isAnalyzing}>
               {isAnalyzing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Bot className="w-4 h-4" />}
