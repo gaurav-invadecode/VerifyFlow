@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react"
 import { SidebarNav } from "@/components/layout/sidebar-nav"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
+import { Badge } from "@/components/ui/badge"
 import { 
   Briefcase, 
   Clock, 
@@ -18,6 +19,7 @@ import {
 import { mockAssignments } from "./lib/mock-data"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
+import { cn } from "@/lib/utils"
 import { 
   ResponsiveContainer, 
   BarChart, 
