@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useEffect } from "react"
@@ -176,7 +175,7 @@ export default function AssignmentsPage() {
           </Button>
         </div>
 
-        <div className="bg-white rounded-lg border shadow-sm">
+        <div className="bg-card rounded-lg border shadow-sm">
           <Table>
             <TableHeader>
               <TableRow>
@@ -203,7 +202,7 @@ export default function AssignmentsPage() {
                   <TableCell>
                     <span className={cn(
                       "px-2 py-1 rounded-full text-[10px] font-bold border",
-                      assignment.status === 'Lead' ? "bg-gray-100 text-gray-700 border-gray-200" :
+                      assignment.status === 'Lead' ? "bg-muted text-muted-foreground border-muted" :
                       assignment.status === 'Report Preparation' ? "bg-primary/10 text-primary border-primary/20" :
                       "bg-accent/10 text-accent border-accent/20"
                     )}>
@@ -216,7 +215,7 @@ export default function AssignmentsPage() {
                   </TableCell>
                   <TableCell className="text-right">
                     <Link href={`/assignments/${assignment.id}`}>
-                      <Button variant="ghost" size="sm">View Workflow</Button>
+                      <Button variant="ghost" size="sm" className="text-accent font-bold">View Workflow</Button>
                     </Link>
                   </TableCell>
                 </TableRow>
@@ -227,4 +226,3 @@ export default function AssignmentsPage() {
       </main>
     </div>
   )
-}

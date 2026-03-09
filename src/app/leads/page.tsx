@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useEffect } from "react"
@@ -65,7 +64,7 @@ export default function LeadsPage() {
           </Button>
         </div>
 
-        <div className="bg-white rounded-lg border shadow-sm">
+        <div className="bg-card rounded-lg border shadow-sm">
           <Table>
             <TableHeader>
               <TableRow>
@@ -94,10 +93,10 @@ export default function LeadsPage() {
                   <TableCell>
                     <span className={cn(
                       "px-2 py-1 rounded-full text-[10px] font-bold border uppercase tracking-wider",
-                      lead.status === 'New' ? "bg-blue-50 text-blue-700 border-blue-200" :
-                      lead.status === 'Quoted' ? "bg-yellow-50 text-yellow-700 border-yellow-200" :
-                      lead.status === 'Won' ? "bg-green-50 text-green-700 border-green-200" :
-                      "bg-gray-100 text-gray-500 border-gray-200"
+                      lead.status === 'New' ? "bg-blue-50/10 text-blue-700 border-blue-200/20" :
+                      lead.status === 'Quoted' ? "bg-yellow-50/10 text-yellow-700 border-yellow-200/20" :
+                      lead.status === 'Won' ? "bg-green-50/10 text-green-700 border-green-200/20" :
+                      "bg-muted text-muted-foreground border-muted"
                     )}>
                       {lead.status}
                     </span>
@@ -115,7 +114,7 @@ export default function LeadsPage() {
                   </TableCell>
                   <TableCell className="text-right">
                     <Link href={`/leads/${lead.id}`}>
-                      <Button variant="ghost" size="sm" className="gap-1">
+                      <Button variant="ghost" size="sm" className="gap-1 text-accent">
                         Workspace <ArrowRight className="w-3 h-3" />
                       </Button>
                     </Link>
@@ -128,4 +127,3 @@ export default function LeadsPage() {
       </main>
     </div>
   )
-}
