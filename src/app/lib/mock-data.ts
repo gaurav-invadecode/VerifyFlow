@@ -1,5 +1,4 @@
-
-import { Assignment, Lead, Client, Quotation, AuditLogEntry, MacroStage, SubStatus } from './types';
+import { Assignment, Lead, Client, Quotation, AuditLogEntry, MacroStage, SubStatus, User } from './types';
 
 export const mockAssignments: Assignment[] = [
   {
@@ -9,6 +8,7 @@ export const mockAssignments: Assignment[] = [
     clientId: 'c1',
     clientName: 'Global Tech Corp',
     assetType: 'Building',
+    branch: 'Pune',
     macroStage: MacroStage.FINANCIAL_DISPATCH,
     subStatus: SubStatus.DISPATCH_READY,
     isLocked: true,
@@ -64,6 +64,7 @@ export const mockAssignments: Assignment[] = [
     clientId: 'c2',
     clientName: 'Greenfield Real Estate',
     assetType: 'Plant & Machinery',
+    branch: 'Mumbai',
     macroStage: MacroStage.EXECUTION,
     subStatus: SubStatus.SITE_VISIT,
     isLocked: false,
@@ -107,13 +108,13 @@ export const mockLeads: Lead[] = [
     contactPerson: 'Amit Sharma',
     email: 'amit@skyline.in',
     phone: '+91 98765 43210',
+    branch: 'Pune',
     source: 'Website',
     sourceAttribution: 'Google Ads March Campaign',
     status: 'Quoted',
     assetType: 'Building',
     requirements: 'Full valuation of 50-acre IT park for bank financing.',
     regulatoryBody: 'IBBI',
-    conflictCheckResult: 'CLEAR',
     engagementReady: false,
     createdAt: '2024-03-10T09:00:00Z',
     updatedAt: '2024-03-12T11:00:00Z',
@@ -127,12 +128,20 @@ export const mockClients: Client[] = [
   { id: 'c4', name: 'Metro Finance Group', email: 'deals@metrofinance.com', phone: '+1122334455', company: 'Metro Finance Group', tenantId: 't1' },
 ];
 
+export const mockUsers: User[] = [
+  { id: 'u1', name: 'Rajesh Kumar', email: 'rajesh.k@verifyflow.ai', role: 'engineer', status: 'Active', workload: 4, lastLogin: '2024-03-18T10:30:00Z', homeBranch: 'Pune', accessibleBranches: ['Pune'] },
+  { id: 'u2', name: 'Sarah Smith', email: 'sarah.s@verifyflow.ai', role: 'engineer', status: 'Active', workload: 2, lastLogin: '2024-03-18T09:15:00Z', homeBranch: 'Mumbai', accessibleBranches: ['Mumbai'] },
+  { id: 'u3', name: 'Dr. Mehta', email: 'mehta.d@verifyflow.ai', role: 'chief', status: 'Active', workload: 12, lastLogin: '2024-03-17T16:45:00Z', homeBranch: 'Pune', accessibleBranches: ['Pune', 'Mumbai'] },
+  { id: 'u5', name: 'Mr. Singh', email: 'singh.m@verifyflow.ai', role: 'director', status: 'Active', workload: 1, lastLogin: '2024-03-15T14:20:00Z', homeBranch: 'Pune', accessibleBranches: ['Pune', 'Mumbai', 'Bangalore', 'Delhi'] },
+  { id: 'u6', name: 'Priya Verma', email: 'priya.v@verifyflow.ai', role: 'accounts', status: 'Active', workload: 0, lastLogin: '2024-03-18T08:00:00Z', homeBranch: 'Pune', accessibleBranches: ['Pune'] },
+  { id: 'u8', name: 'Amit Gupta', email: 'amit.g@verifyflow.ai', role: 'bd', status: 'Inactive', workload: 0, lastLogin: '2024-02-28T11:30:00Z', homeBranch: 'Pune', accessibleBranches: ['Pune', 'Mumbai'] },
+];
+
 export const mockQuotations: Quotation[] = [
   {
     id: 'q1',
     leadId: 'l1',
     version: 1,
-    revisionCount: 0,
     totalAmount: '₹12,500',
     status: 'Sent',
     createdAt: '2024-03-11T10:00:00Z',
@@ -150,14 +159,11 @@ export const mockAuditLogs: AuditLogEntry[] = [
     assignmentId: 'a1',
     entityType: 'ASSIGNMENT',
     entityVersion: 1,
-    userName: 'Rajesh Kumar',
     actor: { id: 'u1', name: 'Rajesh Kumar', role: 'engineer' },
     action: 'Status Change',
     eventType: 'STATUS_CHANGE',
     timestamp: '2024-03-15T14:30:00Z',
     details: 'Moved from Report Preparation to Dispatch & Invoice',
-    beforeValue: 'REPORT_PREP',
-    afterValue: 'DISPATCH_READY',
     previousHash: '0x000',
     integrityHash: '0xabc123',
     overrideFlag: false,

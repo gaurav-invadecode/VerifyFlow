@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useEffect } from "react"
@@ -17,7 +16,8 @@ import {
   Zap,
   Target,
   LineChart as LineChartIcon,
-  PieChart as PieChartIcon
+  PieChart as PieChartIcon,
+  MapPin
 } from "lucide-react"
 import { mockAssignments } from "./lib/mock-data"
 import Link from "next/link"
@@ -36,7 +36,7 @@ import {
   PieChart,
   Pie
 } from "recharts"
-import { SubStatus, StatusDisplayLabels } from "./lib/types"
+import { SubStatus, StatusDisplayLabels, Branch } from "./lib/types"
 
 const utilizationData = [
   { name: 'Rajesh K.', usage: 85 },
@@ -64,7 +64,8 @@ const statusDistributionData = [
 
 export default function Dashboard() {
   const [mounted, setMounted] = useState(false)
-  const [user, setUser] = useState<{name: string, role: string} | null>(null)
+  const [user, setUser] = useState<any>(null)
+  const [activeBranch, setActiveBranch] = useState<Branch>('Pune')
   const router = useRouter()
 
   useEffect(() => {
@@ -73,11 +74,16 @@ export default function Dashboard() {
       router.push('/login')
     } else {
       setUser(JSON.parse(storedUser))
+      const savedBranch = localStorage.getItem('verifyflow_active_branch')
+      setActiveBranch((savedBranch as Branch) || 'Pune')
     }
     setMounted(true)
   }, [router])
 
   if (!mounted || !user) return null
+
+  // Filter assignments based on active branch
+  const filteredAssignments = mockAssignments.filter(a => a.branch === activeBranch)
 
   const getStats = () => {
     switch(user.role) {
@@ -90,7 +96,7 @@ export default function Dashboard() {
         ]
       case 'engineer':
         return [
-          { title: "Active Jobs", value: "4", icon: Briefcase, color: "text-blue-500" },
+          { title: "Active Jobs", value: String(filteredAssignments.length), icon: Briefcase, color: "text-blue-500" },
           { title: "Drafting Phase", value: "2", icon: Clock, color: "text-amber-500" },
           { title: "Site Visits", value: "1", icon: CheckCircle2, color: "text-green-500" },
           { title: "SLA Status", value: "On Track", icon: Zap, color: "text-purple-500" },
@@ -125,12 +131,18 @@ export default function Dashboard() {
     <div className="flex h-screen overflow-hidden bg-background">
       <SidebarNav />
       <main className="flex-1 overflow-y-auto p-8">
-        <header className="mb-8">
-          <div className="flex items-center gap-2 mb-1">
-            <h1 className="text-3xl font-bold font-headline text-foreground">Welcome, {user.name}</h1>
-            <Badge variant="outline" className="text-[10px] uppercase tracking-widest bg-card">{user.role.replace('-', ' ')} Workspace</Badge>
+        <header className="mb-8 flex justify-between items-start">
+          <div>
+            <div className="flex items-center gap-2 mb-1">
+              <h1 className="text-3xl font-bold font-headline text-foreground">Welcome, {user.name}</h1>
+              <Badge variant="outline" className="text-[10px] uppercase tracking-widest bg-card">{user.role.replace('-', ' ')} Workspace</Badge>
+            </div>
+            <p className="text-muted-foreground">Strategic overview of your department's performance.</p>
           </div>
-          <p className="text-muted-foreground">Strategic overview of your department's performance.</p>
+          <div className="flex items-center gap-2 px-4 py-2 bg-accent/5 rounded-full border border-accent/10">
+            <MapPin className="w-4 h-4 text-primary" />
+            <span className="text-xs font-bold uppercase tracking-wider">{activeBranch} Office</span>
+          </div>
         </header>
 
         {/* Top Stats Cards */}
@@ -158,7 +170,7 @@ export default function Dashboard() {
                    user.role === 'accounts' ? 'Recent Financial Activity' :
                    'Critical Action Items'}
                 </CardTitle>
-                <p className="text-sm text-muted-foreground">Priority items requiring your attention today.</p>
+                <p className="text-sm text-muted-foreground">Priority items in {activeBranch} requiring your attention.</p>
               </div>
               <Link href={user.role === 'bd' ? '/leads' : '/assignments'}>
                 <button className="text-xs font-bold text-amber-500 hover:underline uppercase tracking-wider">
@@ -168,7 +180,7 @@ export default function Dashboard() {
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
-                {mockAssignments.slice(0, 4).map((assignment) => (
+                {filteredAssignments.length > 0 ? filteredAssignments.slice(0, 4).map((assignment) => (
                   <div key={assignment.id} className="flex items-center justify-between p-4 rounded-lg border border-border bg-background hover:bg-secondary/20 transition-colors">
                     <div className="flex flex-col">
                       <div className="flex items-center gap-2 mb-1">
@@ -188,7 +200,11 @@ export default function Dashboard() {
                       </span>
                     </div>
                   </div>
-                ))}
+                )) : (
+                  <div className="p-8 text-center bg-slate-50 rounded-lg border-2 border-dashed">
+                    <p className="text-xs text-muted-foreground">No active assignments found for the {activeBranch} branch.</p>
+                  </div>
+                )}
               </div>
             </CardContent>
           </Card>
@@ -239,7 +255,7 @@ export default function Dashboard() {
                 <CardTitle className="text-lg font-headline flex items-center gap-2">
                   <LineChartIcon className="w-5 h-5 text-amber-500" /> Financial Velocity
                 </CardTitle>
-                <CardDescription>Revenue trajectory across the current half-year.</CardDescription>
+                <CardDescription>Revenue trajectory for {activeBranch} Office.</CardDescription>
               </div>
             </CardHeader>
             <CardContent className="h-[300px]">
@@ -271,7 +287,7 @@ export default function Dashboard() {
                 <CardTitle className="text-lg font-headline flex items-center gap-2">
                   <PieChartIcon className="w-5 h-5 text-blue-500" /> Assignment Distribution
                 </CardTitle>
-                <CardDescription>Breakdown of jobs by operational lifecycle stage.</CardDescription>
+                <CardDescription>Operational lifecycle breakdown.</CardDescription>
               </div>
             </CardHeader>
             <CardContent className="h-[300px] flex items-center justify-center relative">

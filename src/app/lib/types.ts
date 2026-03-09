@@ -1,13 +1,7 @@
 /**
  * VERIFYFLOW AI - CORE TYPE DEFINITIONS
- * This file serves as the technical contract for the workflow engine, 
- * audit service, and entity models.
  */
 
-/**
- * USER ROLES
- * Defines the functional access boundaries in the system.
- */
 export type UserRole = 
   | 'admin' 
   | 'bd' 
@@ -17,9 +11,10 @@ export type UserRole =
   | 'accounts';
 
 /**
- * WORKFLOW MACRO-STAGES
- * High-level buckets for lifecycle categorization.
+ * BRANCH DEFINITIONS
  */
+export type Branch = 'Pune' | 'Mumbai' | 'Bangalore' | 'Delhi';
+
 export enum MacroStage {
   PRE_ENGAGEMENT = 'PRE_ENGAGEMENT',
   COMPLIANCE = 'COMPLIANCE',
@@ -30,30 +25,19 @@ export enum MacroStage {
   TERMINAL = 'TERMINAL',
 }
 
-/**
- * WORKFLOW SUB-STATUSES (NORMALIZED)
- * Developer-safe constants for granular lifecycle states.
- */
 export enum SubStatus {
-  // Pre-Engagement
   LEAD = 'LEAD',
   PROPOSAL_DRAFTING = 'PROPOSAL_DRAFTING',
   REVISION_REQUESTED = 'REVISION_REQUESTED',
   QUOTE_REJECTED = 'QUOTE_REJECTED',
-  
-  // Compliance & Onboarding
   AWAITING_ADVANCE = 'AWAITING_ADVANCE',
   KYC_PENDING = 'KYC_PENDING',
   KYC_REUPLOAD = 'KYC_REUPLOAD',
   DOCS_PENDING = 'DOCS_PENDING',
-  
-  // Execution
   INITIATED = 'INITIATED',
   SCOPE_VARIATION = 'SCOPE_VARIATION',
   SITE_VISIT = 'SITE_VISIT',
   DATA_CAPTURED = 'DATA_CAPTURED',
-  
-  // Report Lifecycle
   REPORT_PREP = 'REPORT_PREP',
   ANALYST_REVIEW = 'ANALYST_REVIEW',
   ENGINEER_REVIEW = 'ENGINEER_REVIEW',
@@ -61,26 +45,17 @@ export enum SubStatus {
   DIRECTOR_REVIEW = 'DIRECTOR_REVIEW',
   PRINT_OK_PENDING = 'PRINT_OK_PENDING',
   SIGNED = 'SIGNED',
-  
-  // Financial & Dispatch
   INVOICE_RAISED = 'INVOICE_RAISED',
   PAYMENT_PENDING = 'PAYMENT_PENDING',
   PAYMENT_RECEIVED = 'PAYMENT_RECEIVED',
   DISPATCH_READY = 'DISPATCH_READY',
   DISPATCHED = 'DISPATCHED',
-  
-  // Post-Delivery
   ADDENDUM_IN_PROGRESS = 'ADDENDUM_IN_PROGRESS',
   QUERY_RESOLUTION = 'QUERY_RESOLUTION',
-  
-  // Terminal
   CLOSED = 'CLOSED',
   ARCHIVED = 'ARCHIVED',
 }
 
-/**
- * SERVICE LINE DEFINITIONS
- */
 export type ServiceLine = 
   | 'Land'
   | 'Building'
@@ -92,9 +67,6 @@ export type ServiceLine =
   | 'LIER'
   | 'Chartered Engineering';
 
-/**
- * GOVERNANCE & COMPLIANCE STATUSES
- */
 export type KycStatus = 'PENDING' | 'VERIFIED' | 'REUPLOAD_REQUIRED';
 export type PrintOkStatus = 'Pending' | 'Received' | 'Disputed';
 export type DispatchStatus = 'Pending' | 'Ready' | 'Dispatched';
@@ -103,10 +75,6 @@ export type PaymentStatus = 'Pending' | 'Partial' | 'Full';
 export type Priority = 'Low' | 'Medium' | 'High' | 'Critical';
 export type ReviewLevel = 'STANDARD' | 'COMPLEX';
 
-/**
- * ASSIGNEE STRUCTURE
- * Explicit accountability mapping for each role in the workflow.
- */
 export interface AssigneeStructure {
   bdId: string;
   analystId?: string;
@@ -118,12 +86,7 @@ export interface AssigneeStructure {
   accountsId?: string;
 }
 
-/**
- * ASSIGNMENT CORE MODEL
- * The primary entity for workflow enforcement.
- */
 export interface Assignment {
-  // Identifiers
   id: string;
   jobNumber: string; 
   title: string;
@@ -131,28 +94,25 @@ export interface Assignment {
   clientName: string;
   assetType: ServiceLine;
   tenantId: string;
+  branch: Branch; // New: Branch tagging
 
-  // Workflow State
   macroStage: MacroStage;
   subStatus: SubStatus;
   currentHolderId: string;
   assignees: AssigneeStructure;
   
-  // Compliance & Quality Governance
   kycStatus: KycStatus;
-  mandatoryDocsCompletion: number; // 0-100
+  mandatoryDocsCompletion: number;
   complianceFlagsOpen: number;
   activeQueryCount: number;
   reviewLevel: ReviewLevel;
   
-  // Operational Control
   priority: Priority;
   dueDate: string;
   currentStageSlaDueAt?: string;
-  isLocked: boolean; // True prevents standard edits
-  financialHold: boolean; // Set by Accounts to block dispatch
+  isLocked: boolean;
+  financialHold: boolean;
   
-  // Financial Status
   advancePaid: boolean;
   printOkStatus: PrintOkStatus;
   dispatchStatus: DispatchStatus;
@@ -160,13 +120,10 @@ export interface Assignment {
   paymentStatus: PaymentStatus;
   estimatedFee: number;
   
-  // Integrity & Versioning
   versionNumber: number;
   reopenedFromVersion?: number;
-  lastAuditHash: string; // The SHA-256 integrity anchor
+  lastAuditHash: string;
   
-  // Lifecycle Metadata
-  overrideReason?: string;
   siteVisit?: {
     visitDate?: string;
     checklist: { task: string; completed: boolean }[];
@@ -174,16 +131,10 @@ export interface Assignment {
   };
   comments?: AssignmentComment[];
   
-  // Timestamps
   createdAt: string;
   updatedAt: string;
-  closedAt?: string;
-  archivedAt?: string;
 }
 
-/**
- * ASSIGNMENT COMMENT
- */
 export interface AssignmentComment {
   id: string;
   userName: string;
@@ -194,135 +145,56 @@ export interface AssignmentComment {
   category?: 'Technical' | 'Financial' | 'Regulatory' | 'General';
 }
 
-/**
- * AUDIT LOG ENTRY
- * Cryptographically linked record of a mutation event.
- */
 export interface AuditLogEntry {
   id: string;
   assignmentId: string;
   entityType: 'ASSIGNMENT' | 'LEAD' | 'CLIENT' | 'DOCUMENT' | 'FINANCIAL';
   entityVersion: number;
-  
-  // Actor Context
   actor: {
     id: string;
     name: string;
     role: UserRole;
   };
-  
-  // Action Context
   action: string;
-  eventType: 
-    | 'STATUS_CHANGE' 
-    | 'APPROVAL' 
-    | 'REJECTION' 
-    | 'COMMENT' 
-    | 'SIGNATURE' 
-    | 'DISPATCH' 
-    | 'FINANCIAL' 
-    | 'OVERRIDE'
-    | 'SYSTEM';
-  
+  eventType: 'STATUS_CHANGE' | 'APPROVAL' | 'REJECTION' | 'COMMENT' | 'SIGNATURE' | 'DISPATCH' | 'FINANCIAL' | 'OVERRIDE' | 'SYSTEM';
   timestamp: string;
   details: string;
-  
-  // Mutation Data
-  previousState?: any;
-  currentState?: any;
-  diff?: {
-    field: string;
-    old: any;
-    new: any;
-  }[];
-  
-  // Integrity Data
   previousHash: string;
-  integrityHash: string; // SHA-256(previousHash + eventData)
-  
-  // Exception Handling
+  integrityHash: string;
   overrideFlag: boolean;
-  justificationText?: string;
-  
-  // System Context
   systemGenerated: boolean;
-  sourceModule: string; // e.g. 'WorkflowEngine', 'InvoiceService'
+  sourceModule: string;
 }
 
-/**
- * WORKFLOW TRANSITION CONFIG
- * Rules governing legal movement between stages.
- */
-export interface WorkflowTransitionConfig {
-  fromStatus: SubStatus;
-  toStatus: SubStatus;
-  allowedRoles: UserRole[];
-  prerequisites: {
-    field: keyof Assignment;
-    expectedValue: any;
-    errorMessage: string;
-  }[];
-  hardBlocks: string[]; // Logic-based restriction IDs
-  overrideAllowed: boolean;
-  serviceLineScope?: ServiceLine[];
-}
-
-/**
- * LEAD MODEL
- * CRM-focused entity for pre-engagement.
- */
 export interface Lead {
   id: string;
   clientName: string;
   contactPerson: string;
   email: string;
   phone: string;
-  
-  // Attribution
+  branch: Branch; // New: Branch tagging
   source: string;
-  sourceAttribution: string; // e.g. "Google Ads Q1"
-  
-  // Status
+  sourceAttribution: string;
   status: 'New' | 'Contacted' | 'Quoted' | 'Won' | 'Lost';
   assetType: ServiceLine;
   requirements: string;
   regulatoryBody?: string;
-  
-  // Strategic CRM Fields
-  conflictCheckResult?: 'CLEAR' | 'FLAGGED' | 'WAIVED';
   engagementReady: boolean;
   assignedToName?: string;
-  lossReason?: string;
-  
   createdAt: string;
   updatedAt: string;
 }
 
-/**
- * QUOTATION MODEL
- * Version-aware pricing and scope engine.
- */
 export interface Quotation {
   id: string;
   leadId: string;
   version: number;
-  revisionCount: number;
-  totalAmount: string; // e.g. "₹15,000"
+  totalAmount: string;
   status: 'Draft' | 'Sent' | 'Negotiating' | 'Accepted' | 'Rejected';
-  
-  feeBreakdown?: {
-    service: string;
-    amount: string;
-  }[];
-  
-  revisionNotes?: string;
-  rejectionReason?: string;
+  feeBreakdown?: { service: string; amount: string }[];
   createdAt: string;
 }
 
-/**
- * CLIENT MASTER MODEL
- */
 export interface Client {
   id: string;
   name: string;
@@ -332,10 +204,18 @@ export interface Client {
   tenantId: string;
 }
 
-/**
- * DISPLAY LABEL MAPPINGS
- * Helper for UI presentation while keeping logic code-safe.
- */
+export interface User {
+  id: string;
+  name: string;
+  email: string;
+  role: UserRole;
+  homeBranch: Branch;
+  accessibleBranches: Branch[];
+  status: 'Active' | 'Inactive';
+  workload: number;
+  lastLogin: string;
+}
+
 export const StatusDisplayLabels: Record<SubStatus, string> = {
   [SubStatus.LEAD]: 'Lead',
   [SubStatus.PROPOSAL_DRAFTING]: 'Proposal Drafting',

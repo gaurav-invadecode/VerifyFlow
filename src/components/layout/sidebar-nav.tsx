@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useEffect } from "react"
@@ -15,10 +14,21 @@ import {
   CreditCard,
   BarChart4,
   LogOut,
-  Building2
+  Building2,
+  MapPin,
+  ChevronDown
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { ThemeToggle } from "@/components/theme-toggle"
+import { 
+  DropdownMenu, 
+  DropdownMenuContent, 
+  DropdownMenuItem, 
+  DropdownMenuTrigger,
+  DropdownMenuSeparator,
+  DropdownMenuLabel
+} from "@/components/ui/dropdown-menu"
+import { Branch } from "@/app/lib/types"
 
 const navItems = [
   { name: 'Dashboard', href: '/', icon: LayoutDashboard, roles: ['admin', 'bd', 'engineer', 'chief', 'director', 'accounts'] },
@@ -35,19 +45,32 @@ const navItems = [
 export function SidebarNav() {
   const pathname = usePathname()
   const router = useRouter()
-  const [user, setUser] = useState<{name: string, email: string, role: string} | null>(null)
+  const [user, setUser] = useState<any>(null)
   const [mounted, setMounted] = useState(false)
+  const [activeBranch, setActiveBranch] = useState<Branch>('Pune')
 
   useEffect(() => {
     const storedUser = localStorage.getItem('verifyflow_user')
     if (storedUser) {
-      setUser(JSON.parse(storedUser))
+      const parsedUser = JSON.parse(storedUser)
+      setUser(parsedUser)
+      // If user has an active branch stored, use it, else default to home branch
+      const savedBranch = localStorage.getItem('verifyflow_active_branch')
+      setActiveBranch((savedBranch as Branch) || parsedUser.homeBranch || 'Pune')
     }
     setMounted(true)
   }, [])
 
+  const handleBranchSwitch = (branch: Branch) => {
+    setActiveBranch(branch)
+    localStorage.setItem('verifyflow_active_branch', branch)
+    // Reload or trigger global state update to filter data
+    router.refresh()
+  }
+
   const handleLogout = () => {
     localStorage.removeItem('verifyflow_user')
+    localStorage.removeItem('verifyflow_active_branch')
     router.push('/login')
   }
 
@@ -57,15 +80,57 @@ export function SidebarNav() {
     !user || item.roles.includes(user.role)
   )
 
+  const accessibleBranches: Branch[] = user?.accessibleBranches || ['Pune']
+
   return (
     <div className="flex flex-col h-full bg-card dark:bg-black w-64 border-r border-border dark:border-slate-900 shadow-sm font-body transition-colors">
       <div className="p-6">
-        <div className="flex items-center justify-between mb-8">
+        <div className="flex items-center justify-between mb-6">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 bg-[#F59E0B] rounded-lg flex items-center justify-center text-black font-bold shadow-lg">V</div>
             <span className="text-xl font-bold tracking-tight text-foreground dark:text-white font-headline">VerifyFlow</span>
           </div>
           <ThemeToggle />
+        </div>
+
+        {/* Branch Switcher UI */}
+        <div className="mb-6">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button className="flex items-center justify-between w-full p-2 px-3 rounded-lg border bg-accent/5 hover:bg-accent/10 transition-all group">
+                <div className="flex items-center gap-2 overflow-hidden">
+                  <MapPin className="w-4 h-4 text-primary shrink-0" />
+                  <div className="flex flex-col items-start overflow-hidden">
+                    <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Active Location</span>
+                    <span className="text-xs font-bold truncate">{activeBranch}</span>
+                  </div>
+                </div>
+                <ChevronDown className="w-3 h-3 text-muted-foreground group-hover:text-primary transition-colors" />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent className="w-52" align="start">
+              <DropdownMenuLabel className="text-[10px] uppercase font-bold text-muted-foreground">Switch Branch</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              {accessibleBranches.map((branch) => (
+                <DropdownMenuItem 
+                  key={branch} 
+                  onClick={() => handleBranchSwitch(branch)}
+                  className={cn(
+                    "flex items-center gap-2 cursor-pointer",
+                    activeBranch === branch ? "bg-primary/10 font-bold text-primary" : ""
+                  )}
+                >
+                  <MapPin className="w-3 h-3" />
+                  {branch}
+                </DropdownMenuItem>
+              ))}
+              {accessibleBranches.length <= 1 && (
+                <div className="px-2 py-1.5 text-[10px] text-muted-foreground italic">
+                  Contact admin for cross-branch access.
+                </div>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
 
         <nav className="space-y-1">
@@ -111,11 +176,11 @@ export function SidebarNav() {
         <div className="flex flex-col gap-3">
           <div className="flex items-center gap-3 p-2 rounded-lg bg-accent/5 dark:bg-slate-900/50 border border-border dark:border-transparent">
             <div className="w-8 h-8 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center text-primary text-xs font-bold shrink-0 uppercase">
-              {user?.name ? user.name.split(' ').map(n => n[0]).join('') : 'U'}
+              {user?.name ? user.name.split(' ').map((n: string) => n[0]).join('') : 'U'}
             </div>
             <div className="flex flex-col overflow-hidden text-left">
               <span className="text-sm font-medium truncate text-foreground dark:text-slate-100">{user?.name || 'Guest User'}</span>
-              <span className="text-[10px] text-muted-foreground truncate">{user?.email || 'Demo Access'}</span>
+              <span className="text-[10px] text-muted-foreground truncate uppercase tracking-widest font-bold">{user?.role || 'User'}</span>
             </div>
           </div>
           

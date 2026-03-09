@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useEffect } from "react"
@@ -23,34 +22,68 @@ import {
   MoreHorizontal, 
   ShieldCheck, 
   Briefcase,
-  UserCheck
+  UserCheck,
+  MapPin,
+  CheckCircle2
 } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { mockUsers } from "../lib/mock-data"
+import { Branch, User } from "../lib/types"
+import { 
+  Dialog, 
+  DialogContent, 
+  DialogHeader, 
+  DialogTitle, 
+  DialogDescription,
+  DialogFooter
+} from "@/components/ui/dialog"
+import { Checkbox } from "@/components/ui/checkbox"
+import { Label } from "@/components/ui/label"
+import { useToast } from "@/hooks/use-toast"
 
-const mockUsers = [
-  { id: 'u1', name: 'Rajesh Kumar', email: 'rajesh.k@verifyflow.ai', role: 'Lead Engineer', status: 'Active', workload: 4, lastLogin: '2024-03-18T10:30:00Z' },
-  { id: 'u2', name: 'Sarah Smith', email: 'sarah.s@verifyflow.ai', role: 'Lead Engineer', status: 'Active', workload: 2, lastLogin: '2024-03-18T09:15:00Z' },
-  { id: 'u3', name: 'Dr. Mehta', email: 'mehta.d@verifyflow.ai', role: 'Chief Engineer', status: 'Active', workload: 12, lastLogin: '2024-03-17T16:45:00Z' },
-  { id: 'u4', name: 'Anil P.', email: 'anil.p@verifyflow.ai', role: 'Operator', status: 'Active', workload: 0, lastLogin: '2024-03-18T11:00:00Z' },
-  { id: 'u5', name: 'Mr. Singh', email: 'singh.m@verifyflow.ai', role: 'Director', status: 'Active', workload: 1, lastLogin: '2024-03-15T14:20:00Z' },
-  { id: 'u6', name: 'Priya Verma', email: 'priya.v@verifyflow.ai', role: 'Accounts Team', status: 'Active', workload: 0, lastLogin: '2024-03-18T08:00:00Z' },
-  { id: 'u7', name: 'James Wilson', email: 'j.wilson@auditor.com', role: 'Auditor', status: 'Active', workload: 0, lastLogin: '2024-03-10T10:00:00Z' },
-  { id: 'u8', name: 'Amit Gupta', email: 'amit.g@verifyflow.ai', role: 'BD Team', status: 'Inactive', workload: 0, lastLogin: '2024-02-28T11:30:00Z' },
-];
+const branches: Branch[] = ['Pune', 'Mumbai', 'Bangalore', 'Delhi'];
 
 export default function UserManagementPage() {
   const [mounted, setMounted] = useState(false)
   const [searchTerm, setSearchTerm] = useState("")
+  const [users, setUsers] = useState<User[]>(mockUsers)
+  const [selectedUser, setSelectedUser] = useState<User | null>(null)
+  const [isAccessDialogOpen, setIsAccessDialogOpen] = useState(false)
+  const { toast } = useToast()
 
   useEffect(() => {
     setMounted(true)
   }, [])
 
-  const filteredUsers = mockUsers.filter(user => 
+  const filteredUsers = users.filter(user => 
     user.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
     user.role.toLowerCase().includes(searchTerm.toLowerCase()) ||
     user.email.toLowerCase().includes(searchTerm.toLowerCase())
   )
+
+  const handleOpenAccess = (user: User) => {
+    setSelectedUser(user)
+    setIsAccessDialogOpen(true)
+  }
+
+  const toggleBranchAccess = (branch: Branch) => {
+    if (!selectedUser) return
+    const newAccess = selectedUser.accessibleBranches.includes(branch)
+      ? selectedUser.accessibleBranches.filter(b => b !== branch)
+      : [...selectedUser.accessibleBranches, branch]
+    
+    setSelectedUser({ ...selectedUser, accessibleBranches: newAccess })
+  }
+
+  const saveAccessChanges = () => {
+    if (!selectedUser) return
+    setUsers(users.map(u => u.id === selectedUser.id ? selectedUser : u))
+    setIsAccessDialogOpen(false)
+    toast({
+      title: "Access Updated",
+      description: `Branch access for ${selectedUser.name} has been updated.`
+    })
+  }
 
   if (!mounted) return null
 
@@ -64,7 +97,7 @@ export default function UserManagementPage() {
               <Users className="w-5 h-5 text-primary" />
               <h1 className="text-3xl font-bold font-headline text-primary">User Management</h1>
             </div>
-            <p className="text-muted-foreground">Manage roles, access permissions, and track professional workloads.</p>
+            <p className="text-muted-foreground">Manage roles, cross-branch access, and track workloads.</p>
           </div>
           <Button className="gap-2 bg-accent hover:opacity-90">
             <UserPlus className="w-4 h-4" /> Provision New User
@@ -78,19 +111,19 @@ export default function UserManagementPage() {
             </CardHeader>
             <CardContent>
               <div className="flex items-center gap-2">
-                <span className="text-2xl font-bold">142</span>
+                <span className="text-2xl font-bold">{users.length}</span>
                 <UserCheck className="w-4 h-4 text-green-600" />
               </div>
             </CardContent>
           </Card>
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">Average Engineer Workload</CardTitle>
+              <CardTitle className="text-sm font-medium text-muted-foreground">Cross-Branch Enabled</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="flex items-center gap-2">
-                <span className="text-2xl font-bold">4.2 Jobs</span>
-                <Briefcase className="w-4 h-4 text-primary" />
+                <span className="text-2xl font-bold">{users.filter(u => u.accessibleBranches.length > 1).length}</span>
+                <MapPin className="w-4 h-4 text-primary" />
               </div>
             </CardContent>
           </Card>
@@ -128,9 +161,9 @@ export default function UserManagementPage() {
               <TableRow>
                 <TableHead>User / Email</TableHead>
                 <TableHead>System Role</TableHead>
-                <TableHead>Current Workload</TableHead>
+                <TableHead>Home Branch</TableHead>
+                <TableHead>Branch Access</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead>Last Active</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
@@ -154,22 +187,19 @@ export default function UserManagementPage() {
                     </Badge>
                   </TableCell>
                   <TableCell>
-                    {user.role === 'Lead Engineer' || user.role === 'Chief Engineer' ? (
-                      <div className="flex items-center gap-2">
-                        <div className="w-16 h-1.5 bg-secondary rounded-full overflow-hidden">
-                          <div 
-                            className={cn(
-                              "h-full rounded-full",
-                              user.workload > 8 ? "bg-red-500" : user.workload > 4 ? "bg-amber-500" : "bg-green-500"
-                            )}
-                            style={{ width: `${Math.min((user.workload / 15) * 100, 100)}%` }}
-                          />
-                        </div>
-                        <span className="text-[10px] font-bold">{user.workload} Jobs</span>
-                      </div>
-                    ) : (
-                      <span className="text-[10px] text-muted-foreground">N/A</span>
-                    )}
+                    <div className="flex items-center gap-1.5">
+                      <MapPin className="w-3 h-3 text-muted-foreground" />
+                      <span className="text-xs font-medium">{user.homeBranch}</span>
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex flex-wrap gap-1 max-w-[200px]">
+                      {user.accessibleBranches.map(branch => (
+                        <Badge key={branch} className="text-[8px] bg-slate-100 text-slate-700 hover:bg-slate-100 border-none font-bold">
+                          {branch.toUpperCase()}
+                        </Badge>
+                      ))}
+                    </div>
                   </TableCell>
                   <TableCell>
                     <Badge className={cn(
@@ -179,12 +209,9 @@ export default function UserManagementPage() {
                       {user.status}
                     </Badge>
                   </TableCell>
-                  <TableCell className="text-xs text-muted-foreground">
-                    {mounted ? new Date(user.lastLogin).toLocaleString() : '...'}
-                  </TableCell>
                   <TableCell className="text-right">
-                    <Button variant="ghost" size="icon">
-                      <MoreHorizontal className="w-4 h-4 text-muted-foreground" />
+                    <Button variant="ghost" size="sm" className="font-bold text-primary text-xs" onClick={() => handleOpenAccess(user)}>
+                      Manage Access
                     </Button>
                   </TableCell>
                 </TableRow>
@@ -192,6 +219,51 @@ export default function UserManagementPage() {
             </TableBody>
           </Table>
         </div>
+
+        <Dialog open={isAccessDialogOpen} onOpenChange={setIsAccessDialogOpen}>
+          <DialogContent className="sm:max-w-[425px]">
+            <DialogHeader>
+              <DialogTitle>Manage Location Access</DialogTitle>
+              <DialogDescription>
+                Grant or revoke cross-branch access for <strong>{selectedUser?.name}</strong>.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-6 py-4">
+              <div className="p-4 bg-muted/50 rounded-lg border">
+                <Label className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-3 block">Available Locations</Label>
+                <div className="grid grid-cols-2 gap-4">
+                  {branches.map(branch => (
+                    <div key={branch} className="flex items-center space-x-2">
+                      <Checkbox 
+                        id={`branch-${branch}`} 
+                        checked={selectedUser?.accessibleBranches.includes(branch)}
+                        onCheckedChange={() => toggleBranchAccess(branch)}
+                      />
+                      <label 
+                        htmlFor={`branch-${branch}`} 
+                        className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70 cursor-pointer"
+                      >
+                        {branch}
+                      </label>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <div className="p-4 bg-primary/5 rounded-lg border border-primary/10">
+                <div className="flex gap-2">
+                  <ShieldCheck className="w-4 h-4 text-primary shrink-0" />
+                  <p className="text-[10px] text-muted-foreground leading-relaxed">
+                    Changes will take effect immediately. Users can switch between their granted locations via the location switcher in the sidebar.
+                  </p>
+                </div>
+              </div>
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setIsAccessDialogOpen(false)}>Cancel</Button>
+              <Button onClick={saveAccessChanges} className="bg-primary">Save Permissions</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </main>
     </div>
   )

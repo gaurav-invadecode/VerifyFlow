@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useRouter } from "next/navigation"
@@ -7,39 +6,42 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { 
-  Users, 
-  Briefcase, 
   TrendingUp, 
   ShieldCheck, 
-  Search, 
   Calculator, 
   Settings,
   CreditCard,
   UserCircle,
   Lock,
-  Mail
+  Mail,
+  MapPin
 } from "lucide-react"
-
-const roles = [
-  { id: 'admin', name: 'Admin / Operations', icon: Settings, color: 'bg-slate-900', email: 'admin@verifyflow.ai' },
-  { id: 'bd', name: 'BD Team', icon: TrendingUp, color: 'bg-amber-500', email: 'bd@verifyflow.ai' },
-  { id: 'engineer', name: 'Engineer / Analyst', icon: Calculator, color: 'bg-blue-600', email: 'engineer@verifyflow.ai' },
-  { id: 'chief', name: 'Chief Engineer', icon: ShieldCheck, color: 'bg-purple-600', email: 'chief@verifyflow.ai' },
-  { id: 'director', name: 'Director', icon: UserCircle, color: 'bg-indigo-700', email: 'director@verifyflow.ai' },
-  { id: 'accounts', name: 'Accounts Team', icon: CreditCard, color: 'bg-emerald-600', email: 'accounts@verifyflow.ai' },
-]
+import { mockUsers } from "../lib/mock-data"
 
 export default function LoginPage() {
   const router = useRouter()
 
-  const handleLogin = (role: typeof roles[0]) => {
+  const handleLogin = (user: any) => {
     localStorage.setItem('verifyflow_user', JSON.stringify({
-      id: role.id,
-      name: role.name,
-      email: role.email,
-      role: role.id
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      homeBranch: user.homeBranch,
+      accessibleBranches: user.accessibleBranches
     }))
+    // Reset active branch to home branch on new login
+    localStorage.setItem('verifyflow_active_branch', user.homeBranch)
     router.push('/')
+  }
+
+  const roleIcons: any = {
+    admin: Settings,
+    bd: TrendingUp,
+    engineer: Calculator,
+    chief: ShieldCheck,
+    director: UserCircle,
+    accounts: CreditCard,
   }
 
   return (
@@ -84,29 +86,43 @@ export default function LoginPage() {
           <div className="space-y-6">
             <div className="flex items-center gap-4">
               <div className="h-px bg-slate-900 flex-1"></div>
-              <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Demo Access Personas</span>
+              <span className="text-[10px] font-bold text-slate-500 uppercase tracking-widest">Demo Personas (Location Aware)</span>
               <div className="h-px bg-slate-900 flex-1"></div>
             </div>
 
             <div className="grid grid-cols-2 gap-3">
-              {roles.map((role) => (
-                <button
-                  key={role.id}
-                  className="p-4 rounded-xl bg-slate-900/50 border border-slate-900 hover:bg-slate-900 hover:border-amber-500/50 transition-all text-left group"
-                  onClick={() => handleLogin(role)}
-                >
-                  <role.icon className="w-5 h-5 text-[#F59E0B] mb-2 group-hover:scale-110 transition-transform" />
-                  <p className="text-[11px] font-bold text-white uppercase tracking-wider">{role.name}</p>
-                  <p className="text-[9px] text-slate-600 truncate">{role.email}</p>
-                </button>
-              ))}
+              {mockUsers.map((user) => {
+                const Icon = roleIcons[user.role] || UserCircle
+                return (
+                  <button
+                    key={user.id}
+                    className="p-4 rounded-xl bg-slate-900/50 border border-slate-900 hover:bg-slate-900 hover:border-amber-500/50 transition-all text-left group"
+                    onClick={() => handleLogin(user)}
+                  >
+                    <div className="flex justify-between items-start mb-2">
+                      <Icon className="w-5 h-5 text-[#F59E0B] group-hover:scale-110 transition-transform" />
+                      <div className="flex items-center gap-1">
+                        <MapPin className="w-3 h-3 text-slate-600" />
+                        <span className="text-[8px] font-bold uppercase text-slate-500">{user.homeBranch}</span>
+                      </div>
+                    </div>
+                    <p className="text-[11px] font-bold text-white uppercase tracking-wider">{user.name}</p>
+                    <p className="text-[9px] text-slate-600 truncate">{user.role.toUpperCase()}</p>
+                    <div className="mt-2 flex gap-1">
+                      {user.accessibleBranches.map(b => (
+                        <div key={b} className="w-1.5 h-1.5 rounded-full bg-[#F59E0B]/40" title={`Access to ${b}`} />
+                      ))}
+                    </div>
+                  </button>
+                )
+              })}
             </div>
 
             <div className="p-4 rounded-lg bg-amber-500/5 border border-amber-500/10">
               <div className="flex gap-3">
                 <ShieldCheck className="w-5 h-5 text-[#F59E0B] shrink-0" />
                 <p className="text-[10px] text-slate-500 leading-relaxed font-medium">
-                  This platform uses SHA-256 document hashing and immutable audit trails. All actions are cryptographically logged for regulatory compliance.
+                  VerifyFlow supports multi-office operations. Users with cross-branch permissions can switch context between Pune, Mumbai, and other cities.
                 </p>
               </div>
             </div>
