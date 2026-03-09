@@ -14,16 +14,81 @@ import {
 import { Input } from "@/components/ui/input"
 import { Button } from "@/components/ui/button"
 import { Search, Filter, Plus, Download } from "lucide-react"
-import { mockAssignments } from "../lib/mock-data"
+import { mockAssignments, mockClients } from "../lib/mock-data"
 import { cn } from "@/lib/utils"
 import Link from "next/link"
+import { 
+  Dialog, 
+  DialogContent, 
+  DialogHeader, 
+  DialogTitle, 
+  DialogTrigger,
+  DialogFooter,
+  DialogDescription
+} from "@/components/ui/dialog"
+import { Label } from "@/components/ui/label"
+import { 
+  Select, 
+  SelectContent, 
+  SelectItem, 
+  SelectTrigger, 
+  SelectValue 
+} from "@/components/ui/select"
+import { useToast } from "@/hooks/use-toast"
 
 export default function AssignmentsPage() {
   const [mounted, setMounted] = useState(false)
+  const [searchTerm, setSearchTerm] = useState("")
+  const { toast } = useToast()
+  const [isDialogOpen, setIsDialogOpen] = useState(false)
 
   useEffect(() => {
     setMounted(true)
   }, [])
+
+  const handleExportCSV = () => {
+    const headers = ["Job ID", "Title", "Client", "Asset Type", "Status", "Engineer", "Last Updated"]
+    const rows = mockAssignments.map(a => [
+      a.id.toUpperCase(),
+      a.title,
+      a.clientName,
+      a.assetType,
+      a.status,
+      a.team?.[0]?.name || 'Unassigned',
+      new Date(a.updatedAt).toLocaleDateString()
+    ])
+
+    const csvContent = [headers, ...rows].map(e => e.join(",")).join("\n")
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement("a")
+    link.setAttribute("href", url)
+    link.setAttribute("download", `verifyflow_assignments_${new Date().toISOString().split('T')[0]}.csv`)
+    link.style.visibility = 'hidden'
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+    
+    toast({
+      title: "Export Successful",
+      description: "Assignment list has been downloaded as CSV."
+    })
+  }
+
+  const handleCreateAssignment = (e: React.FormEvent) => {
+    e.preventDefault()
+    setIsDialogOpen(false)
+    toast({
+      title: "Assignment Created",
+      description: "A new job card has been initialized and added to the pipeline."
+    })
+  }
+
+  const filteredAssignments = mockAssignments.filter(a => 
+    a.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    a.clientName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    a.id.toLowerCase().includes(searchTerm.toLowerCase())
+  )
 
   return (
     <div className="flex h-screen overflow-hidden bg-background">
@@ -35,19 +100,76 @@ export default function AssignmentsPage() {
             <p className="text-muted-foreground">Manage and track all active valuation jobs.</p>
           </div>
           <div className="flex gap-3">
-            <Button variant="outline" className="gap-2">
+            <Button variant="outline" className="gap-2" onClick={handleExportCSV}>
               <Download className="w-4 h-4" /> Export CSV
             </Button>
-            <Button className="gap-2">
-              <Plus className="w-4 h-4" /> New Assignment
-            </Button>
+            
+            <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+              <DialogTrigger asChild>
+                <Button className="gap-2 bg-accent hover:opacity-90">
+                  <Plus className="w-4 h-4" /> New Assignment
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="sm:max-w-[425px]">
+                <DialogHeader>
+                  <DialogTitle>Initialize New Job Card</DialogTitle>
+                  <DialogDescription>
+                    Fill in the core details to start a new valuation assignment.
+                  </DialogDescription>
+                </DialogHeader>
+                <form onSubmit={handleCreateAssignment} className="space-y-4 py-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="title">Assignment Title</Label>
+                    <Input id="title" placeholder="e.g. Valuation of Blue Star Factory" required />
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Client</Label>
+                    <Select required>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select client" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {mockClients.map(client => (
+                          <SelectItem key={client.id} value={client.id}>{client.company || client.name}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>Asset Type</Label>
+                    <Select required>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select asset type" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {['Land', 'Building', 'Plant & Machinery', 'Business', 'Securities', 'TEVS', 'DPR', 'LIER', 'Chartered Engineering'].map(a => (
+                          <SelectItem key={a} value={a}>{a}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="fee">Estimated Fee</Label>
+                    <Input id="fee" type="number" placeholder="15000" required />
+                  </div>
+                  <DialogFooter className="pt-4">
+                    <Button type="submit" className="w-full bg-accent">Initialize Assignment</Button>
+                  </DialogFooter>
+                </form>
+              </DialogContent>
+            </Dialog>
           </div>
         </header>
 
         <div className="flex items-center gap-4 mb-6">
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <Input className="pl-10" placeholder="Search by job ID, client, or asset type..." />
+            <Input 
+              className="pl-10" 
+              placeholder="Search by job ID, client, or asset type..." 
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
           </div>
           <Button variant="outline" className="gap-2">
             <Filter className="w-4 h-4" /> Filter
@@ -68,7 +190,7 @@ export default function AssignmentsPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {mockAssignments.map((assignment) => (
+              {filteredAssignments.map((assignment) => (
                 <TableRow key={assignment.id} className="cursor-pointer hover:bg-secondary/10">
                   <TableCell className="font-mono text-xs font-bold">{assignment.id.toUpperCase()}</TableCell>
                   <TableCell>
@@ -88,7 +210,7 @@ export default function AssignmentsPage() {
                       {assignment.status}
                     </span>
                   </TableCell>
-                  <TableCell className="text-sm">{assignment.engineerName || 'Unassigned'}</TableCell>
+                  <TableCell className="text-sm">{assignment.team?.[0]?.name || 'Unassigned'}</TableCell>
                   <TableCell className="text-xs text-muted-foreground">
                     {mounted ? new Date(assignment.updatedAt).toLocaleDateString() : '...'}
                   </TableCell>
