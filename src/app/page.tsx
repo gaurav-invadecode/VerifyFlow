@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useEffect } from "react"
@@ -12,13 +13,21 @@ import {
 } from "lucide-react"
 import { mockAssignments } from "./lib/mock-data"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 
 export default function Dashboard() {
   const [mounted, setMounted] = useState(false)
+  const router = useRouter()
 
   useEffect(() => {
+    const user = localStorage.getItem('verifyflow_user')
+    if (!user) {
+      router.push('/login')
+    }
     setMounted(true)
-  }, [])
+  }, [router])
+
+  if (!mounted) return null
 
   const stats = [
     { title: "Active Jobs", value: "24", icon: Briefcase, color: "text-primary" },
@@ -74,7 +83,7 @@ export default function Dashboard() {
                         {assignment.status}
                       </span>
                       <span className="text-xs text-muted-foreground">
-                        {mounted ? new Date(assignment.updatedAt).toLocaleDateString() : '...'}
+                        {new Date(assignment.updatedAt).toLocaleDateString()}
                       </span>
                     </div>
                   </div>

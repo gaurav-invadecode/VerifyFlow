@@ -1,7 +1,9 @@
+
 "use client"
 
+import { useState, useEffect } from "react"
 import Link from "next/link"
-import { usePathname } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
 import { 
   LayoutDashboard, 
   Briefcase, 
@@ -13,7 +15,8 @@ import {
   PlusCircle,
   TrendingUp,
   CreditCard,
-  BarChart4
+  BarChart4,
+  LogOut
 } from "lucide-react"
 import { cn } from "@/lib/utils"
 
@@ -30,6 +33,24 @@ const navItems = [
 
 export function SidebarNav() {
   const pathname = usePathname()
+  const router = useRouter()
+  const [user, setUser] = useState<{name: string, email: string} | null>(null)
+
+  useEffect(() => {
+    const storedUser = localStorage.getItem('verifyflow_user')
+    if (storedUser) {
+      setUser(JSON.parse(storedUser))
+    } else {
+      // For prototype, if no user found, we don't force redirect here 
+      // but the UI will show default
+      setUser({ name: 'Admin User', email: 'admin@verifyflow.ai' })
+    }
+  }, [])
+
+  const handleLogout = () => {
+    localStorage.removeItem('verifyflow_user')
+    router.push('/login')
+  }
 
   return (
     <div className="flex flex-col h-full bg-white border-r w-64 shadow-sm">
@@ -41,7 +62,6 @@ export function SidebarNav() {
 
         <nav className="space-y-1">
           {navItems.map((item) => {
-            // Check if active or subpath
             const isActive = pathname === item.href || (item.href !== '/' && pathname.startsWith(item.href))
             return (
               <Link
@@ -62,7 +82,7 @@ export function SidebarNav() {
         </nav>
       </div>
 
-      <div className="mt-auto p-6 border-t bg-secondary/30">
+      <div className="mt-auto p-6 border-t bg-secondary/30 space-y-4">
         <Link href="/assignments/new">
           <button className="flex items-center gap-2 w-full px-3 py-2 text-sm font-semibold text-white bg-accent rounded-md shadow-sm hover:opacity-90 transition-opacity">
             <PlusCircle className="w-4 h-4" />
@@ -70,14 +90,24 @@ export function SidebarNav() {
           </button>
         </Link>
         
-        <div className="mt-6 flex items-center gap-3">
-          <div className="w-8 h-8 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center text-primary text-xs font-bold">
-            AD
+        <div className="flex flex-col gap-3">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center text-primary text-xs font-bold shrink-0">
+              {user?.name.split(' ').map(n => n[0]).join('')}
+            </div>
+            <div className="flex flex-col overflow-hidden">
+              <span className="text-sm font-medium truncate">{user?.name}</span>
+              <span className="text-[10px] text-muted-foreground truncate">{user?.email}</span>
+            </div>
           </div>
-          <div className="flex flex-col overflow-hidden">
-            <span className="text-sm font-medium truncate">Admin User</span>
-            <span className="text-xs text-muted-foreground truncate">admin@verifyflow.ai</span>
-          </div>
+          
+          <button 
+            onClick={handleLogout}
+            className="flex items-center gap-2 w-full px-3 py-2 text-xs font-bold text-red-600 hover:bg-red-50 rounded-md transition-colors uppercase tracking-wider"
+          >
+            <LogOut className="w-3 h-3" />
+            Logout Session
+          </button>
         </div>
       </div>
     </div>
