@@ -57,6 +57,21 @@ export default function ReportsPage() {
     }, 2000)
   }
 
+  const handleDownloadReport = (title: string) => {
+    toast({
+      title: "Generating Secure PDF",
+      description: `Preparing technical report for ${title}. Your firm's watermark will be applied.`,
+    })
+  }
+
+  const handleViewReportHistory = (id: string) => {
+    toast({
+      title: "Loading Audit Trail",
+      description: `Redirecting to cryptographic history for Job ID: ${id.toUpperCase()}`,
+    })
+    router.push('/audit')
+  }
+
   if (!mounted) return null
 
   return (
@@ -126,10 +141,22 @@ export default function ReportsPage() {
                   </TableCell>
                   <TableCell className="text-right">
                     <div className="flex justify-end gap-1">
-                      <Button variant="ghost" size="sm" className="text-primary" title="Download Report">
+                      <Button 
+                        variant="ghost" 
+                        size="sm" 
+                        className="text-primary" 
+                        title="Download Report"
+                        onClick={() => handleDownloadReport(report.title)}
+                      >
                         <Download className="w-4 h-4" />
                       </Button>
-                      <Button variant="ghost" size="sm" className="text-muted-foreground" title="View Dispatch Log">
+                      <Button 
+                        variant="ghost" 
+                        size="sm" 
+                        className="text-muted-foreground" 
+                        title="View Dispatch Log"
+                        onClick={() => handleViewReportHistory(report.id)}
+                      >
                         <History className="w-4 h-4" />
                       </Button>
                       {(report.subStatus === SubStatus.DISPATCHED || report.subStatus === SubStatus.CLOSED) && (
