@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState } from "react"
@@ -24,11 +23,15 @@ import {
   History,
   Zap,
   ShieldCheck,
-  Building2
+  Building2,
+  Bot,
+  Loader2,
+  Sparkles
 } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { cn } from "@/lib/utils"
+import { useToast } from "@/hooks/use-toast"
 
 const steps = [
   { id: 1, title: 'Lead Intake', icon: Building2 },
@@ -38,11 +41,36 @@ const steps = [
 
 export default function NewLeadPage() {
   const router = useRouter()
+  const { toast } = useToast()
   const [currentStep, setCurrentStep] = useState(1)
+  const [isFetchingTemplate, setIsFetchingTemplate] = useState(false)
+  const [assetType, setAssetType] = useState<string>("")
+  const [scope, setScope] = useState<string>("")
 
   const handleNext = () => setCurrentStep(prev => Math.min(prev + 1, 3))
   const handleBack = () => setCurrentStep(prev => Math.max(prev - 1, 1))
-  const handleSave = () => router.push('/leads')
+  const handleSave = () => {
+    toast({ title: "Lead Record Created", description: "Linked to BD pipeline with compliance tracking enabled." })
+    router.push('/leads')
+  }
+
+  const fetchAiTemplate = () => {
+    if (!assetType) {
+      toast({ variant: "destructive", title: "Asset Type Required", description: "Select an asset type to fetch the relevant scope template." })
+      return
+    }
+    setIsFetchingTemplate(true)
+    setTimeout(() => {
+      setScope(`Detailed valuation of the subject ${assetType} asset located at [Location].
+Scope includes:
+1. Physical inspection and photo documentation.
+2. Market survey of comparable sales/rentals.
+3. Analysis of replacement cost/depreciation.
+4. Final valuation report as per IBBI/RICS guidelines.`)
+      setIsFetchingTemplate(false)
+      toast({ title: "Template Pulled", description: `Standard ${assetType} scope template applied.` })
+    }, 1200)
+  }
 
   return (
     <div className="flex h-screen overflow-hidden bg-slate-50">
@@ -136,18 +164,30 @@ export default function NewLeadPage() {
 
           {currentStep === 2 && (
             <Card className="border-none shadow-sm">
-              <CardHeader>
-                <CardTitle className="text-lg font-headline">Step 2: Technical Scope & Asset Definition</CardTitle>
-                <CardDescription>Define the regulatory purpose and asset specifications.</CardDescription>
+              <CardHeader className="flex flex-row items-center justify-between">
+                <div>
+                  <CardTitle className="text-lg font-headline">Step 2: Technical Scope & Asset Definition</CardTitle>
+                  <CardDescription>Define the regulatory purpose and asset specifications.</CardDescription>
+                </div>
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  onClick={fetchAiTemplate} 
+                  disabled={isFetchingTemplate}
+                  className="gap-2 text-primary border-primary/20 hover:bg-primary/5"
+                >
+                  {isFetchingTemplate ? <Loader2 className="w-3 h-3 animate-spin" /> : <Sparkles className="w-3 h-3" />}
+                  AI Scope Suggestion
+                </Button>
               </CardHeader>
               <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
                   <Label>Primary Asset Type</Label>
-                  <Select>
+                  <Select onValueChange={setAssetType}>
                     <SelectTrigger><SelectValue placeholder="Select asset type" /></SelectTrigger>
                     <SelectContent>
                       {['Land', 'Building', 'Plant & Machinery', 'Business', 'Securities', 'TEVS', 'DPR', 'LIER', 'Chartered Engineering'].map(a => (
-                        <SelectItem key={a} value={a.toLowerCase().replace(/ /g, '-')}>{a}</SelectItem>
+                        <SelectItem key={a} value={a}>{a}</SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
@@ -187,7 +227,12 @@ export default function NewLeadPage() {
                 </div>
                 <div className="space-y-2 lg:col-span-2">
                   <Label>Scope & Requirements Description</Label>
-                  <Textarea className="min-h-[120px]" placeholder="Detailed breakdown of asset location, capacity, and valuation scope..." />
+                  <Textarea 
+                    className="min-h-[120px]" 
+                    placeholder="Detailed breakdown of asset location, capacity, and valuation scope..." 
+                    value={scope}
+                    onChange={(e) => setScope(e.target.value)}
+                  />
                 </div>
               </CardContent>
             </Card>
@@ -201,32 +246,37 @@ export default function NewLeadPage() {
                     <Zap className="w-5 h-5 text-amber-500" />
                     <CardTitle className="text-lg font-headline text-amber-900">AI Intelligence Review</CardTitle>
                   </div>
+                  <CardDescription className="text-amber-700/70">AI suggests similar past clients and assignments based on lead profile.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div className="space-y-2">
-                    <h4 className="text-xs font-bold uppercase tracking-widest text-amber-700">Similar Historical Assignments</h4>
+                    <h4 className="text-xs font-bold uppercase tracking-widest text-amber-700 flex items-center gap-2">
+                      <History className="w-3 h-3" /> Similar Historical Assignments
+                    </h4>
                     <div className="grid grid-cols-1 gap-2">
-                      <div className="bg-white p-3 rounded border border-amber-200 flex justify-between items-center">
+                      <div className="bg-white p-3 rounded border border-amber-200 flex justify-between items-center group hover:border-amber-400 transition-colors">
                         <div>
-                          <p className="text-sm font-bold">Valuation of XYZ Warehouse (2023)</p>
-                          <p className="text-[10px] text-muted-foreground uppercase">Same Client Entity • Land & Building</p>
+                          <p className="text-sm font-bold">Valuation of IT Park - Sector 45 (2023)</p>
+                          <p className="text-[10px] text-muted-foreground uppercase">Matched on: Asset Type & Purpose</p>
                         </div>
-                        <span className="text-xs font-bold font-mono">$12,500 Fee</span>
+                        <span className="text-xs font-bold font-mono text-amber-600">$12,500 Fee</span>
                       </div>
-                      <div className="bg-white p-3 rounded border border-amber-200 flex justify-between items-center">
+                      <div className="bg-white p-3 rounded border border-amber-200 flex justify-between items-center group hover:border-amber-400 transition-colors">
                         <div>
-                          <p className="text-sm font-bold">Industrial Complex - Sector 45 (2022)</p>
-                          <p className="text-[10px] text-muted-foreground uppercase">Similar Asset • 2.4km distance</p>
+                          <p className="text-sm font-bold">Commercial Portfolio - Metro Bank (2022)</p>
+                          <p className="text-[10px] text-muted-foreground uppercase">Matched on: Client Profile</p>
                         </div>
-                        <span className="text-xs font-bold font-mono">$18,000 Fee</span>
+                        <span className="text-xs font-bold font-mono text-amber-600">$18,000 Fee</span>
                       </div>
                     </div>
                   </div>
-                  <div className="p-4 bg-white rounded border border-amber-200">
-                    <h4 className="text-xs font-bold uppercase tracking-widest text-amber-700 mb-2">Recommended Fee Structure</h4>
+                  <div className="p-4 bg-white rounded border border-amber-200 border-l-4 border-l-amber-500 shadow-sm">
+                    <h4 className="text-xs font-bold uppercase tracking-widest text-amber-700 mb-2 flex items-center gap-2">
+                      <Bot className="w-3 h-3" /> Recommended Fee Structure
+                    </h4>
                     <div className="flex items-end gap-2">
                       <span className="text-2xl font-bold text-amber-900">$15,000 - $17,500</span>
-                      <span className="text-[10px] font-bold text-slate-500 mb-1">Based on scope complexity and asset scale.</span>
+                      <span className="text-[10px] font-bold text-slate-500 mb-1">Based on historical asset scale and scope complexity.</span>
                     </div>
                   </div>
                 </CardContent>

@@ -17,13 +17,16 @@ import {
   XCircle,
   MessageSquare,
   Zap,
-  CheckCircle
+  CheckCircle,
+  Download,
+  FileCheck
 } from "lucide-react"
 import { mockLeads, mockQuotations, mockClients } from "../../lib/mock-data"
 import { useParams, useRouter } from "next/navigation"
 import Link from "next/link"
 import { cn } from "@/lib/utils"
 import { aiFeeProposalDrafting, AiFeeProposalDraftingOutput } from "@/ai/flows/ai-fee-proposal-drafting-flow"
+import { aiEngagementLetterDrafting, AiEngagementLetterOutput } from "@/ai/flows/ai-engagement-letter-flow"
 import { useToast } from "@/hooks/use-toast"
 
 export default function LeadDetailPage() {
@@ -35,7 +38,9 @@ export default function LeadDetailPage() {
 
   const [mounted, setMounted] = useState(false)
   const [isGenerating, setIsGenerating] = useState(false)
+  const [isDraftingLetter, setIsDraftingLetter] = useState(false)
   const [aiDraft, setAiDraft] = useState<AiFeeProposalDraftingOutput | null>(null)
+  const [engagementLetter, setEngagementLetter] = useState<AiEngagementLetterOutput | null>(null)
   const [quoteStatus, setQuoteStatus] = useState<string>("Sent")
 
   useEffect(() => {
@@ -52,13 +57,31 @@ export default function LeadDetailPage() {
       })
       setAiDraft(result)
     } catch (error) {
-      console.error("AI Drafting failed", error)
+      toast({ variant: "destructive", title: "AI Drafting Failed" })
     } finally {
       setIsGenerating(false)
     }
   }
 
-  // Simulations for Client Response (Steps 4a/b/c)
+  const runEngagementLetterDrafting = async () => {
+    setIsDraftingLetter(true)
+    try {
+      const result = await aiEngagementLetterDrafting({
+        clientName: lead.clientName,
+        assetTitle: `Valuation of ${lead.assetType} Asset`,
+        scopeDescription: lead.requirements,
+        agreedFee: aiDraft?.estimatedTotal || "$12,500",
+        regulatoryBody: lead.regulatoryBody || "IBBI"
+      })
+      setEngagementLetter(result)
+      toast({ title: "Engagement Letter Drafted", description: "AI has generated the draft EL from confirmed scope." })
+    } catch (error) {
+      toast({ variant: "destructive", title: "Drafting Failed" })
+    } finally {
+      setIsDraftingLetter(false)
+    }
+  }
+
   const handleClientAccept = () => {
     setQuoteStatus("Accepted")
     toast({ title: "Quotation Accepted", description: "Client has provided digital approval." })
@@ -102,11 +125,16 @@ export default function LeadDetailPage() {
             </div>
             <div className="flex gap-2">
               <Button variant="outline" className="text-destructive hover:bg-destructive/10">Mark Lost</Button>
-              <Button className={cn(
-                "bg-green-600 hover:bg-green-700 font-bold uppercase text-xs tracking-widest h-10",
-                quoteStatus !== 'Accepted' && "opacity-50 grayscale cursor-not-allowed"
-              )} disabled={quoteStatus !== 'Accepted'}>
-                Win Lead & Convert to Job
+              <Button 
+                onClick={runEngagementLetterDrafting}
+                disabled={quoteStatus !== 'Accepted' || isDraftingLetter}
+                className={cn(
+                  "bg-green-600 hover:bg-green-700 font-bold uppercase text-xs tracking-widest h-10 gap-2",
+                  quoteStatus !== 'Accepted' && "opacity-50 grayscale cursor-not-allowed"
+                )}
+              >
+                {isDraftingLetter ? <Loader2 className="w-4 h-4 animate-spin" /> : <Zap className="w-4 h-4" />}
+                Win Lead & Draft EL
               </Button>
             </div>
           </div>
@@ -116,7 +144,7 @@ export default function LeadDetailPage() {
           <TabsList className="bg-white border w-full justify-start h-12 p-1 gap-2">
             <TabsTrigger value="overview">Lead Overview</TabsTrigger>
             <TabsTrigger value="quotations">Quotation Builder</TabsTrigger>
-            <TabsTrigger value="conflicts">Conflict Check</TabsTrigger>
+            <TabsTrigger value="engagement">Engagement Letter</TabsTrigger>
           </TabsList>
 
           <TabsContent value="overview">
@@ -131,8 +159,8 @@ export default function LeadDetailPage() {
                   </div>
                   <div className="grid grid-cols-2 gap-4">
                     <div className="p-4 rounded border">
-                      <p className="text-[10px] font-bold text-muted-foreground uppercase">Source</p>
-                      <p className="text-sm font-medium">{lead.source}</p>
+                      <p className="text-[10px] font-bold text-muted-foreground uppercase">Regulatory Body</p>
+                      <p className="text-sm font-medium">{lead.regulatoryBody || 'IBBI'}</p>
                     </div>
                     <div className="p-4 rounded border">
                       <p className="text-[10px] font-bold text-muted-foreground uppercase">Created On</p>
@@ -153,7 +181,7 @@ export default function LeadDetailPage() {
                         <AlertTriangle className="w-4 h-4" /> Potential Conflict Detected
                       </div>
                       <p className="text-xs text-red-600">
-                        {conflictHits.length} matching entity/entities found. Review required.
+                        {conflictHits.length} matching entity found. Review required.
                       </p>
                       <Button variant="outline" size="sm" className="w-full text-red-700 border-red-300 font-bold uppercase text-[10px]">
                         View Matches
@@ -177,22 +205,22 @@ export default function LeadDetailPage() {
                   <CardHeader>
                     <div className="flex items-center gap-2 text-accent">
                       <Zap className="w-5 h-5" />
-                      <CardTitle className="text-sm font-bold uppercase tracking-widest text-slate-900">Step 4: Client Portal Simulation</CardTitle>
+                      <CardTitle className="text-sm font-bold uppercase tracking-widest text-slate-900">Client Response Simulation</CardTitle>
                     </div>
-                    <CardDescription className="text-[10px] text-slate-600">Simulate how the client responds from their portal.</CardDescription>
+                    <CardDescription className="text-[10px] text-slate-600">Simulate client portal interactions for prototype flow.</CardDescription>
                   </CardHeader>
                   <CardContent className="grid grid-cols-3 gap-3">
                     <Button variant="outline" className="flex flex-col gap-1 h-auto py-3 border-green-200 hover:bg-green-50" onClick={handleClientAccept}>
                       <CheckCircle className="w-4 h-4 text-green-600" />
-                      <span className="text-[9px] font-bold uppercase">4a: Accept</span>
+                      <span className="text-[9px] font-bold uppercase">Accept Quote</span>
                     </Button>
                     <Button variant="outline" className="flex flex-col gap-1 h-auto py-3 border-blue-200 hover:bg-blue-50" onClick={handleClientNegotiate}>
                       <MessageSquare className="w-4 h-4 text-blue-600" />
-                      <span className="text-[9px] font-bold uppercase">4b: Negotiate</span>
+                      <span className="text-[9px] font-bold uppercase">Negotiate</span>
                     </Button>
                     <Button variant="outline" className="flex flex-col gap-1 h-auto py-3 border-red-200 hover:bg-red-50" onClick={handleClientReject}>
                       <XCircle className="w-4 h-4 text-red-600" />
-                      <span className="text-[9px] font-bold uppercase">4c: Reject</span>
+                      <span className="text-[9px] font-bold uppercase">Reject</span>
                     </Button>
                   </CardContent>
                 </Card>
@@ -267,6 +295,56 @@ export default function LeadDetailPage() {
                 </Card>
               )}
             </div>
+          </TabsContent>
+
+          <TabsContent value="engagement">
+            {engagementLetter ? (
+              <Card className="border-green-200 bg-white">
+                <CardHeader className="flex flex-row items-center justify-between border-b pb-4">
+                  <div>
+                    <CardTitle className="text-lg font-headline flex items-center gap-2">
+                      <FileCheck className="w-5 h-5 text-green-600" /> Engagement Letter Draft
+                    </CardTitle>
+                    <CardDescription className="text-xs">Generated from confirmed scope and agreed fee.</CardDescription>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button variant="outline" size="sm" className="gap-2 text-[10px] font-bold uppercase">
+                      <Download className="w-4 h-4" /> Download PDF
+                    </Button>
+                    <Button size="sm" className="bg-green-600 gap-2 text-[10px] font-bold uppercase" onClick={() => router.push('/assignments/new')}>
+                      Convert to Live Job
+                    </Button>
+                  </div>
+                </CardHeader>
+                <CardContent className="p-8">
+                  <div className="bg-slate-50 p-6 rounded border font-serif text-sm leading-relaxed whitespace-pre-wrap text-slate-800">
+                    {engagementLetter.letterContent}
+                  </div>
+                  <div className="mt-6 pt-6 border-t">
+                    <h5 className="text-xs font-bold uppercase tracking-widest text-slate-500 mb-3">Regulatory Compliance Clauses</h5>
+                    <div className="flex flex-wrap gap-2">
+                      {engagementLetter.mandatoryClausesIncluded.map((clause, idx) => (
+                        <Badge key={idx} variant="secondary" className="text-[9px] uppercase">{clause}</Badge>
+                      ))}
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            ) : (
+              <div className="p-12 text-center bg-slate-50 rounded-lg border-2 border-dashed border-slate-200">
+                <FileText className="w-12 h-12 text-slate-300 mx-auto mb-4" />
+                <h3 className="text-lg font-bold text-slate-900 mb-2">Engagement Letter Pending</h3>
+                <p className="text-sm text-slate-500 max-w-sm mx-auto mb-6">
+                  Engagement letters are generated automatically after a quotation is accepted by the client.
+                </p>
+                {quoteStatus === 'Accepted' && (
+                  <Button onClick={runEngagementLetterDrafting} disabled={isDraftingLetter} className="bg-primary gap-2 uppercase text-xs font-bold tracking-widest">
+                    {isDraftingLetter ? <Loader2 className="w-4 h-4 animate-spin" /> : <Zap className="w-4 h-4" />}
+                    Draft Engagement Letter Now
+                  </Button>
+                )}
+              </div>
+            )}
           </TabsContent>
         </Tabs>
       </main>
