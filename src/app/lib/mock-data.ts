@@ -1,5 +1,5 @@
 
-import { Assignment, Lead, Client, AssignmentDocument } from './types';
+import { Assignment, Lead, Client, AssignmentDocument, Quotation, AuditLogEntry } from './types';
 
 export const mockAssignments: Assignment[] = [
   {
@@ -19,6 +19,24 @@ export const mockAssignments: Assignment[] = [
     updatedAt: '2024-03-15T14:30:00Z',
     estimatedFee: 15000,
     advancePaid: true,
+    siteVisit: {
+      checklist: [
+        { task: 'External boundary verification', completed: true },
+        { task: 'Structural visual check', completed: true },
+        { task: 'Neighborhood influence study', completed: true }
+      ]
+    },
+    comments: [
+      {
+        id: 'com1',
+        userName: 'Client Rep',
+        text: 'Please clarify the depreciation rate used for the HVAC system.',
+        timestamp: '2024-03-16T10:00:00Z',
+        isExternal: true,
+        isResolved: false,
+        category: 'Technical'
+      }
+    ]
   },
   {
     id: 'a2',
@@ -36,6 +54,12 @@ export const mockAssignments: Assignment[] = [
     updatedAt: '2024-03-11T11:00:00Z',
     estimatedFee: 25000,
     advancePaid: false,
+    siteVisit: {
+      checklist: [
+        { task: 'Machine serial number verification', completed: false },
+        { task: 'Operational capacity check', completed: false }
+      ]
+    }
   },
   {
     id: 'a3',
@@ -77,4 +101,73 @@ export const mockLeads: Lead[] = [
 
 export const mockClients: Client[] = [
   { id: 'c1', name: 'Global Tech Corp', email: 'contact@globaltech.com', phone: '+1234567890', company: 'Global Tech Corp' },
+  { id: 'c2', name: 'Greenfield Real Estate', email: 'info@greenfield.re', phone: '+1987654321', company: 'Greenfield Real Estate' },
+  { id: 'c4', name: 'Metro Finance Group', email: 'deals@metrofinance.com', phone: '+1122334455', company: 'Metro Finance Group' },
+];
+
+export const mockQuotations: Quotation[] = [
+  {
+    id: 'q1',
+    leadId: 'l1',
+    version: 1,
+    totalAmount: '$12,500',
+    status: 'Sent',
+    createdAt: '2024-03-11T10:00:00Z'
+  },
+  {
+    id: 'q2',
+    leadId: 'l1',
+    version: 2,
+    totalAmount: '$11,800',
+    status: 'Draft',
+    createdAt: '2024-03-12T14:00:00Z'
+  }
+];
+
+export const mockAuditLogs: AuditLogEntry[] = [
+  {
+    id: 'log1',
+    assignmentId: 'a1',
+    userName: 'Rajesh Kumar',
+    action: 'Status Change',
+    timestamp: '2024-03-15T14:30:00Z',
+    details: 'Moved from Report Preparation to Dispatch & Invoice',
+    beforeValue: 'Report Preparation',
+    afterValue: 'Dispatch & Invoice'
+  },
+  {
+    id: 'log2',
+    assignmentId: 'a1',
+    userName: 'Dr. Mehta',
+    action: 'Report Approved',
+    timestamp: '2024-03-15T12:00:00Z',
+    details: 'Technical review completed with no non-conformities.'
+  },
+  {
+    id: 'log3',
+    assignmentId: 'a2',
+    userName: 'Sarah Smith',
+    action: 'Document Upload',
+    timestamp: '2024-03-11T11:00:00Z',
+    details: 'Uploaded Title Deed for Industrial Plant.'
+  }
+];
+
+export const mockComparables = [
+  {
+    id: 'comp1',
+    address: 'Sector 44, Commercial Plot 12',
+    saleDate: 'Jan 2024',
+    distance: '0.8 km',
+    price: '$4,200/sqft',
+    assetType: 'Commercial'
+  },
+  {
+    id: 'comp2',
+    address: 'Industrial Area Phase II, Plot 89',
+    saleDate: 'Nov 2023',
+    distance: '1.2 km',
+    price: '$2,800/sqft',
+    assetType: 'Industrial'
+  }
 ];
