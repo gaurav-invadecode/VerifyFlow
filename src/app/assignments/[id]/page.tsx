@@ -11,14 +11,11 @@ import { Badge } from "@/components/ui/badge"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { 
   CheckCircle2, 
-  Circle, 
   FileText, 
   Upload, 
   Bot,
   ClipboardCheck,
-  CreditCard,
   AlertTriangle,
-  UserPlus,
   ShieldCheck,
   FileSearch,
   MapPin,
@@ -28,12 +25,17 @@ import {
   Clock,
   ExternalLink,
   Lock,
-  Stamp
+  Stamp,
+  Zap,
+  Loader2,
+  Archive
 } from "lucide-react"
 import { mockAssignments, mockDocuments } from "../../lib/mock-data"
 import { useParams, useRouter } from "next/navigation"
 import { cn } from "@/lib/utils"
 import Link from "next/link"
+import { aiQueryResponse } from "@/ai/flows/ai-query-response-flow"
+import { useToast } from "@/hooks/use-toast"
 
 const stages = [
   'Lead',
@@ -50,32 +52,77 @@ const stages = [
 export default function AssignmentDetailPage() {
   const params = useParams()
   const router = useRouter()
+  const { toast } = useToast()
   const assignment = mockAssignments.find(a => a.id === params.id) || mockAssignments[0]
   const [currentStageIndex, setCurrentStageIndex] = useState(stages.indexOf(assignment.status))
+  const [isDraftingId, setIsDraftingId] = useState<string | null>(null)
 
   if (!assignment) return <div>Assignment not found</div>
+
+  const handleAiResponse = async (comment: any) => {
+    setIsDraftingId(comment.id)
+    try {
+      const result = await aiQueryResponse({
+        queryText: comment.text,
+        queryCategory: comment.category || 'General',
+        assignmentContext: `Asset: ${assignment.assetType}, Title: ${assignment.title}, Status: ${assignment.status}`
+      })
+      
+      // Update local state (in a real app, this would be a Firestore update)
+      const updatedComments = assignment.comments?.map(c => 
+        c.id === comment.id ? { ...c, aiSuggestedResponse: result.responseDraft } : c
+      )
+      assignment.comments = updatedComments
+      
+      toast({
+        title: "AI Draft Ready",
+        description: "Check the query log for the suggested technical response.",
+      })
+    } catch (error) {
+      toast({ variant: "destructive", title: "AI Response Drafting Failed" })
+    } finally {
+      setIsDraftingId(null)
+    }
+  }
+
+  const handleCloseAssignment = () => {
+    const unresolved = assignment.comments?.filter(c => !c.isResolved).length || 0
+    if (unresolved > 0) {
+      toast({
+        variant: "destructive",
+        title: "Cannot Close Assignment",
+        description: `There are ${unresolved} unresolved queries. Please resolve all tickets before archival.`
+      })
+      return
+    }
+    toast({
+      title: "Assignment Closed",
+      description: "Job card has been archived and moved to the immutable record vault.",
+    })
+    setCurrentStageIndex(stages.length - 1)
+  }
 
   return (
     <div className="flex h-screen overflow-hidden bg-background">
       <SidebarNav />
       <main className="flex-1 overflow-y-auto p-8">
-        {/* Advance Payment & Lock Warning */}
+        {/* Post-Delivery Alerts */}
         <div className="space-y-4 mb-6">
+          {assignment.status === 'Dispatch & Invoice' && (
+            <Alert className="bg-amber-50 border-amber-200 text-amber-800">
+              <Clock className="h-4 w-4 text-amber-600" />
+              <AlertTitle className="font-bold">Post-Delivery Mode</AlertTitle>
+              <AlertDescription>
+                Assignment is in the 30-day query window. Regulatory-grade responses required for all tickets.
+              </AlertDescription>
+            </Alert>
+          )}
           {!assignment.advancePaid && (
             <Alert variant="destructive" className="bg-red-50 border-red-200 text-red-800">
               <AlertTriangle className="h-4 w-4 text-red-600" />
               <AlertTitle className="font-bold">Advance Payment Pending</AlertTitle>
               <AlertDescription>
                 Work initiation is restricted until advance payment confirmation.
-              </AlertDescription>
-            </Alert>
-          )}
-          {assignment.isLocked && (
-            <Alert className="bg-blue-50 border-blue-200 text-blue-800">
-              <Lock className="h-4 w-4 text-blue-600" />
-              <AlertTitle className="font-bold">Assignment Immutable</AlertTitle>
-              <AlertDescription>
-                Report has been locked following Print-OK. Any changes require a formal addendum.
               </AlertDescription>
             </Alert>
           )}
@@ -89,29 +136,21 @@ export default function AssignmentDetailPage() {
               </span>
               <span className="text-muted-foreground">•</span>
               <span className="text-sm text-muted-foreground">{assignment.assetType}</span>
-              {assignment.priorAssetRef && (
-                <span className="ml-2 flex items-center gap-1 text-[10px] font-bold text-accent bg-accent/10 px-2 py-0.5 rounded border border-accent/20">
-                  <FileSearch className="w-3 h-3" /> PRIOR VALUATION DETECTED
-                </span>
-              )}
             </div>
             <h1 className="text-3xl font-bold font-headline text-primary">{assignment.title}</h1>
             <p className="text-muted-foreground font-medium">Client: {assignment.clientName}</p>
           </div>
           <div className="flex gap-3">
+            {currentStageIndex < stages.length - 1 ? (
+              <Button variant="outline" className="gap-2 border-red-200 text-red-700 hover:bg-red-50" onClick={handleCloseAssignment}>
+                <Archive className="w-4 h-4" /> Close Assignment
+              </Button>
+            ) : (
+              <Badge className="bg-green-600 text-white p-2 px-4">ARCHIVED & CLOSED</Badge>
+            )}
             <Link href={`/client-portal/${assignment.id}`}>
               <Button variant="outline" className="gap-2 border-accent text-accent hover:bg-accent/10">
                 <ExternalLink className="w-4 h-4" /> Client Portal
-              </Button>
-            </Link>
-            <Link href={`/assignments/${assignment.id}/report`}>
-              <Button className="gap-2 bg-primary" disabled={assignment.isLocked}>
-                <Edit3 className="w-4 h-4" /> Prepare Report
-              </Button>
-            </Link>
-            <Link href={`/assignments/${assignment.id}/site-visit`}>
-              <Button className="gap-2 bg-accent hover:opacity-90" disabled={!assignment.advancePaid || assignment.isLocked}>
-                <Camera className="w-4 h-4" /> Site Visit
               </Button>
             </Link>
           </div>
@@ -152,237 +191,128 @@ export default function AssignmentDetailPage() {
           </div>
         </div>
 
-        <Tabs defaultValue="overview" className="space-y-6">
+        <Tabs defaultValue="queries" className="space-y-6">
           <TabsList className="bg-white border w-full justify-start h-12 p-1 gap-2">
             <TabsTrigger value="overview">Overview</TabsTrigger>
+            <TabsTrigger value="queries">Query Ticketing ({assignment.comments?.length || 0})</TabsTrigger>
             <TabsTrigger value="documents">Vault</TabsTrigger>
-            <TabsTrigger value="review">Review & Approval</TabsTrigger>
-            <TabsTrigger value="queries">Queries ({assignment.comments?.length || 0})</TabsTrigger>
-            <TabsTrigger value="team">Personnel</TabsTrigger>
+            <TabsTrigger value="review">Review Queue</TabsTrigger>
           </TabsList>
-
-          <TabsContent value="overview">
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              <Card className="lg:col-span-2">
-                <CardHeader>
-                  <CardTitle className="font-headline text-lg">Current Status Details</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-6">
-                  <div className="bg-secondary/20 p-6 rounded-lg border border-dashed border-primary/20">
-                    <div className="flex items-center gap-3 mb-4">
-                      <Bot className="w-5 h-5 text-primary" />
-                      <h4 className="font-bold text-primary">AI Status Summary</h4>
-                    </div>
-                    <p className="text-sm leading-relaxed text-muted-foreground">
-                      Report draft v2 is in Review. Two internal queries raised regarding DCF terminal value. 
-                      Client has viewed the draft 3 times. Advance payment verified.
-                    </p>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-8">
-                    <div>
-                      <h4 className="text-xs font-bold uppercase text-muted-foreground mb-3">Field Data Status</h4>
-                      <div className="space-y-2">
-                        <div className="flex items-center gap-2 text-sm text-green-600">
-                          <CheckCircle2 className="w-4 h-4" /> Site Visit Completed
-                        </div>
-                        <div className="flex items-center gap-2 text-sm text-green-600">
-                          <MapPin className="w-4 h-4" /> GPS Coordinates Verified
-                        </div>
-                      </div>
-                    </div>
-                    <div>
-                      <h4 className="text-xs font-bold uppercase text-muted-foreground mb-3">Approval Gate</h4>
-                      <div className="space-y-2">
-                        <div className="flex items-center gap-2 text-sm text-green-600">
-                          <ShieldCheck className="w-4 h-4" /> Compliance Check Passed
-                        </div>
-                        <div className="flex items-center gap-2 text-sm text-yellow-600">
-                          <Clock className="w-4 h-4" /> Final Director Approval Pending
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <div className="space-y-6">
-                <Card className="bg-primary text-white">
-                  <CardHeader>
-                    <CardTitle className="text-sm font-headline">Dispatched Statistics</CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    <div className="flex justify-between items-center border-b border-primary-foreground/20 pb-2">
-                      <span className="text-[10px] uppercase font-bold">SHA-256 HASH</span>
-                      <span className="text-[10px] font-mono">Verified</span>
-                    </div>
-                    <div className="flex justify-between items-center border-b border-primary-foreground/20 pb-2">
-                      <span className="text-[10px] uppercase font-bold">Print OK Status</span>
-                      <span className="text-[10px] font-bold">{assignment.clientPrintOk ? 'RECEIVED' : 'PENDING'}</span>
-                    </div>
-                    <Button variant="secondary" size="sm" className="w-full text-[10px] font-bold uppercase">
-                      <Stamp className="w-3 h-3 mr-2" /> Dispatch Final Report
-                    </Button>
-                  </CardContent>
-                </Card>
-              </div>
-            </div>
-          </TabsContent>
-
-          <TabsContent value="review">
-            <Card>
-              <CardHeader>
-                <CardTitle className="font-headline">Review Hierarchy & Sign-off</CardTitle>
-                <CardDescription>Multi-level validation trail for professional accountability.</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-6">
-                  {assignment.reviews?.map((review, idx) => (
-                    <div key={review.role} className="flex items-start gap-6 p-4 rounded-lg border bg-secondary/5">
-                      <div className={cn(
-                        "w-10 h-10 rounded-full flex items-center justify-center shrink-0 border-2",
-                        review.status === 'Approved' ? "bg-green-500 border-green-500 text-white" :
-                        review.status === 'Query Raised' ? "bg-yellow-500 border-yellow-500 text-white" :
-                        "bg-white border-border text-muted-foreground"
-                      )}>
-                        {review.status === 'Approved' ? <CheckCircle2 className="w-6 h-6" /> : idx + 1}
-                      </div>
-                      <div className="flex-1">
-                        <div className="flex justify-between items-start mb-2">
-                          <div>
-                            <h4 className="font-bold text-sm uppercase tracking-wider">{review.role}</h4>
-                            <p className="text-xs text-muted-foreground">
-                              {review.user ? `Approved by: ${review.user}` : 'Assigned but pending'}
-                            </p>
-                          </div>
-                          <Badge variant={review.status === 'Approved' ? 'default' : 'outline'}>
-                            {review.status}
-                          </Badge>
-                        </div>
-                        {review.timestamp && (
-                          <p className="text-[10px] text-muted-foreground font-mono">Timestamp: {new Date(review.timestamp).toLocaleString()}</p>
-                        )}
-                        {review.slaDeadline && !review.timestamp && (
-                          <div className="flex items-center gap-2 mt-2">
-                            <Clock className="w-3 h-3 text-red-500" />
-                            <span className="text-[10px] font-bold text-red-500 uppercase">SLA Deadline: {new Date(review.slaDeadline).toLocaleDateString()}</span>
-                          </div>
-                        )}
-                      </div>
-                      <div className="flex gap-2">
-                        {review.status === 'Pending' && (
-                          <>
-                            <Button size="sm" variant="outline" className="text-yellow-600">Raise Query</Button>
-                            <Button size="sm" className="bg-green-600 hover:bg-green-700">Approve</Button>
-                          </>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-          </TabsContent>
 
           <TabsContent value="queries">
             <Card>
               <CardHeader className="flex flex-row items-center justify-between">
                 <div>
-                  <CardTitle className="font-headline">Query Log & Communication</CardTitle>
-                  <CardDescription>Track all internal and client interactions regarding this assignment.</CardDescription>
+                  <CardTitle className="font-headline">Query Log & SLA Management</CardTitle>
+                  <CardDescription>All regulatory and client challenges must be resolved within 48 hours.</CardDescription>
                 </div>
-                <Button size="sm" className="gap-2">
-                  <MessageSquare className="w-4 h-4" /> New Query
+                <Button size="sm" className="gap-2 bg-accent">
+                  <MessageSquare className="w-4 h-4" /> Raise Internal Ticket
                 </Button>
               </CardHeader>
               <CardContent>
-                <ScrollArea className="h-[400px] pr-4">
-                  <div className="space-y-4">
-                    {assignment.comments?.map((comment) => (
-                      <div key={comment.id} className={cn(
-                        "p-4 rounded-lg border",
-                        comment.isExternal ? "border-accent/20 bg-accent/5" : "bg-white"
-                      )}>
-                        <div className="flex justify-between items-start mb-2">
-                          <div className="flex items-center gap-2">
-                            <div className="w-6 h-6 rounded-full bg-secondary flex items-center justify-center text-[10px] font-bold">
-                              {comment.userName.split(' ').map(n => n[0]).join('')}
-                            </div>
-                            <span className="text-xs font-bold">{comment.userName}</span>
-                            {comment.isExternal && <Badge variant="secondary" className="text-[8px] uppercase">Client</Badge>}
+                <div className="space-y-6">
+                  {assignment.comments?.map((comment) => (
+                    <div key={comment.id} className={cn(
+                      "p-6 rounded-lg border-2 transition-all",
+                      comment.isResolved ? "bg-slate-50 border-slate-100 opacity-80" : 
+                      comment.category === 'Regulatory' ? "border-red-100 bg-red-50/30" : "border-accent/10 bg-white"
+                    )}>
+                      <div className="flex justify-between items-start mb-4">
+                        <div className="flex items-center gap-3">
+                          <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-[10px] font-bold border border-primary/20">
+                            {comment.userName.split(' ').map(n => n[0]).join('')}
                           </div>
-                          <span className="text-[10px] text-muted-foreground">{new Date(comment.timestamp).toLocaleString()}</span>
+                          <div>
+                            <div className="flex items-center gap-2">
+                              <span className="text-sm font-bold">{comment.userName}</span>
+                              <Badge variant={comment.isExternal ? "secondary" : "outline"} className="text-[8px] uppercase">
+                                {comment.isExternal ? 'Client' : 'Internal'}
+                              </Badge>
+                              {comment.category && (
+                                <Badge className="text-[8px] uppercase bg-slate-900">{comment.category}</Badge>
+                              )}
+                            </div>
+                            <span className="text-[10px] text-muted-foreground font-mono">{new Date(comment.timestamp).toLocaleString()}</span>
+                          </div>
                         </div>
-                        <p className="text-sm text-slate-700 mb-3">{comment.text}</p>
+                        {!comment.isResolved && comment.slaDeadline && (
+                          <div className="flex items-center gap-2 px-3 py-1 bg-white rounded border border-red-200">
+                            <Clock className="w-3 h-3 text-red-600" />
+                            <span className="text-[10px] font-bold text-red-600 uppercase">SLA: {new Date(comment.slaDeadline).toLocaleDateString()}</span>
+                          </div>
+                        )}
+                      </div>
+                      
+                      <div className="pl-11 space-y-4">
+                        <p className="text-sm text-slate-700 leading-relaxed font-medium">"{comment.text}"</p>
+                        
+                        {comment.aiSuggestedResponse && (
+                          <div className="bg-primary/5 p-4 rounded-lg border border-primary/10 relative overflow-hidden">
+                            <div className="flex items-center gap-2 mb-2">
+                              <Bot className="w-4 h-4 text-primary" />
+                              <span className="text-[10px] font-bold uppercase text-primary">AI Proposed Technical Response</span>
+                            </div>
+                            <p className="text-xs text-slate-600 italic leading-relaxed whitespace-pre-wrap">{comment.aiSuggestedResponse}</p>
+                            <div className="flex gap-2 mt-4">
+                              <Button size="sm" variant="outline" className="text-[10px] h-7">Edit Draft</Button>
+                              <Button size="sm" className="bg-primary text-[10px] h-7">Send Response</Button>
+                            </div>
+                          </div>
+                        )}
+
                         <div className="flex justify-between items-center">
-                          <Button variant="ghost" size="sm" className="h-6 text-[10px] uppercase font-bold">Reply</Button>
+                          <div className="flex gap-2">
+                            {!comment.isResolved && (
+                              <Button 
+                                variant="outline" 
+                                size="sm" 
+                                className="h-8 gap-2 border-primary text-primary hover:bg-primary/10"
+                                onClick={() => handleAiResponse(comment)}
+                                disabled={isDraftingId === comment.id}
+                              >
+                                {isDraftingId === comment.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <Zap className="w-3 h-3" />}
+                                AI Assistance
+                              </Button>
+                            )}
+                            <Button variant="ghost" size="sm" className="h-8 text-[10px] uppercase font-bold">Reply Manually</Button>
+                          </div>
                           {comment.isResolved ? (
-                            <span className="flex items-center gap-1 text-[10px] font-bold text-green-600 uppercase">
+                            <span className="flex items-center gap-1 text-[10px] font-bold text-green-600 uppercase bg-green-50 px-3 py-1 rounded-full border border-green-200">
                               <CheckCircle2 className="w-3 h-3" /> Resolved
                             </span>
                           ) : (
-                            <Button size="sm" variant="outline" className="h-6 text-[10px] uppercase font-bold">Mark Resolved</Button>
+                            <Button size="sm" className="h-8 bg-green-600 hover:bg-green-700 text-[10px] uppercase font-bold">Close Ticket</Button>
                           )}
                         </div>
-                      </div>
-                    ))}
-                  </div>
-                </ScrollArea>
-              </CardContent>
-            </Card>
-          </TabsContent>
-
-          <TabsContent value="documents">
-             <Card>
-              <CardHeader className="flex flex-row items-center justify-between">
-                <div>
-                  <CardTitle className="font-headline">Assignment Document Vault</CardTitle>
-                  <CardDescription>Immutable record of all client and site documents.</CardDescription>
-                </div>
-                <Button variant="outline" size="sm" className="gap-2">
-                  <Upload className="w-4 h-4" /> Upload New Version
-                </Button>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  {mockDocuments.map((doc) => (
-                    <div key={doc.id} className="flex items-center justify-between p-4 border rounded-lg hover:bg-secondary/10 transition-colors">
-                      <div className="flex items-center gap-4">
-                        <div className="relative">
-                          <FileText className="w-8 h-8 text-muted-foreground" />
-                          {doc.status === 'Verified' && <ShieldCheck className="w-4 h-4 text-green-600 absolute -top-1 -right-1 bg-white rounded-full" />}
-                        </div>
-                        <div>
-                          <p className="text-sm font-semibold">{doc.name}</p>
-                          <div className="flex items-center gap-2">
-                            <span className="text-[9px] font-mono text-muted-foreground uppercase">V{doc.version}</span>
-                            <span className="text-muted-foreground">•</span>
-                            <span className="text-[9px] font-mono text-muted-foreground uppercase">{doc.type}</span>
-                          </div>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-6">
-                        {doc.hash && (
-                          <div className="text-right hidden md:block">
-                            <p className="text-[8px] font-mono text-muted-foreground">SHA-256 INTEGRITY</p>
-                            <p className="text-[10px] font-mono text-primary">{doc.hash.slice(0, 16)}...</p>
-                          </div>
-                        )}
-                        <span className={cn(
-                          "px-2 py-0.5 rounded text-[10px] font-bold border uppercase",
-                          doc.status === 'Verified' ? "bg-green-50 text-green-700 border-green-200" : 
-                          doc.status === 'Follow-up' ? "bg-red-50 text-red-700 border-red-200" :
-                          "bg-blue-50 text-blue-700 border-blue-200"
-                        )}>
-                          {doc.status}
-                        </span>
-                        <Button variant="ghost" size="sm">View</Button>
                       </div>
                     </div>
                   ))}
                 </div>
               </CardContent>
             </Card>
+          </TabsContent>
+
+          <TabsContent value="overview">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              <Card className="lg:col-span-2">
+                <CardHeader>
+                  <CardTitle className="font-headline text-lg">Job Intelligence Summary</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-6">
+                  <div className="bg-secondary/20 p-6 rounded-lg border border-dashed border-primary/20">
+                    <div className="flex items-center gap-3 mb-4">
+                      <Bot className="w-5 h-5 text-primary" />
+                      <h4 className="font-bold text-primary">System Log</h4>
+                    </div>
+                    <p className="text-sm leading-relaxed text-muted-foreground">
+                      Final Report dispatched. Query window active. SHA-256 integrity verified at time of dispatch.
+                      {assignment.comments?.some(c => !c.isResolved) && " ACTION REQUIRED: Open queries detected."}
+                    </p>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
           </TabsContent>
         </Tabs>
       </main>

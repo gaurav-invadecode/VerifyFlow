@@ -1,3 +1,4 @@
+
 import { config } from 'dotenv';
 config();
 
@@ -5,3 +6,4 @@ import '@/ai/flows/ai-fee-proposal-drafting-flow.ts';
 import '@/ai/flows/ai-narrative-drafting-flow.ts';
 import '@/ai/flows/ai-regulatory-compliance-review-flow.ts';
 import '@/ai/flows/ai-document-extraction-flow.ts';
+import '@/ai/flows/ai-query-response-flow.ts';

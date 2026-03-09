@@ -46,7 +46,7 @@ export const mockAssignments: Assignment[] = [
     clientId: 'c1',
     clientName: 'Global Tech Corp',
     assetType: 'Building',
-    status: 'Review & Sign',
+    status: 'Dispatch & Invoice',
     team: [
       { userId: 'u1', name: 'Rajesh Kumar', role: 'Lead Engineer', workloadCount: 4 },
       { userId: 'u3', name: 'Dr. Mehta', role: 'Reviewer', workloadCount: 12 }
@@ -56,17 +56,39 @@ export const mockAssignments: Assignment[] = [
     estimatedFee: 15000,
     advancePaid: true,
     priorAssetRef: 'a-old-992',
-    isLocked: false,
-    clientPrintOk: false,
+    isLocked: true,
+    clientPrintOk: true,
     reviews: [
       { role: 'Analyst', status: 'Approved', user: 'Anil P.', timestamp: '2024-03-14T10:00:00Z' },
       { role: 'Engineer', status: 'Approved', user: 'Rajesh K.', timestamp: '2024-03-15T09:00:00Z' },
-      { role: 'Chief Engineer', status: 'Pending', slaDeadline: '2024-03-16T17:00:00Z' },
-      { role: 'Director', status: 'Pending' }
+      { role: 'Chief Engineer', status: 'Approved', user: 'Dr. Mehta', timestamp: '2024-03-15T11:00:00Z' },
+      { role: 'Director', status: 'Approved', user: 'Mr. Singh', timestamp: '2024-03-15T13:00:00Z' }
     ],
     comments: [
-      { id: 'com1', userId: 'u3', userName: 'Dr. Mehta', text: 'Please double check the capitalization rate used in DCF.', timestamp: '2024-03-15T10:00:00Z', isExternal: false, isResolved: false },
-      { id: 'com2', userId: 'c1', userName: 'Client Admin', text: 'Can we include the latest property tax receipt in the annexure?', timestamp: '2024-03-15T11:00:00Z', isExternal: true, isResolved: true }
+      { 
+        id: 'tk-1', 
+        userId: 'c1', 
+        userName: 'Client Finance Head', 
+        text: 'The terminal value calculation seems conservative compared to recent IT park acquisitions. Can you clarify the exit cap rate?', 
+        timestamp: '2024-03-16T10:00:00Z', 
+        isExternal: true, 
+        isResolved: false,
+        category: 'Technical',
+        severity: 'HIGH',
+        slaDeadline: '2024-03-18T10:00:00Z'
+      },
+      { 
+        id: 'tk-2', 
+        userId: 'tax-1', 
+        userName: 'Regulatory Auditor', 
+        text: 'Please confirm that the cost approach accounts for the new sustainability incentives under the 2024 Urban Policy.', 
+        timestamp: '2024-03-17T09:00:00Z', 
+        isExternal: true, 
+        isResolved: false,
+        category: 'Regulatory',
+        severity: 'CRITICAL',
+        slaDeadline: '2024-03-19T09:00:00Z'
+      }
     ],
     siteVisit: {
       visitDate: '2024-03-08',
@@ -115,22 +137,11 @@ export const mockDocuments: AssignmentDocument[] = [
     uploadedAt: '2024-03-01T11:00:00Z',
     version: 2,
     hash: 'sha256:7f83b1657ff1fc53b92dc18148a1d65dfc2d4b1fa3d677284addd200126d9069'
-  },
-  {
-    id: 'd2',
-    assignmentId: 'a1',
-    name: 'Tax Receipt 2023',
-    type: 'Financial',
-    status: 'Uploaded',
-    uploadedAt: '2024-03-05T14:00:00Z',
-    version: 1
   }
 ];
 
 export const mockComparables: Comparable[] = [
-  { id: 'comp1', address: 'Plot 12, Sector 45', assetType: 'Building', saleDate: '2024-01-15', price: '$12.5M', distance: '0.4km' },
-  { id: 'comp2', address: 'Tower B, Galaxy Hub', assetType: 'Building', saleDate: '2023-11-20', price: '$18.2M', distance: '1.2km' },
-  { id: 'comp3', address: 'IT Park Phase 2', assetType: 'Building', saleDate: '2024-02-01', price: '$45.0M', distance: '2.5km' }
+  { id: 'comp1', address: 'Plot 12, Sector 45', assetType: 'Building', saleDate: '2024-01-15', price: '$12.5M', distance: '0.4km' }
 ];
 
 export const mockAuditLogs: AuditLogEntry[] = [

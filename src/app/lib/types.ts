@@ -23,6 +23,8 @@ export interface ReviewLevel {
   slaDeadline?: string;
 }
 
+export type QueryCategory = 'General' | 'Technical' | 'Regulatory' | 'Financial' | 'Clarification';
+
 export interface AssignmentComment {
   id: string;
   userId: string;
@@ -31,6 +33,10 @@ export interface AssignmentComment {
   timestamp: string;
   isExternal: boolean; // True if visible to client
   isResolved: boolean;
+  category?: QueryCategory;
+  slaDeadline?: string;
+  severity?: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
+  aiSuggestedResponse?: string;
 }
 
 export type ServiceLine = 
