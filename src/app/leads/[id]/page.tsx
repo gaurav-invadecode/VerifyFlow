@@ -298,7 +298,7 @@ export default function LeadDetailPage() {
                         <FileText className={cn("w-4 h-4", activeQuoteIndex === idx ? "text-primary" : "text-muted-foreground")} />
                         <div>
                           <p className="text-xs font-bold">V{q.version}</p>
-                          <p className="text-[10px] text-muted-foreground">Issued: {new Date(q.createdAt).toLocaleDateString()}</p>
+                          <p className="text-[10px] text-muted-foreground">Issued: {mounted ? new Date(q.createdAt).toLocaleDateString() : '...'}</p>
                         </div>
                       </div>
                       <Badge variant="outline" className="text-[8px] uppercase">{q.status}</Badge>

@@ -210,7 +210,9 @@ export default function AssignmentsPage() {
                       {StatusDisplayLabels[assignment.subStatus]}
                     </span>
                   </TableCell>
-                  <TableCell className="text-xs">{new Date(assignment.dueDate).toLocaleDateString()}</TableCell>
+                  <TableCell className="text-xs">
+                    {mounted ? new Date(assignment.dueDate).toLocaleDateString() : '...'}
+                  </TableCell>
                   <TableCell className="text-xs text-muted-foreground">
                     {mounted ? new Date(assignment.updatedAt).toLocaleDateString() : '...'}
                   </TableCell>

@@ -38,7 +38,7 @@ import { useParams, useRouter } from "next/navigation"
 import { cn } from "@/lib/utils"
 import Link from "next/link"
 import { useToast } from "@/hooks/use-toast"
-import { MacroStage, SubStatus, StatusDisplayLabels } from "@/app/lib/types"
+import { MacroStage, StatusDisplayLabels } from "@/app/lib/types"
 
 const stages = Object.values(MacroStage);
 
@@ -89,12 +89,12 @@ export default function AssignmentDetailPage() {
 
   if (!mounted) return null
 
-  // Derived team members for display
+  // Derived team members for display from new assignee structure
   const teamMembers = [
-    { id: assignment.assignees.bdId, role: 'Business Development', name: 'Amit Gupta' },
-    { id: assignment.assignees.engineerId, role: 'Lead Engineer', name: 'Rajesh Kumar' },
-    { id: assignment.assignees.chiefId, role: 'Reviewer', name: 'Dr. Mehta' },
-    { id: assignment.assignees.accountsId, role: 'Accounts', name: 'Priya Verma' },
+    { role: 'BD', name: 'Amit Gupta', id: assignment.assignees.bdId },
+    { role: 'Engineer', name: 'Rajesh Kumar', id: assignment.assignees.engineerId },
+    { role: 'Chief', name: 'Dr. Mehta', id: assignment.assignees.chiefId },
+    { role: 'Accounts', name: 'Priya Verma', id: assignment.assignees.accountsId },
   ].filter(m => !!m.id);
 
   return (
@@ -358,7 +358,7 @@ export default function AssignmentDetailPage() {
                       <div className="w-8 h-8 rounded bg-card flex items-center justify-center text-[10px] font-bold border">V{assignment.versionNumber}</div>
                       <div className="flex-1">
                         <p className="text-xs font-bold">Current Working Version</p>
-                        <p className="text-[10px] text-muted-foreground uppercase">{new Date(assignment.updatedAt).toLocaleDateString()} • In Workflow</p>
+                        <p className="text-[10px] text-muted-foreground uppercase">{mounted ? new Date(assignment.updatedAt).toLocaleDateString() : '...'} • In Workflow</p>
                       </div>
                     </div>
                   </CardContent>
