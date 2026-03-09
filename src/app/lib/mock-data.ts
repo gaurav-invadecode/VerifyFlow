@@ -129,6 +129,7 @@ export const mockClients: Client[] = [
 ];
 
 export const mockUsers: User[] = [
+  { id: 'u0', name: 'Admin / Operations', email: 'ops@verifyflow.ai', role: 'admin', status: 'Active', workload: 0, lastLogin: '2024-03-18T12:00:00Z', homeBranch: 'Pune', accessibleBranches: ['Pune', 'Mumbai', 'Bangalore', 'Delhi'] },
   { id: 'u1', name: 'Rajesh Kumar', email: 'rajesh.k@verifyflow.ai', role: 'engineer', status: 'Active', workload: 4, lastLogin: '2024-03-18T10:30:00Z', homeBranch: 'Pune', accessibleBranches: ['Pune'] },
   { id: 'u2', name: 'Sarah Smith', email: 'sarah.s@verifyflow.ai', role: 'engineer', status: 'Active', workload: 2, lastLogin: '2024-03-18T09:15:00Z', homeBranch: 'Mumbai', accessibleBranches: ['Mumbai'] },
   { id: 'u3', name: 'Dr. Mehta', email: 'mehta.d@verifyflow.ai', role: 'chief', status: 'Active', workload: 12, lastLogin: '2024-03-17T16:45:00Z', homeBranch: 'Pune', accessibleBranches: ['Pune', 'Mumbai'] },

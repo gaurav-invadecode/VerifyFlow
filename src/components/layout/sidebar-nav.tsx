@@ -81,6 +81,7 @@ export function SidebarNav() {
   )
 
   const accessibleBranches: Branch[] = user?.accessibleBranches || ['Pune']
+  const isAdmin = user?.role === 'admin' || user?.role === 'director'
 
   return (
     <div className="flex flex-col h-full bg-card dark:bg-black w-64 border-r border-border dark:border-slate-900 shadow-sm font-body transition-colors">
@@ -124,8 +125,8 @@ export function SidebarNav() {
                   {branch}
                 </DropdownMenuItem>
               ))}
-              {accessibleBranches.length <= 1 && (
-                <div className="px-2 py-1.5 text-[10px] text-muted-foreground italic">
+              {(accessibleBranches.length <= 1 && !isAdmin) && (
+                <div className="px-2 py-1.5 text-[10px] text-muted-foreground italic border-t mt-1">
                   Contact admin for cross-branch access.
                 </div>
               )}
