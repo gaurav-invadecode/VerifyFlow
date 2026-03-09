@@ -165,25 +165,27 @@ export default function Dashboard() {
             </CardContent>
           </Card>
 
-          <Card className="border-none shadow-sm">
+          <Card className="border-none shadow-sm flex flex-col">
             <CardHeader>
               <CardTitle className="text-lg font-headline">Resource Intelligence</CardTitle>
               <p className="text-sm text-muted-foreground">Current workload distribution across the team.</p>
             </CardHeader>
-            <CardContent className="h-[250px]">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={utilizationData} layout="vertical">
-                  <XAxis type="number" hide />
-                  <YAxis dataKey="name" type="category" width={80} fontSize={12} axisLine={false} tickLine={false} />
-                  <Tooltip />
-                  <Bar dataKey="usage" radius={[0, 4, 4, 0]} barSize={20}>
-                    {utilizationData.map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={entry.usage > 90 ? '#ef4444' : entry.usage > 70 ? '#f59e0b' : '#10b981'} />
-                    ))}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
-              <div className="mt-4 pt-4 border-t space-y-2">
+            <CardContent className="flex-1 space-y-4">
+              <div className="h-[200px] w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={utilizationData} layout="vertical" margin={{ left: -20, right: 20 }}>
+                    <XAxis type="number" hide />
+                    <YAxis dataKey="name" type="category" width={80} fontSize={12} axisLine={false} tickLine={false} />
+                    <Tooltip />
+                    <Bar dataKey="usage" radius={[0, 4, 4, 0]} barSize={20}>
+                      {utilizationData.map((entry, index) => (
+                        <Cell key={`cell-${index}`} fill={entry.usage > 90 ? '#ef4444' : entry.usage > 70 ? '#f59e0b' : '#10b981'} />
+                      ))}
+                    </Bar>
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+              <div className="mt-auto pt-4 border-t space-y-2">
                 <div className="flex justify-between text-xs">
                   <span className="text-muted-foreground">Capacity Health</span>
                   <span className="font-bold text-green-600">Stable</span>
