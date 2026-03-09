@@ -102,7 +102,7 @@ export const WorkflowMatrix: WorkflowTransitionConfig[] = [
     overrideAllowed: false
   },
 
-  // --- REPORT LIFECYCLE (THE REVIEW PIPELINE) ---
+  // --- REPORT LIFECYCLE ---
   {
     fromStatus: SubStatus.REPORT_PREP,
     toStatus: SubStatus.ANALYST_REVIEW,
@@ -119,6 +119,8 @@ export const WorkflowMatrix: WorkflowTransitionConfig[] = [
     hardBlocks: [],
     overrideAllowed: false
   },
+
+  // --- TECHNICAL REVIEW (CHIEF) ---
   {
     fromStatus: SubStatus.ENGINEER_REVIEW,
     toStatus: SubStatus.CHIEF_REVIEW,
@@ -129,27 +131,9 @@ export const WorkflowMatrix: WorkflowTransitionConfig[] = [
   },
   {
     fromStatus: SubStatus.CHIEF_REVIEW,
-    toStatus: SubStatus.DIRECTOR_REVIEW,
+    toStatus: SubStatus.ESIGN_READY,
     allowedRoles: ['chief', 'admin'],
     prerequisites: [],
-    hardBlocks: [],
-    overrideAllowed: false
-  },
-  {
-    fromStatus: SubStatus.CHIEF_REVIEW,
-    toStatus: SubStatus.PRINT_OK_PENDING,
-    allowedRoles: ['chief', 'admin'],
-    prerequisites: [],
-    hardBlocks: [],
-    overrideAllowed: false
-  },
-  {
-    fromStatus: SubStatus.PRINT_OK_PENDING,
-    toStatus: SubStatus.SIGNED,
-    allowedRoles: ['engineer', 'chief', 'admin'], // Signing engineer or admin
-    prerequisites: [
-      { field: 'printOkStatus', expectedValue: 'Received', errorMessage: 'Client Print-OK is mandatory before signing.' }
-    ],
     hardBlocks: [],
     overrideAllowed: false
   },

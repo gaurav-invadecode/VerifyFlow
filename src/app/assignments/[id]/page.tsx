@@ -52,6 +52,7 @@ const stageLabels: Record<MacroStage, string> = {
   [MacroStage.COMPLIANCE]: 'Compliance',
   [MacroStage.EXECUTION]: 'Execution',
   [MacroStage.REPORT_LIFECYCLE]: 'Reporting',
+  [MacroStage.TECHNICAL_REVIEW]: 'Review',
   [MacroStage.FINANCIAL_DISPATCH]: 'Financial',
   [MacroStage.POST_DELIVERY]: 'Post-Delivery',
   [MacroStage.TERMINAL]: 'Closed'
@@ -115,7 +116,6 @@ export default function AssignmentDetailPage() {
   const handleInitiateEsign = async () => {
     setIsESigning(true)
     try {
-      // 1. AI Integrity Check with regulatory compliant content
       const compliantContent = `
         TECHNICAL VALUATION REPORT
         Job ID: ${assignment.jobNumber}
@@ -153,7 +153,6 @@ export default function AssignmentDetailPage() {
         return
       }
 
-      // 2. Simulate e-Mudhra Gateway Redirect
       toast({
         title: "e-Mudhra Gateway Link",
         description: "Redirecting to secure Aadhaar e-Sign gateway..."
@@ -217,6 +216,7 @@ export default function AssignmentDetailPage() {
         description: "Technical sign-off complete. Moving to e-Sign stage."
       })
       setSubStatus(SubStatus.ESIGN_READY)
+      handleAdvanceStage()
     }, 1500)
   }
 
@@ -301,13 +301,13 @@ export default function AssignmentDetailPage() {
         {/* Workflow Stepper */}
         <div className="relative mb-8 overflow-x-auto pb-4 bg-card p-6 rounded-xl border shadow-sm">
           <div className="flex justify-between min-w-[1000px] px-2">
-            {stages.map((stage, idx) => {
+            {stages.filter(s => s !== MacroStage.TERMINAL).map((stage, idx) => {
               const currentIdx = stages.indexOf(currentMacroStage);
               const isPast = idx < currentIdx
               const isCurrent = idx === currentIdx
               return (
                 <div key={stage} className="flex flex-col items-center flex-1 relative group">
-                  {idx < stages.length - 1 && (
+                  {idx < stages.length - 2 && (
                     <div className={cn(
                       "absolute top-3 left-1/2 w-full h-0.5 z-0 transition-colors",
                       idx < currentIdx ? "bg-primary" : "bg-border"
@@ -371,86 +371,82 @@ export default function AssignmentDetailPage() {
           )}
 
           {currentMacroStage === MacroStage.REPORT_LIFECYCLE && (
-            <div className="space-y-6">
-              {/* Technical Workflow Drafting Section */}
-              <Card className="border-none shadow-md bg-amber-500/5 border-l-4 border-l-amber-500">
-                <CardHeader className="pb-3 flex flex-row items-center justify-between">
-                  <div>
-                    <CardTitle className="text-sm font-bold uppercase tracking-widest">Technical Workflow (Drafting)</CardTitle>
-                    <CardDescription className="text-[10px]">Track reporting milestones and technical capture.</CardDescription>
-                  </div>
-                  <Link href={`/assignments/${assignment.id}/report`}>
-                    <Button size="sm" className="bg-primary text-primary-foreground font-bold uppercase text-[10px] tracking-widest gap-2 shadow-lg shadow-primary/20">
-                      Open Report Workspace <ExternalLink className="w-3 h-3" />
-                    </Button>
-                  </Link>
-                </CardHeader>
-                <CardContent>
-                  <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3">
-                    {draftingChecklist.map((item) => (
-                      <div 
-                        key={item.id} 
-                        onClick={() => toggleDraftingItem(item.id)}
-                        className={cn(
-                          "flex items-center gap-2 p-3 rounded-lg border transition-all cursor-pointer",
-                          item.checked ? "bg-white border-amber-200 shadow-sm" : "bg-muted/50 border-transparent opacity-60"
-                        )}
-                      >
-                        <div className={cn(
-                          "w-4 h-4 rounded-sm border flex items-center justify-center transition-colors",
-                          item.checked ? "bg-primary border-primary text-primary-foreground" : "border-muted-foreground"
-                        )}>
-                          {item.checked && <CheckCircle2 className="w-3 h-3" />}
-                        </div>
-                        <span className="text-[9px] font-bold uppercase tracking-tighter leading-tight">{item.label}</span>
+            <Card className="border-none shadow-md bg-amber-500/5 border-l-4 border-l-amber-500">
+              <CardHeader className="pb-3 flex flex-row items-center justify-between">
+                <div>
+                  <CardTitle className="text-sm font-bold uppercase tracking-widest">Technical Workflow (Drafting)</CardTitle>
+                  <CardDescription className="text-[10px]">Track reporting milestones and technical capture.</CardDescription>
+                </div>
+                <Link href={`/assignments/${assignment.id}/report`}>
+                  <Button size="sm" className="bg-primary text-primary-foreground font-bold uppercase text-[10px] tracking-widest gap-2 shadow-lg shadow-primary/20">
+                    Open Report Workspace <ExternalLink className="w-3 h-3" />
+                  </Button>
+                </Link>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3">
+                  {draftingChecklist.map((item) => (
+                    <div 
+                      key={item.id} 
+                      onClick={() => toggleDraftingItem(item.id)}
+                      className={cn(
+                        "flex items-center gap-2 p-3 rounded-lg border transition-all cursor-pointer",
+                        item.checked ? "bg-white border-amber-200 shadow-sm" : "bg-muted/50 border-transparent opacity-60"
+                      )}
+                    >
+                      <div className={cn(
+                        "w-4 h-4 rounded-sm border flex items-center justify-center transition-colors",
+                        item.checked ? "bg-primary border-primary text-primary-foreground" : "border-muted-foreground"
+                      )}>
+                        {item.checked && <CheckCircle2 className="w-3 h-3" />}
                       </div>
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
+                      <span className="text-[9px] font-bold uppercase tracking-tighter leading-tight">{item.label}</span>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          )}
 
-              {/* Chief Review Panel (Visible if ready for review or approved) */}
-              {subStatus !== SubStatus.SIGNED && (
-                <Card className="border-none shadow-sm bg-primary/10 border-l-4 border-l-primary">
-                  <CardHeader className="pb-3 flex flex-row items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <ShieldCheck className="w-5 h-5 text-primary" />
-                      <CardTitle className="text-sm font-bold uppercase tracking-widest">Chief Engineer Review Panel</CardTitle>
-                    </div>
-                  </CardHeader>
-                  <CardContent className="space-y-6">
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                      <div className="flex items-center space-x-2 p-3 bg-muted rounded border">
-                        <Checkbox id="meth" checked={chiefChecklist.methodology} onCheckedChange={(c) => setChiefChecklist({...chiefChecklist, methodology: !!c})} />
-                        <label htmlFor="meth" className="text-xs font-medium">Methodology OK</label>
-                      </div>
-                      <div className="flex items-center space-x-2 p-3 bg-muted rounded border">
-                        <Checkbox id="comp" checked={chiefChecklist.comparables} onCheckedChange={(c) => setChiefChecklist({...chiefChecklist, comparables: !!c})} />
-                        <label htmlFor="comp" className="text-xs font-medium">Comparables OK</label>
-                      </div>
-                      <div className="flex items-center space-x-2 p-3 bg-muted rounded border">
-                        <Checkbox id="calc" checked={chiefChecklist.calculations} onCheckedChange={(c) => setChiefChecklist({...chiefChecklist, calculations: !!c})} />
-                        <label htmlFor="calc" className="text-xs font-medium">Calculations OK</label>
-                      </div>
-                      <div className="flex items-center space-x-2 p-3 bg-muted rounded border">
-                        <Checkbox id="disc" checked={chiefChecklist.disclosures} onCheckedChange={(c) => setChiefChecklist({...chiefChecklist, disclosures: !!c})} />
-                        <label htmlFor="disc" className="text-xs font-medium">Disclosures OK</label>
-                      </div>
-                    </div>
-                    <div className="flex gap-3">
-                      <Button className="flex-1 bg-green-600 hover:bg-green-700 text-white font-bold" onClick={handleApproveDraft} disabled={isApproving}>
-                        {isApproving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <FileCheck className="w-4 h-4 mr-2" />}
-                        APPROVE FOR E-SIGN
-                      </Button>
-                      <Button variant="outline" className="flex-1 border-destructive text-destructive hover:bg-destructive/10" onClick={handleSendBack} disabled={isSendingBack}>
-                        {isSendingBack ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <History className="w-4 h-4 mr-2" />}
-                        SEND BACK
-                      </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              )}
-            </div>
+          {currentMacroStage === MacroStage.TECHNICAL_REVIEW && (
+            <Card className="border-none shadow-sm bg-primary/10 border-l-4 border-l-primary">
+              <CardHeader className="pb-3 flex flex-row items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <ShieldCheck className="w-5 h-5 text-primary" />
+                  <CardTitle className="text-sm font-bold uppercase tracking-widest">Chief Engineer Review Panel</CardTitle>
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-6">
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                  <div className="flex items-center space-x-2 p-3 bg-muted rounded border">
+                    <Checkbox id="meth" checked={chiefChecklist.methodology} onCheckedChange={(c) => setChiefChecklist({...chiefChecklist, methodology: !!c})} />
+                    <label htmlFor="meth" className="text-xs font-medium">Methodology OK</label>
+                  </div>
+                  <div className="flex items-center space-x-2 p-3 bg-muted rounded border">
+                    <Checkbox id="comp" checked={chiefChecklist.comparables} onCheckedChange={(c) => setChiefChecklist({...chiefChecklist, comparables: !!c})} />
+                    <label htmlFor="comp" className="text-xs font-medium">Comparables OK</label>
+                  </div>
+                  <div className="flex items-center space-x-2 p-3 bg-muted rounded border">
+                    <Checkbox id="calc" checked={chiefChecklist.calculations} onCheckedChange={(c) => setChiefChecklist({...chiefChecklist, calculations: !!c})} />
+                    <label htmlFor="calc" className="text-xs font-medium">Calculations OK</label>
+                  </div>
+                  <div className="flex items-center space-x-2 p-3 bg-muted rounded border">
+                    <Checkbox id="disc" checked={chiefChecklist.disclosures} onCheckedChange={(c) => setChiefChecklist({...chiefChecklist, disclosures: !!c})} />
+                    <label htmlFor="disc" className="text-xs font-medium">Disclosures OK</label>
+                  </div>
+                </div>
+                <div className="flex gap-3">
+                  <Button className="flex-1 bg-green-600 hover:bg-green-700 text-white font-bold" onClick={handleApproveDraft} disabled={isApproving}>
+                    {isApproving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <FileCheck className="w-4 h-4 mr-2" />}
+                    APPROVE FOR E-SIGN
+                  </Button>
+                  <Button variant="outline" className="flex-1 border-destructive text-destructive hover:bg-destructive/10" onClick={handleSendBack} disabled={isSendingBack}>
+                    {isSendingBack ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <History className="w-4 h-4 mr-2" />}
+                    SEND BACK
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
           )}
 
           {subStatus === SubStatus.ESIGN_READY && (
