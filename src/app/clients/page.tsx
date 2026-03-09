@@ -21,24 +21,83 @@ import {
   Mail, 
   Phone, 
   ShieldCheck, 
-  AlertTriangle 
+  AlertTriangle,
+  Loader2,
+  Plus
 } from "lucide-react"
 import { mockClients } from "../lib/mock-data"
 import { cn } from "@/lib/utils"
+import { 
+  Dialog, 
+  DialogContent, 
+  DialogHeader, 
+  DialogTitle, 
+  DialogDescription, 
+  DialogFooter
+} from "@/components/ui/dialog"
+import { Label } from "@/components/ui/label"
+import { useToast } from "@/hooks/use-toast"
+import { Client } from "../lib/types"
 
 export default function ClientMasterPage() {
+  const { toast } = useToast()
   const [mounted, setMounted] = useState(false)
   const [searchTerm, setSearchTerm] = useState("")
+  const [clients, setClients] = useState<Client[]>(mockClients)
+  const [isAddDialogOpen, setIsAddDialogOpen] = useState(false)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  
+  const [newClient, setNewClient] = useState({
+    company: "",
+    name: "",
+    email: "",
+    phone: ""
+  })
 
   useEffect(() => {
     setMounted(true)
   }, [])
 
-  const filteredClients = mockClients.filter(client => 
+  const filteredClients = clients.filter(client => 
     client.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
     client.company?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     client.email.toLowerCase().includes(searchTerm.toLowerCase())
   )
+
+  const handleAddClient = () => {
+    if (!newClient.company || !newClient.name || !newClient.email || !newClient.phone) {
+      toast({
+        variant: "destructive",
+        title: "Mandatory Fields Missing",
+        description: "Please provide Company, Contact Person, Email, and Phone."
+      })
+      return
+    }
+
+    setIsSubmitting(true)
+    
+    // Simulate API call
+    setTimeout(() => {
+      const clientToAdd: Client = {
+        id: `c-${Date.now()}`,
+        company: newClient.company,
+        name: newClient.name,
+        email: newClient.email,
+        phone: newClient.phone,
+        tenantId: 't1'
+      }
+
+      setClients([clientToAdd, ...clients])
+      setIsSubmitting(false)
+      setIsAddDialogOpen(false)
+      setNewClient({ company: "", name: "", email: "", phone: "" })
+      
+      toast({
+        title: "Client Registered",
+        description: `${clientToAdd.company} has been added to the master directory.`
+      })
+    }, 1000)
+  }
 
   if (!mounted) return null
 
@@ -54,7 +113,7 @@ export default function ClientMasterPage() {
             </div>
             <p className="text-muted-foreground">Central directory of corporate entities and primary contacts.</p>
           </div>
-          <Button className="gap-2 bg-primary">
+          <Button className="gap-2 bg-primary text-primary-foreground font-bold h-11 px-6 shadow-lg shadow-primary/20" onClick={() => setIsAddDialogOpen(true)}>
             <UserPlus className="w-4 h-4" /> Add New Client
           </Button>
         </header>
@@ -63,31 +122,31 @@ export default function ClientMasterPage() {
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input 
-              className="pl-10" 
+              className="pl-10 h-11 bg-card border-border shadow-sm" 
               placeholder="Search by company name, contact, or email..." 
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
-          <Button variant="outline" className="gap-2">
+          <Button variant="outline" className="gap-2 h-11 font-bold uppercase text-[10px] tracking-widest">
             <Filter className="w-4 h-4" /> Filter by Type
           </Button>
         </div>
 
-        <div className="bg-card rounded-lg border shadow-sm">
+        <div className="bg-card rounded-xl border shadow-sm overflow-hidden">
           <Table>
-            <TableHeader>
+            <TableHeader className="bg-muted/50">
               <TableRow>
-                <TableHead>Entity / Company</TableHead>
-                <TableHead>Primary Contact</TableHead>
-                <TableHead>Engagement History</TableHead>
-                <TableHead>Conflict Check</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
+                <TableHead className="text-[10px] font-bold uppercase tracking-widest">Entity / Company</TableHead>
+                <TableHead className="text-[10px] font-bold uppercase tracking-widest">Primary Contact</TableHead>
+                <TableHead className="text-[10px] font-bold uppercase tracking-widest">Engagement History</TableHead>
+                <TableHead className="text-[10px] font-bold uppercase tracking-widest">Conflict Check</TableHead>
+                <TableHead className="text-right text-[10px] font-bold uppercase tracking-widest">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {filteredClients.map((client) => (
-                <TableRow key={client.id} className="hover:bg-secondary/5">
+                <TableRow key={client.id} className="hover:bg-secondary/5 border-border">
                   <TableCell>
                     <div className="flex flex-col">
                       <span className="font-bold text-sm text-primary">{client.company || 'Private Individual'}</span>
@@ -118,13 +177,88 @@ export default function ClientMasterPage() {
                     </div>
                   </TableCell>
                   <TableCell className="text-right">
-                    <Button variant="ghost" size="sm" className="font-bold text-primary">View History</Button>
+                    <Button variant="ghost" size="sm" className="font-bold text-primary text-xs uppercase tracking-widest hover:bg-primary/10">View History</Button>
                   </TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
         </div>
+
+        <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
+          <DialogContent className="sm:max-w-[500px]">
+            <DialogHeader>
+              <DialogTitle className="text-xl font-headline flex items-center gap-2">
+                <Building2 className="w-5 h-5 text-primary" /> Register New Client
+              </DialogTitle>
+              <DialogDescription>
+                Add a new entity to the master database for assignment linking and conflict checks.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="grid gap-6 py-6">
+              <div className="space-y-2">
+                <Label htmlFor="company" className="text-[10px] font-bold uppercase text-muted-foreground">Entity / Company Name</Label>
+                <Input 
+                  id="company" 
+                  placeholder="e.g. Skyline Infrastructure Ltd." 
+                  className="h-10" 
+                  value={newClient.company}
+                  onChange={(e) => setNewClient({ ...newClient, company: e.target.value })}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="name" className="text-[10px] font-bold uppercase text-muted-foreground">Primary Contact Person</Label>
+                <Input 
+                  id="name" 
+                  placeholder="e.g. John Doe" 
+                  className="h-10" 
+                  value={newClient.name}
+                  onChange={(e) => setNewClient({ ...newClient, name: e.target.value })}
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="email" className="text-[10px] font-bold uppercase text-muted-foreground">Work Email</Label>
+                  <Input 
+                    id="email" 
+                    type="email" 
+                    placeholder="contact@client.com" 
+                    className="h-10" 
+                    value={newClient.email}
+                    onChange={(e) => setNewClient({ ...newClient, email: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="phone" className="text-[10px] font-bold uppercase text-muted-foreground">Phone Number</Label>
+                  <Input 
+                    id="phone" 
+                    placeholder="+91..." 
+                    className="h-10" 
+                    value={newClient.phone}
+                    onChange={(e) => setNewClient({ ...newClient, phone: e.target.value })}
+                  />
+                </div>
+              </div>
+              <div className="p-4 bg-primary/5 rounded-lg border border-primary/10 flex gap-3">
+                <ShieldCheck className="w-5 h-5 text-primary shrink-0 mt-0.5" />
+                <p className="text-[10px] text-muted-foreground leading-relaxed">
+                  Registering a new client automatically triggers a background independence check against active assignments.
+                </p>
+              </div>
+            </div>
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setIsAddDialogOpen(false)}>Cancel</Button>
+              <Button 
+                onClick={handleAddClient} 
+                disabled={isSubmitting}
+                className="bg-primary text-primary-foreground h-10 px-8 font-bold uppercase text-xs tracking-widest gap-2"
+              >
+                {isSubmitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
+                Add to Master
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </main>
     </div>
   )
