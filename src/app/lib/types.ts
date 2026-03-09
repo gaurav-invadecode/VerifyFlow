@@ -8,7 +8,37 @@ export type AssignmentStatus =
   | 'Report Preparation'
   | 'Review & Sign'
   | 'Dispatch & Invoice'
-  | 'Closed';
+  | 'Post-Delivery'
+  | 'Closed'
+  | 'Archived';
+
+export type AssignmentSubStatus =
+  | 'Intake'
+  | 'Quote Revision Requested'
+  | 'Quote Rejected'
+  | 'Quote Lost'
+  | 'Awaiting Advance'
+  | 'KYC Pending'
+  | 'KYC Reupload Required'
+  | 'Documents Pending'
+  | 'Assignment Initiated'
+  | 'Scope Variation Pending'
+  | 'Site Visit Planned'
+  | 'Data Captured'
+  | 'Drafting'
+  | 'Analyst Review'
+  | 'Engineer Review'
+  | 'Chief Engineer Review'
+  | 'Director Review'
+  | 'Client Print-OK Pending'
+  | 'Signed'
+  | 'Invoice Raised'
+  | 'Payment Pending'
+  | 'Payment Received'
+  | 'Dispatch Ready'
+  | 'Dispatched'
+  | 'Addendum In Progress'
+  | 'Archived';
 
 export type LeadStatus = 'New' | 'Contacted' | 'Quoted' | 'Won' | 'Lost';
 export type CompanyType = 'Individual' | 'Company' | 'Bank';
@@ -51,19 +81,33 @@ export type ServiceLine =
 
 export interface Assignment {
   id: string;
+  jobNumber: string; // Professional format: VF/2024/RE/001
   title: string;
   clientId: string;
   clientName: string;
   assetType: ServiceLine;
   status: AssignmentStatus;
+  subStatus: AssignmentSubStatus;
   team: TeamMember[];
+  primaryAssigneeId: string;
+  reviewerId?: string;
+  signatoryId?: string;
   createdAt: string;
   updatedAt: string;
+  dueDate: string;
+  priority: 'Low' | 'Medium' | 'High' | 'Critical';
   estimatedFee: number;
   advancePaid: boolean;
   hsnCode?: string;
   watermarkStatus: 'DRAFT WATERMARKED' | 'FINAL CLEAN';
-  version: string;
+  version: number;
+  isLocked: boolean;
+  printOkStatus: 'Pending' | 'Received' | 'Disputed';
+  dispatchStatus: 'Pending' | 'Ready' | 'Dispatched';
+  invoiceStatus: 'Not Raised' | 'Raised' | 'Payment Pending' | 'Paid';
+  paymentStatus: 'Pending' | 'Partial' | 'Full';
+  lastAuditHash: string;
+  tenantId: string;
   comments?: AssignmentComment[];
   siteVisit?: {
     visitDate?: string;
@@ -93,12 +137,16 @@ export interface AssignmentComment {
 export interface AuditLogEntry {
   id: string;
   assignmentId: string;
+  userId: string;
   userName: string;
+  userRole: string;
   action: string;
   timestamp: string;
   details: string;
-  beforeValue?: string;
-  afterValue?: string;
+  previousState?: any;
+  currentState?: any;
+  diff?: any;
+  integrityHash: string;
 }
 
 export interface Client {
@@ -113,10 +161,26 @@ export interface AssignmentDocument {
   id: string;
   assignmentId: string;
   name: string;
-  type: string;
-  status: 'Pending' | 'Uploaded' | 'Verified' | 'Follow-up';
+  type: 'KYC' | 'Title' | 'SOP' | 'Financial' | 'Historical' | 'Report';
+  status: 'Pending' | 'Uploaded' | 'Verified' | 'Flagged' | 'Follow-up';
   ocrStatus: 'Not Started' | 'In Progress' | 'Completed' | 'Failed';
   version: number;
+  fileHash: string;
+  url: string;
+  uploadedBy: string;
+  timestamp: string;
+}
+
+export interface ReportVersion {
+  id: string;
+  assignmentId: string;
+  versionNumber: number;
+  type: 'Draft' | 'Final' | 'Addendum';
+  status: 'Pending' | 'Approved' | 'Signed';
+  fileHash: string;
+  url: string;
+  createdBy: string;
+  timestamp: string;
 }
 
 export interface Quotation {
