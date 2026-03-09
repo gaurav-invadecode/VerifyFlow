@@ -1,24 +1,43 @@
 
-import { Assignment, Lead, Client, AssignmentDocument, Quotation, AuditLogEntry } from './types';
+import { Assignment, Lead, Client, Quotation, AuditLogEntry, MacroStage, SubStatus } from './types';
 
 export const mockAssignments: Assignment[] = [
   {
     id: 'a1',
+    jobNumber: 'VF/2024/RE/001',
     title: 'Commercial Complex Valuation - Sector 45',
     clientId: 'c1',
     clientName: 'Global Tech Corp',
     assetType: 'Building',
-    status: 'Dispatch & Invoice',
-    version: '1.0',
-    watermarkStatus: 'FINAL CLEAN',
-    team: [
-      { userId: 'u1', name: 'Rajesh Kumar', role: 'Lead Engineer', workloadCount: 4 },
-      { userId: 'u3', name: 'Dr. Mehta', role: 'Reviewer', workloadCount: 12 }
-    ],
+    macroStage: MacroStage.FINANCIAL_DISPATCH,
+    subStatus: SubStatus.DISPATCH_READY,
+    isLocked: true,
+    versionNumber: 1,
+    lastAuditHash: '0xabc123',
+    kycStatus: 'VERIFIED',
+    mandatoryDocsCompletion: 100,
+    complianceFlagsOpen: 0,
+    activeQueryCount: 1,
+    reviewLevel: 'STANDARD',
+    currentHolderId: 'u6',
+    assignees: {
+      bdId: 'u8',
+      engineerId: 'u1',
+      chiefId: 'u3',
+      accountsId: 'u6'
+    },
     createdAt: '2024-03-01T10:00:00Z',
     updatedAt: '2024-03-15T14:30:00Z',
+    priority: 'High',
+    dueDate: '2024-03-20T17:00:00Z',
+    printOkStatus: 'Received',
+    dispatchStatus: 'Ready',
+    invoiceStatus: 'Raised',
+    paymentStatus: 'Partial',
+    financialHold: false,
     estimatedFee: 15000,
     advancePaid: true,
+    tenantId: 't1',
     siteVisit: {
       checklist: [
         { task: 'External boundary verification', completed: true },
@@ -40,41 +59,44 @@ export const mockAssignments: Assignment[] = [
   },
   {
     id: 'a2',
+    jobNumber: 'VF/2024/PM/002',
     title: 'Industrial Plant Machinery Assessment',
     clientId: 'c2',
     clientName: 'Greenfield Real Estate',
     assetType: 'Plant & Machinery',
-    status: 'Site & Data',
-    version: '0.4',
-    watermarkStatus: 'DRAFT WATERMARKED',
-    team: [
-      { userId: 'u2', name: 'Sarah Smith', role: 'Lead Engineer', workloadCount: 2 }
-    ],
+    macroStage: MacroStage.EXECUTION,
+    subStatus: SubStatus.SITE_VISIT,
+    isLocked: false,
+    versionNumber: 0,
+    lastAuditHash: '0xdef456',
+    kycStatus: 'PENDING',
+    mandatoryDocsCompletion: 60,
+    complianceFlagsOpen: 0,
+    activeQueryCount: 0,
+    reviewLevel: 'COMPLEX',
+    currentHolderId: 'u2',
+    assignees: {
+      bdId: 'u8',
+      engineerId: 'u2',
+    },
     createdAt: '2024-03-05T09:00:00Z',
     updatedAt: '2024-03-11T11:00:00Z',
+    priority: 'Medium',
+    dueDate: '2024-03-25T17:00:00Z',
+    printOkStatus: 'Pending',
+    dispatchStatus: 'Pending',
+    invoiceStatus: 'Not Raised',
+    paymentStatus: 'Pending',
+    financialHold: false,
     estimatedFee: 25000,
     advancePaid: false,
+    tenantId: 't1',
     siteVisit: {
       checklist: [
         { task: 'Machine serial number verification', completed: false },
         { task: 'Operational capacity check', completed: false }
       ]
     }
-  },
-  {
-    id: 'a3',
-    title: 'Securities Valuation - Metro Bank Portfolio',
-    clientId: 'c4',
-    clientName: 'Metro Finance Group',
-    assetType: 'Securities',
-    status: 'Lead',
-    version: '0.1',
-    watermarkStatus: 'DRAFT WATERMARKED',
-    team: [],
-    createdAt: '2024-03-18T10:00:00Z',
-    updatedAt: '2024-03-18T10:00:00Z',
-    estimatedFee: 5000,
-    advancePaid: false,
   }
 ];
 
@@ -86,13 +108,13 @@ export const mockLeads: Lead[] = [
     email: 'amit@skyline.in',
     phone: '+91 98765 43210',
     source: 'Website',
+    sourceAttribution: 'Google Ads March Campaign',
     status: 'Quoted',
-    companyType: 'Company',
     assetType: 'Building',
-    purpose: 'Bank Finance',
-    regulatoryBody: 'IBBI',
-    deliverableFormat: 'Detailed Narrative Report',
     requirements: 'Full valuation of 50-acre IT park for bank financing.',
+    regulatoryBody: 'IBBI',
+    conflictCheckResult: 'CLEAR',
+    engagementReady: false,
     createdAt: '2024-03-10T09:00:00Z',
     updatedAt: '2024-03-12T11:00:00Z',
     assignedToName: 'Sarah Smith'
@@ -100,9 +122,9 @@ export const mockLeads: Lead[] = [
 ];
 
 export const mockClients: Client[] = [
-  { id: 'c1', name: 'Global Tech Corp', email: 'contact@globaltech.com', phone: '+1234567890', company: 'Global Tech Corp' },
-  { id: 'c2', name: 'Greenfield Real Estate', email: 'info@greenfield.re', phone: '+1987654321', company: 'Greenfield Real Estate' },
-  { id: 'c4', name: 'Metro Finance Group', email: 'deals@metrofinance.com', phone: '+1122334455', company: 'Metro Finance Group' },
+  { id: 'c1', name: 'Global Tech Corp', email: 'contact@globaltech.com', phone: '+1234567890', company: 'Global Tech Corp', tenantId: 't1' },
+  { id: 'c2', name: 'Greenfield Real Estate', email: 'info@greenfield.re', phone: '+1987654321', company: 'Greenfield Real Estate', tenantId: 't1' },
+  { id: 'c4', name: 'Metro Finance Group', email: 'deals@metrofinance.com', phone: '+1122334455', company: 'Metro Finance Group', tenantId: 't1' },
 ];
 
 export const mockQuotations: Quotation[] = [
@@ -110,6 +132,7 @@ export const mockQuotations: Quotation[] = [
     id: 'q1',
     leadId: 'l1',
     version: 1,
+    revisionCount: 0,
     totalAmount: '$12,500',
     status: 'Sent',
     createdAt: '2024-03-11T10:00:00Z',
@@ -118,19 +141,6 @@ export const mockQuotations: Quotation[] = [
       { service: 'Market Analysis', amount: '$4,000' },
       { service: 'Valuation Report', amount: '$7,000' }
     ]
-  },
-  {
-    id: 'q2',
-    leadId: 'l1',
-    version: 2,
-    totalAmount: '$11,800',
-    status: 'Draft',
-    createdAt: '2024-03-12T14:00:00Z',
-    feeBreakdown: [
-      { service: 'Site Inspection', amount: '$1,500' },
-      { service: 'Market Analysis', amount: '$3,500' },
-      { service: 'Valuation Report', amount: '$6,800' }
-    ]
   }
 ];
 
@@ -138,28 +148,21 @@ export const mockAuditLogs: AuditLogEntry[] = [
   {
     id: 'log1',
     assignmentId: 'a1',
+    entityType: 'ASSIGNMENT',
+    entityVersion: 1,
     userName: 'Rajesh Kumar',
+    actor: { id: 'u1', name: 'Rajesh Kumar', role: 'engineer' },
     action: 'Status Change',
+    eventType: 'STATUS_CHANGE',
     timestamp: '2024-03-15T14:30:00Z',
     details: 'Moved from Report Preparation to Dispatch & Invoice',
-    beforeValue: 'Report Preparation',
-    afterValue: 'Dispatch & Invoice'
-  },
-  {
-    id: 'log2',
-    assignmentId: 'a1',
-    userName: 'Dr. Mehta',
-    action: 'Report Approved',
-    timestamp: '2024-03-15T12:00:00Z',
-    details: 'Technical review completed with no non-conformities.'
-  },
-  {
-    id: 'log3',
-    assignmentId: 'a2',
-    userName: 'Sarah Smith',
-    action: 'Document Upload',
-    timestamp: '2024-03-11T11:00:00Z',
-    details: 'Uploaded Title Deed for Industrial Plant.'
+    beforeValue: 'REPORT_PREP',
+    afterValue: 'DISPATCH_READY',
+    previousHash: '0x000',
+    integrityHash: '0xabc123',
+    overrideFlag: false,
+    systemGenerated: false,
+    sourceModule: 'WorkflowEngine'
   }
 ];
 
@@ -171,13 +174,5 @@ export const mockComparables = [
     distance: '0.8 km',
     price: '$4,200/sqft',
     assetType: 'Commercial'
-  },
-  {
-    id: 'comp2',
-    address: 'Industrial Area Phase II, Plot 89',
-    saleDate: 'Nov 2023',
-    distance: '1.2 km',
-    price: '$2,800/sqft',
-    assetType: 'Industrial'
   }
 ];
