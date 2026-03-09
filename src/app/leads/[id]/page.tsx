@@ -1,10 +1,9 @@
-
 "use client"
 
 import { useState, useEffect } from "react"
 import { SidebarNav } from "@/components/layout/sidebar-nav"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { 
   ArrowLeft, 
@@ -16,23 +15,30 @@ import {
   CheckCircle2, 
   AlertTriangle,
   Send,
-  Loader2
+  Loader2,
+  XCircle,
+  MessageSquare,
+  Zap,
+  CheckCircle
 } from "lucide-react"
 import { mockLeads, mockQuotations, mockClients } from "../../lib/mock-data"
 import { useParams, useRouter } from "next/navigation"
 import Link from "next/link"
 import { cn } from "@/lib/utils"
 import { aiFeeProposalDrafting, AiFeeProposalDraftingOutput } from "@/ai/flows/ai-fee-proposal-drafting-flow"
+import { useToast } from "@/hooks/use-toast"
 
 export default function LeadDetailPage() {
   const params = useParams()
   const router = useRouter()
+  const { toast } = useToast()
   const lead = mockLeads.find(l => l.id === params.id) || mockLeads[0]
   const leadQuotes = mockQuotations.filter(q => q.leadId === lead.id)
 
   const [mounted, setMounted] = useState(false)
   const [isGenerating, setIsGenerating] = useState(false)
   const [aiDraft, setAiDraft] = useState<AiFeeProposalDraftingOutput | null>(null)
+  const [quoteStatus, setQuoteStatus] = useState<string>("Sent")
 
   useEffect(() => {
     setMounted(true)
@@ -54,11 +60,29 @@ export default function LeadDetailPage() {
     }
   }
 
+  // Simulations for Client Response
+  const handleClientAccept = () => {
+    setQuoteStatus("Accepted")
+    toast({ title: "Quotation Accepted", description: "Client has provided digital approval." })
+  }
+
+  const handleClientNegotiate = () => {
+    setQuoteStatus("Negotiating")
+    toast({ title: "Revision Requested", description: "Client has requested a fee adjustment." })
+  }
+
+  const handleClientReject = () => {
+    setQuoteStatus("Rejected")
+    toast({ title: "Lead Lost", description: "Client has rejected the proposal." })
+  }
+
   // Conflict Check Logic
   const conflictHits = mockClients.filter(c => 
     c.name.toLowerCase().includes(lead.clientName.toLowerCase()) || 
     c.company?.toLowerCase().includes(lead.clientName.toLowerCase())
   )
+
+  if (!mounted) return null
 
   return (
     <div className="flex h-screen overflow-hidden bg-background">
@@ -81,7 +105,12 @@ export default function LeadDetailPage() {
             </div>
             <div className="flex gap-2">
               <Button variant="outline" className="text-destructive hover:bg-destructive/10">Mark Lost</Button>
-              <Button className="bg-green-600 hover:bg-green-700">Win Lead & Convert to Job</Button>
+              <Button className={cn(
+                "bg-green-600 hover:bg-green-700 font-bold uppercase text-xs tracking-widest h-10",
+                quoteStatus !== 'Accepted' && "opacity-50 grayscale cursor-not-allowed"
+              )} disabled={quoteStatus !== 'Accepted'}>
+                Win Lead & Convert to Job
+              </Button>
             </div>
           </div>
         </header>
@@ -111,7 +140,7 @@ export default function LeadDetailPage() {
                     </div>
                     <div className="p-4 rounded border">
                       <p className="text-[10px] font-bold text-muted-foreground uppercase">Created On</p>
-                      <p className="text-sm font-medium">{mounted ? new Date(lead.createdAt).toLocaleDateString() : '...'}</p>
+                      <p className="text-sm font-medium">{new Date(lead.createdAt).toLocaleDateString()}</p>
                     </div>
                   </div>
                 </CardContent>
@@ -131,7 +160,7 @@ export default function LeadDetailPage() {
                         {conflictHits.length} matching entity/entities found in existing client database. 
                         Review required before quoting.
                       </p>
-                      <Button variant="outline" size="sm" className="w-full text-red-700 border-red-300">
+                      <Button variant="outline" size="sm" className="w-full text-red-700 border-red-300 font-bold uppercase text-[10px]">
                         View Matches
                       </Button>
                     </div>
@@ -150,10 +179,35 @@ export default function LeadDetailPage() {
           <TabsContent value="quotations">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               <div className="space-y-6">
+                {/* Quotation response simulation */}
+                <Card className="border-accent/20 bg-accent/5">
+                  <CardHeader>
+                    <div className="flex items-center gap-2 text-accent">
+                      <Zap className="w-5 h-5" />
+                      <CardTitle className="text-sm font-bold uppercase tracking-widest">Simulation: Client Response (Steps 4a/b/c)</CardTitle>
+                    </div>
+                    <CardDescription className="text-[10px]">Simulate client portal interactions for the prototype.</CardDescription>
+                  </CardHeader>
+                  <CardContent className="grid grid-cols-3 gap-3">
+                    <Button variant="outline" className="flex flex-col gap-1 h-auto py-3 border-green-200 hover:bg-green-50" onClick={handleClientAccept}>
+                      <CheckCircle className="w-4 h-4 text-green-600" />
+                      <span className="text-[9px] font-bold uppercase">4a: Accept</span>
+                    </Button>
+                    <Button variant="outline" className="flex flex-col gap-1 h-auto py-3 border-blue-200 hover:bg-blue-50" onClick={handleClientNegotiate}>
+                      <MessageSquare className="w-4 h-4 text-blue-600" />
+                      <span className="text-[9px] font-bold uppercase">4b: Negotiate</span>
+                    </Button>
+                    <Button variant="outline" className="flex flex-col gap-1 h-auto py-3 border-red-200 hover:bg-red-50" onClick={handleClientReject}>
+                      <XCircle className="w-4 h-4 text-red-600" />
+                      <span className="text-[9px] font-bold uppercase">4c: Reject</span>
+                    </Button>
+                  </CardContent>
+                </Card>
+
                 <Card>
                   <CardHeader className="flex flex-row items-center justify-between">
                     <CardTitle className="text-lg font-headline">Version History</CardTitle>
-                    <Button size="sm" onClick={runAiDrafting} disabled={isGenerating}>
+                    <Button size="sm" onClick={runAiDrafting} disabled={isGenerating} className="bg-primary hover:bg-primary/90">
                       {isGenerating ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Bot className="w-4 h-4 mr-2" />}
                       Generate AI Draft
                     </Button>
@@ -171,13 +225,21 @@ export default function LeadDetailPage() {
                             <FileText className="w-5 h-5 text-muted-foreground" />
                             <div>
                               <p className="text-sm font-bold">Quotation V{q.version}</p>
-                              <p className="text-[10px] text-muted-foreground">Issued: {mounted ? new Date(q.createdAt).toLocaleDateString() : '...'}</p>
+                              <p className="text-[10px] text-muted-foreground">Issued: {new Date(q.createdAt).toLocaleDateString()}</p>
                             </div>
                           </div>
                           <div className="flex items-center gap-3">
                             <span className="text-xs font-bold text-primary">{q.totalAmount}</span>
-                            <span className="text-[10px] px-2 py-0.5 rounded bg-blue-100 text-blue-800 uppercase font-bold">{q.status}</span>
-                            <Button variant="ghost" size="sm">View</Button>
+                            <Badge variant="outline" className={cn(
+                              "text-[9px] uppercase font-bold",
+                              quoteStatus === 'Accepted' ? "bg-green-100 text-green-700 border-green-200" :
+                              quoteStatus === 'Negotiating' ? "bg-blue-100 text-blue-700 border-blue-200" :
+                              quoteStatus === 'Rejected' ? "bg-red-100 text-red-700 border-red-200" :
+                              "bg-slate-100 text-slate-700"
+                            )}>
+                              {quoteStatus}
+                            </Badge>
+                            <Button variant="ghost" size="sm" className="text-[10px] font-bold uppercase">View</Button>
                           </div>
                         </div>
                       ))}
@@ -217,10 +279,10 @@ export default function LeadDetailPage() {
                       <span className="text-lg font-bold text-primary">{aiDraft.estimatedTotal}</span>
                     </div>
                     <div className="flex gap-2 justify-end">
-                      <Button variant="outline" size="sm" className="gap-2">
+                      <Button variant="outline" size="sm" className="gap-2 text-[10px] font-bold uppercase">
                         Edit Locally
                       </Button>
-                      <Button size="sm" className="bg-accent hover:opacity-90 gap-2">
+                      <Button size="sm" className="bg-accent hover:opacity-90 gap-2 text-[10px] font-bold uppercase px-6">
                         <Send className="w-3 h-3" /> Approve & Send to Client
                       </Button>
                     </div>

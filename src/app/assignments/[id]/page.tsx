@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useEffect } from "react"
@@ -6,7 +5,6 @@ import { SidebarNav } from "@/components/layout/sidebar-nav"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
@@ -32,7 +30,6 @@ import {
   Archive,
   Zap,
   Loader2,
-  FileSearch,
   Lock,
   Stamp,
   CreditCard,
@@ -42,8 +39,12 @@ import {
   Mail,
   History,
   FileCheck,
-  ArrowUpRight,
-  UserPlus
+  UserPlus,
+  Calendar,
+  Users,
+  MapPin,
+  Camera,
+  Search
 } from "lucide-react"
 import { mockAssignments } from "../../lib/mock-data"
 import { useParams, useRouter } from "next/navigation"
@@ -94,6 +95,13 @@ export default function AssignmentDetailPage() {
     setCurrentStageIndex(stages.length - 1)
   }
 
+  const handleAdvanceStage = () => {
+    if (currentStageIndex < stages.length - 1) {
+      setCurrentStageIndex(currentStageIndex + 1)
+      toast({ title: "Workflow Advanced", description: `Moved to ${stages[currentStageIndex + 1]}` })
+    }
+  }
+
   if (!mounted) return null
 
   return (
@@ -123,7 +131,7 @@ export default function AssignmentDetailPage() {
           </div>
         </header>
 
-        {/* Workflow Stepper - Improved for responsiveness and visibility */}
+        {/* Workflow Stepper */}
         <div className="relative mb-8 overflow-x-auto pb-4 scrollbar-hide bg-white p-6 rounded-xl border shadow-sm">
           <div className="flex justify-between min-w-[1000px] px-2">
             {stages.map((stage, idx) => {
@@ -138,11 +146,11 @@ export default function AssignmentDetailPage() {
                     )} />
                   )}
                   <div className={cn(
-                    "w-6 h-6 rounded-full flex items-center justify-center z-10 border-2 transition-all duration-300 text-[10px] font-bold",
+                    "w-6 h-6 rounded-full flex items-center justify-center z-10 border-2 transition-all duration-300 text-[10px] font-bold cursor-pointer hover:scale-110",
                     isPast ? "bg-amber-500 border-amber-500 text-slate-900" :
                     isCurrent ? "bg-white border-amber-500 text-amber-500 shadow-md scale-110" :
                     "bg-white border-slate-200 text-slate-400"
-                  )}>
+                  )} onClick={() => setCurrentStageIndex(idx)}>
                     {isPast ? <CheckCircle2 className="w-3.5 h-3.5" /> : idx + 1}
                   </div>
                   <span className={cn(
@@ -159,36 +167,136 @@ export default function AssignmentDetailPage() {
 
         {/* Dynamic Context-Aware Stage Actions Panel */}
         <div className="mb-8 space-y-4">
-          <div className="flex items-center gap-2 mb-2">
-            <Zap className="w-4 h-4 text-amber-500" />
-            <h3 className="text-xs font-bold uppercase tracking-widest text-slate-500">Current Stage Actions: {stages[currentStageIndex]}</h3>
+          <div className="flex items-center justify-between mb-2">
+            <div className="flex items-center gap-2">
+              <Zap className="w-4 h-4 text-amber-500" />
+              <h3 className="text-xs font-bold uppercase tracking-widest text-slate-500">
+                Action Workspace: {stages[currentStageIndex]}
+              </h3>
+            </div>
+            {currentStageIndex < stages.length - 1 && (
+              <Button variant="ghost" size="sm" className="text-[10px] font-bold uppercase text-amber-600" onClick={handleAdvanceStage}>
+                Next Stage: {stages[currentStageIndex + 1]} <Zap className="w-3 h-3 ml-1 fill-amber-500" />
+              </Button>
+            )}
           </div>
 
+          {/* STAGE 3: Advance & KYC */}
           {stages[currentStageIndex] === 'Advance & KYC' && (
             <Card className="border-none shadow-sm bg-blue-50 border-l-4 border-l-blue-500">
               <CardHeader className="pb-3">
                 <div className="flex items-center gap-2">
                   <CreditCard className="w-5 h-5 text-blue-600" />
-                  <CardTitle className="text-sm font-bold uppercase tracking-widest text-blue-900">Financial Clearance Gate</CardTitle>
+                  <CardTitle className="text-sm font-bold uppercase tracking-widest text-blue-900">Financial & Compliance Clearance</CardTitle>
                 </div>
               </CardHeader>
               <CardContent className="flex justify-between items-center">
-                <p className="text-xs text-blue-800 font-medium">Assignment cannot initiate until advance payment is confirmed.</p>
+                <div className="space-y-1">
+                  <p className="text-xs text-blue-800 font-medium">Assignment initialization blocked until advance is confirmed.</p>
+                  <div className="flex gap-4 mt-2">
+                    <div className="flex items-center gap-1.5">
+                      <div className="w-2 h-2 rounded-full bg-blue-400" />
+                      <span className="text-[10px] text-blue-700 font-bold">PROFORMA ISSUED: YES</span>
+                    </div>
+                    <div className="flex items-center gap-1.5">
+                      <div className="w-2 h-2 rounded-full bg-slate-300" />
+                      <span className="text-[10px] text-slate-500 font-bold">KYC VERIFIED: PENDING</span>
+                    </div>
+                  </div>
+                </div>
                 <div className="flex gap-2">
-                  <Button size="sm" variant="outline" className="text-[10px] font-bold uppercase">Generate Proforma</Button>
-                  <Button size="sm" className="bg-blue-600 text-white text-[10px] font-bold uppercase">Confirm Advance Recieved</Button>
+                  <Button size="sm" variant="outline" className="text-[10px] font-bold uppercase border-blue-200">Re-Issue Proforma</Button>
+                  <Button size="sm" className="bg-blue-600 text-white text-[10px] font-bold uppercase hover:bg-blue-700">Confirm Advance Receipt</Button>
                 </div>
               </CardContent>
             </Card>
           )}
 
+          {/* STAGE 4: Assignment Initiation */}
+          {stages[currentStageIndex] === 'Assignment Initiation' && (
+            <Card className="border-none shadow-sm border-l-4 border-l-indigo-500 bg-indigo-50/30">
+              <CardHeader className="pb-3">
+                <div className="flex items-center gap-2 text-indigo-700">
+                  <UserPlus className="w-5 h-5" />
+                  <CardTitle className="text-sm font-bold uppercase tracking-widest">Resource Allocation & Timeline</CardTitle>
+                </div>
+              </CardHeader>
+              <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div className="space-y-2">
+                  <Label className="text-[10px] font-bold text-slate-500 uppercase">Primary Valuer</Label>
+                  <Select defaultValue="u1">
+                    <SelectTrigger className="h-9 text-xs"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="u1">Rajesh Kumar (Lead)</SelectItem>
+                      <SelectItem value="u2">Sarah Smith</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-[10px] font-bold text-slate-500 uppercase">Reviewing Authority</Label>
+                  <Select defaultValue="u3">
+                    <SelectTrigger className="h-9 text-xs"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="u3">Dr. Mehta (Chief)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label className="text-[10px] font-bold text-slate-500 uppercase">Draft Submission Deadline</Label>
+                  <div className="flex gap-2">
+                    <Input type="date" className="h-9 text-xs" />
+                    <Button className="h-9 bg-indigo-600 font-bold uppercase text-[10px]">Fix Plan</Button>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* STAGE 5: Site & Data */}
+          {stages[currentStageIndex] === 'Site & Data' && (
+            <Card className="border-none shadow-sm border-l-4 border-l-green-500 bg-green-50/50">
+              <CardHeader className="pb-3 flex flex-row items-center justify-between">
+                <div className="flex items-center gap-2 text-green-700">
+                  <MapPin className="w-5 h-5" />
+                  <CardTitle className="text-sm font-bold uppercase tracking-widest">Field Operations & Evidence Vault</CardTitle>
+                </div>
+                <Badge className="bg-green-600 text-white text-[10px] font-bold">GPS TRACKING ON</Badge>
+              </CardHeader>
+              <CardContent className="flex justify-between items-center">
+                <div className="flex gap-8">
+                  <div className="flex flex-col">
+                    <span className="text-[10px] text-slate-500 uppercase font-bold">Site Visit Status</span>
+                    <span className="text-sm font-bold text-slate-900">Technician En-Route</span>
+                  </div>
+                  <div className="flex flex-col">
+                    <span className="text-[10px] text-slate-500 uppercase font-bold">Photos Captured</span>
+                    <span className="text-sm font-bold text-slate-900">0 / 12 Required</span>
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  <Link href={`/assignments/${assignment.id}/site-visit`}>
+                    <Button className="bg-green-600 hover:bg-green-700 font-bold uppercase text-[10px] gap-2 h-9 px-6">
+                      <Camera className="w-4 h-4" /> Launch Field Module
+                    </Button>
+                  </Link>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* STAGE 6: Report Preparation */}
           {stages[currentStageIndex] === 'Report Preparation' && (
             <Card className="border-none shadow-sm bg-amber-50 border-l-4 border-l-amber-500">
-              <CardHeader className="pb-3">
+              <CardHeader className="pb-3 flex flex-row items-center justify-between">
                 <div className="flex items-center gap-2">
                   <Bot className="w-5 h-5 text-amber-500" />
                   <CardTitle className="text-sm font-bold uppercase tracking-widest text-amber-900">Technical Report Checklist (11 Sub-tasks)</CardTitle>
                 </div>
+                <Link href={`/assignments/${assignment.id}/report`}>
+                  <Button className="bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold uppercase text-[10px] h-8">
+                    Open Workspace
+                  </Button>
+                </Link>
               </CardHeader>
               <CardContent>
                 <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-2">
@@ -203,6 +311,29 @@ export default function AssignmentDetailPage() {
             </Card>
           )}
 
+          {/* STAGE 7: Review & Sign */}
+          {stages[currentStageIndex] === 'Review & Sign' && (
+            <Card className="border-none shadow-sm border-l-4 border-l-purple-500 bg-purple-50/50">
+              <CardHeader className="pb-3">
+                <div className="flex items-center gap-2 text-purple-700">
+                  <ShieldCheck className="w-5 h-5" />
+                  <CardTitle className="text-sm font-bold uppercase tracking-widest">Chief Engineer Final Review</CardTitle>
+                </div>
+              </CardHeader>
+              <CardContent className="flex justify-between items-center">
+                <div className="space-y-1">
+                  <p className="text-xs text-purple-900 font-medium">Compliance Review: <span className="text-amber-600 font-bold">3 WARNINGS</span></p>
+                  <p className="text-[10px] text-purple-700 uppercase font-bold">Draft Integrity: SHA-256 MATCHED</p>
+                </div>
+                <div className="flex gap-2">
+                  <Button variant="outline" className="text-[10px] font-bold uppercase border-purple-200 text-purple-700">Send for Revision</Button>
+                  <Button className="bg-purple-600 hover:bg-purple-700 text-white text-[10px] font-bold uppercase px-6 h-9">Approve & Sign-off</Button>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* STAGE 8: Dispatch & Invoice */}
           {stages[currentStageIndex] === 'Dispatch & Invoice' && (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               <Card className="border-none shadow-sm border-l-4 border-l-amber-500">
@@ -215,7 +346,7 @@ export default function AssignmentDetailPage() {
                 <CardContent className="space-y-4">
                   <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-2">
-                      <Label className="text-[10px] uppercase text-slate-500">Dispatch Mode</Label>
+                      <Label className="text-[10px] uppercase text-slate-500 font-bold">Dispatch Mode</Label>
                       <Select defaultValue="portal">
                         <SelectTrigger className="h-8 text-xs">
                           <SelectValue />
@@ -228,7 +359,7 @@ export default function AssignmentDetailPage() {
                       </Select>
                     </div>
                     <div className="space-y-2">
-                      <Label className="text-[10px] uppercase text-slate-500">Recipient</Label>
+                      <Label className="text-[10px] uppercase text-slate-500 font-bold">Recipient</Label>
                       <Input placeholder="Client Contact Name" className="h-8 text-xs" />
                     </div>
                   </div>
@@ -261,7 +392,7 @@ export default function AssignmentDetailPage() {
                     <span className="text-lg font-bold text-blue-900 font-mono">${assignment.estimatedFee.toLocaleString()}</span>
                   </div>
                   <div className="space-y-2">
-                    <Label className="text-[10px] uppercase text-slate-500">Out-of-Pocket Expenses</Label>
+                    <Label className="text-[10px] uppercase text-slate-500 font-bold">Out-of-Pocket Expenses</Label>
                     <Input placeholder="Travel, Printing, etc." className="h-8 text-xs" />
                   </div>
                   <Button variant="outline" className="w-full border-blue-200 text-blue-700 font-bold uppercase tracking-widest text-[10px] h-9">
@@ -270,6 +401,28 @@ export default function AssignmentDetailPage() {
                 </CardContent>
               </Card>
             </div>
+          )}
+
+          {/* STAGE 9: Closed */}
+          {stages[currentStageIndex] === 'Closed' && (
+            <Card className="border-none shadow-sm border-l-4 border-l-slate-900 bg-slate-900 text-white">
+              <CardHeader className="pb-3">
+                <div className="flex items-center gap-2">
+                  <Lock className="w-5 h-5 text-amber-500" />
+                  <CardTitle className="text-sm font-bold uppercase tracking-widest">Assignment Immutable Archive</CardTitle>
+                </div>
+              </CardHeader>
+              <CardContent className="flex justify-between items-center">
+                <div className="space-y-1">
+                  <p className="text-xs text-slate-300 font-medium">Job completed and locked. Final payment received.</p>
+                  <p className="text-[10px] text-slate-500 font-mono">HASH: 0x8a7f...2d1b | ARCHIVED: {new Date().toLocaleDateString()}</p>
+                </div>
+                <div className="flex gap-2">
+                  <Button variant="ghost" size="sm" className="text-[10px] font-bold uppercase text-amber-500 hover:bg-slate-800">View Integrity Audit</Button>
+                  <Button size="sm" className="bg-slate-700 text-white text-[10px] font-bold uppercase h-8">Download Complete Dossier</Button>
+                </div>
+              </CardContent>
+            </Card>
           )}
         </div>
 
