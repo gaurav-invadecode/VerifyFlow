@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useEffect } from "react"
@@ -54,7 +55,6 @@ export default function Dashboard() {
 
   if (!mounted || !user) return null
 
-  // Role-specific stats and summaries
   const getStats = () => {
     switch(user.role) {
       case 'bd':
@@ -85,7 +85,7 @@ export default function Dashboard() {
           { title: "Overdue (90+)", value: "$12,400", icon: AlertCircle, color: "text-red-600" },
           { title: "Pending Invoices", value: "8", icon: Clock, color: "text-amber-500" },
         ]
-      default: // admin, director
+      default:
         return [
           { title: "Total Pipeline", value: "$420,500", icon: TrendingUp, color: "text-amber-500" },
           { title: "Overdue Payments", value: "$12,400", icon: DollarSign, color: "text-red-500" },
@@ -98,33 +98,33 @@ export default function Dashboard() {
   const stats = getStats()
 
   return (
-    <div className="flex h-screen overflow-hidden bg-slate-50">
+    <div className="flex h-screen overflow-hidden bg-background">
       <SidebarNav />
       <main className="flex-1 overflow-y-auto p-8">
         <header className="mb-8">
           <div className="flex items-center gap-2 mb-1">
-            <h1 className="text-3xl font-bold font-headline text-slate-900">Welcome, {user.name}</h1>
-            <Badge variant="outline" className="text-[10px] uppercase tracking-widest bg-white">{user.role.replace('-', ' ')} Workspace</Badge>
+            <h1 className="text-3xl font-bold font-headline text-foreground">Welcome, {user.name}</h1>
+            <Badge variant="outline" className="text-[10px] uppercase tracking-widest bg-card">{user.role.replace('-', ' ')} Workspace</Badge>
           </div>
           <p className="text-muted-foreground">Strategic overview of your department's performance.</p>
         </header>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
           {stats.map((stat) => (
-            <Card key={stat.title} className="border-none shadow-sm">
+            <Card key={stat.title} className="border-none shadow-sm bg-card">
               <CardHeader className="flex flex-row items-center justify-between pb-2">
                 <CardTitle className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{stat.title}</CardTitle>
                 <stat.icon className={`w-4 h-4 ${stat.color}`} />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold text-slate-900">{stat.value}</div>
+                <div className="text-2xl font-bold text-foreground">{stat.value}</div>
               </CardContent>
             </Card>
           ))}
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          <Card className="lg:col-span-2 border-none shadow-sm">
+          <Card className="lg:col-span-2 border-none shadow-sm bg-card">
             <CardHeader className="flex flex-row items-center justify-between">
               <div>
                 <CardTitle className="text-lg font-headline">
@@ -143,18 +143,18 @@ export default function Dashboard() {
             <CardContent>
               <div className="space-y-4">
                 {mockAssignments.slice(0, 4).map((assignment) => (
-                  <div key={assignment.id} className="flex items-center justify-between p-4 rounded-lg border border-slate-100 bg-white hover:bg-slate-50 transition-colors">
+                  <div key={assignment.id} className="flex items-center justify-between p-4 rounded-lg border border-border bg-background hover:bg-secondary/20 transition-colors">
                     <div className="flex flex-col">
                       <div className="flex items-center gap-2 mb-1">
-                        <span className="text-[10px] font-mono font-bold text-slate-400">{assignment.id.toUpperCase()}</span>
-                        <span className="font-bold text-sm text-slate-900">{assignment.title}</span>
+                        <span className="text-[10px] font-mono font-bold text-muted-foreground">{assignment.id.toUpperCase()}</span>
+                        <span className="font-bold text-sm text-foreground">{assignment.title}</span>
                       </div>
                       <span className="text-xs text-muted-foreground">{assignment.clientName} • {assignment.assetType}</span>
                     </div>
                     <div className="flex items-center gap-4">
                       <span className={cn(
                         "px-2 py-1 rounded-full text-[10px] font-bold border",
-                        assignment.status === 'Closed' ? "bg-green-100 text-green-700 border-green-200" : "bg-amber-500/10 text-amber-600 border-amber-500/20"
+                        assignment.status === 'Closed' ? "bg-green-100/10 text-green-600 border-green-600/20" : "bg-amber-500/10 text-amber-600 border-amber-500/20"
                       )}>
                         {assignment.status}
                       </span>
@@ -165,7 +165,7 @@ export default function Dashboard() {
             </CardContent>
           </Card>
 
-          <Card className="border-none shadow-sm flex flex-col">
+          <Card className="border-none shadow-sm flex flex-col bg-card">
             <CardHeader>
               <CardTitle className="text-lg font-headline">Resource Intelligence</CardTitle>
               <p className="text-sm text-muted-foreground">Current workload distribution across the team.</p>
@@ -176,7 +176,7 @@ export default function Dashboard() {
                   <BarChart data={utilizationData} layout="vertical" margin={{ left: -20, right: 20 }}>
                     <XAxis type="number" hide />
                     <YAxis dataKey="name" type="category" width={80} fontSize={12} axisLine={false} tickLine={false} />
-                    <Tooltip />
+                    <Tooltip contentStyle={{ backgroundColor: 'hsl(var(--card))', borderColor: 'hsl(var(--border))', color: 'hsl(var(--foreground))' }} />
                     <Bar dataKey="usage" radius={[0, 4, 4, 0]} barSize={20}>
                       {utilizationData.map((entry, index) => (
                         <Cell key={`cell-${index}`} fill={entry.usage > 90 ? '#ef4444' : entry.usage > 70 ? '#f59e0b' : '#10b981'} />
@@ -185,7 +185,7 @@ export default function Dashboard() {
                   </BarChart>
                 </ResponsiveContainer>
               </div>
-              <div className="mt-auto pt-4 border-t space-y-2">
+              <div className="mt-auto pt-4 border-t border-border space-y-2">
                 <div className="flex justify-between text-xs">
                   <span className="text-muted-foreground">Capacity Health</span>
                   <span className="font-bold text-green-600">Stable</span>
