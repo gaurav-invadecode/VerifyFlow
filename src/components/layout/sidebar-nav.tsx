@@ -41,11 +41,9 @@ export function SidebarNav() {
     const storedUser = localStorage.getItem('verifyflow_user')
     if (storedUser) {
       setUser(JSON.parse(storedUser))
-    } else {
-      router.push('/login')
     }
     setMounted(true)
-  }, [router])
+  }, [])
 
   const handleLogout = () => {
     localStorage.removeItem('verifyflow_user')
@@ -55,11 +53,11 @@ export function SidebarNav() {
   if (!mounted) return null
 
   return (
-    <div className="flex flex-col h-full bg-white border-r w-64 shadow-sm">
+    <div className="flex flex-col h-full bg-[#0F172A] w-64 border-r border-slate-800 shadow-xl">
       <div className="p-6">
         <div className="flex items-center gap-2 mb-8">
-          <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center text-white font-bold">V</div>
-          <span className="text-xl font-bold tracking-tight text-primary font-headline">VerifyFlow AI</span>
+          <div className="w-8 h-8 bg-amber-500 rounded-lg flex items-center justify-center text-white font-bold">V</div>
+          <span className="text-xl font-bold tracking-tight text-white font-headline">VerifyFlow AI</span>
         </div>
 
         <nav className="space-y-1">
@@ -70,10 +68,10 @@ export function SidebarNav() {
                 key={item.name}
                 href={item.href}
                 className={cn(
-                  "flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-md transition-colors",
+                  "flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-md transition-all",
                   isActive 
-                    ? "bg-primary text-primary-foreground" 
-                    : "text-muted-foreground hover:bg-secondary hover:text-primary"
+                    ? "bg-amber-500 text-white" 
+                    : "text-slate-400 hover:bg-slate-800 hover:text-white"
                 )}
               >
                 <item.icon className="w-4 h-4" />
@@ -84,31 +82,31 @@ export function SidebarNav() {
         </nav>
       </div>
 
-      <div className="mt-auto p-6 border-t bg-secondary/30 space-y-4">
+      <div className="mt-auto p-6 border-t border-slate-800 bg-slate-900/50 space-y-4">
         <Link href="/assignments/new">
-          <button className="flex items-center gap-2 w-full px-3 py-2 text-sm font-semibold text-white bg-accent rounded-md shadow-sm hover:opacity-90 transition-opacity">
+          <button className="flex items-center gap-2 w-full px-3 py-2 text-sm font-bold text-slate-900 bg-amber-500 rounded-md shadow-lg hover:bg-amber-600 transition-all uppercase tracking-wider">
             <PlusCircle className="w-4 h-4" />
-            New Assignment
+            New Job Card
           </button>
         </Link>
         
         <div className="flex flex-col gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center text-primary text-xs font-bold shrink-0 uppercase">
+            <div className="w-8 h-8 rounded-full bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-500 text-xs font-bold shrink-0 uppercase">
               {user?.name ? user.name.split(' ').map(n => n[0]).join('') : 'U'}
             </div>
             <div className="flex flex-col overflow-hidden">
-              <span className="text-sm font-medium truncate">{user?.name || 'Guest User'}</span>
-              <span className="text-[10px] text-muted-foreground truncate">{user?.email || 'Not logged in'}</span>
+              <span className="text-sm font-medium truncate text-white">{user?.name || 'Guest User'}</span>
+              <span className="text-[10px] text-slate-500 truncate">{user?.email || 'Demo Access'}</span>
             </div>
           </div>
           
           <button 
             onClick={handleLogout}
-            className="flex items-center gap-2 w-full px-3 py-2 text-xs font-bold text-red-600 hover:bg-red-50 rounded-md transition-colors uppercase tracking-wider"
+            className="flex items-center gap-2 w-full px-3 py-2 text-[10px] font-bold text-slate-400 hover:text-red-400 hover:bg-red-400/10 rounded-md transition-all uppercase tracking-widest"
           >
             <LogOut className="w-3 h-3" />
-            Logout Session
+            Sign Out Session
           </button>
         </div>
       </div>

@@ -1,9 +1,10 @@
 
 "use client"
 
+import { useState } from "react"
 import { SidebarNav } from "@/components/layout/sidebar-nav"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
@@ -14,113 +15,259 @@ import {
   SelectTrigger, 
   SelectValue 
 } from "@/components/ui/select"
-import { ArrowLeft, Save, TrendingUp } from "lucide-react"
+import { 
+  ArrowLeft, 
+  ArrowRight, 
+  Save, 
+  CheckCircle2, 
+  Briefcase,
+  History,
+  Zap,
+  ShieldCheck,
+  Building2
+} from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
+import { cn } from "@/lib/utils"
+
+const steps = [
+  { id: 1, title: 'Lead Intake', icon: Building2 },
+  { id: 2, title: 'Technical Scope', icon: Briefcase },
+  { id: 3, title: 'AI Verification', icon: Zap },
+]
 
 export default function NewLeadPage() {
   const router = useRouter()
+  const [currentStep, setCurrentStep] = useState(1)
 
-  const handleSave = () => {
-    // In a real app, this would save to Firestore
-    router.push('/leads')
-  }
+  const handleNext = () => setCurrentStep(prev => Math.min(prev + 1, 3))
+  const handleBack = () => setCurrentStep(prev => Math.max(prev - 1, 1))
+  const handleSave = () => router.push('/leads')
 
   return (
-    <div className="flex h-screen overflow-hidden bg-background">
+    <div className="flex h-screen overflow-hidden bg-slate-50">
       <SidebarNav />
       <main className="flex-1 overflow-y-auto p-8">
         <header className="mb-8">
-          <Link href="/leads" className="text-sm font-medium text-muted-foreground hover:text-primary flex items-center gap-1 mb-4">
-            <ArrowLeft className="w-4 h-4" /> Back to Leads
+          <Link href="/leads" className="text-xs font-bold text-slate-400 hover:text-amber-500 flex items-center gap-1 mb-4 uppercase tracking-widest">
+            <ArrowLeft className="w-3 h-3" /> Back to CRM Pipeline
           </Link>
-          <div className="flex items-center gap-2 mb-1">
-            <TrendingUp className="w-5 h-5 text-accent" />
-            <h1 className="text-3xl font-bold font-headline text-primary">New Lead Intake</h1>
-          </div>
-          <p className="text-muted-foreground">Record a new valuation opportunity and define its scope.</p>
+          <h1 className="text-3xl font-bold font-headline text-slate-900">New Lead Intake Wizard</h1>
+          <p className="text-muted-foreground">Capture multi-channel opportunities with regulatory-grade metadata.</p>
         </header>
 
-        <div className="max-w-4xl mx-auto space-y-8 pb-20">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg font-headline">Client & Contact Information</CardTitle>
-            </CardHeader>
-            <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="space-y-2">
-                <Label htmlFor="clientName">Entity / Client Name</Label>
-                <Input id="clientName" placeholder="e.g. Global Tech Corp" />
+        {/* Wizard Progress */}
+        <div className="max-w-4xl mx-auto mb-8 flex justify-between px-12">
+          {steps.map((step) => (
+            <div key={step.id} className="flex flex-col items-center gap-2 relative group">
+              <div className={cn(
+                "w-10 h-10 rounded-xl flex items-center justify-center border-2 transition-all",
+                currentStep >= step.id ? "bg-amber-500 border-amber-500 text-slate-900 shadow-lg shadow-amber-500/20" : "bg-white border-slate-200 text-slate-400"
+              )}>
+                <step.icon className="w-5 h-5" />
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="contactPerson">Primary Contact Person</Label>
-                <Input id="contactPerson" placeholder="Full name" />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="email">Email Address</Label>
-                <Input id="email" type="email" placeholder="contact@client.com" />
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="phone">Phone Number</Label>
-                <Input id="phone" placeholder="+1..." />
-              </div>
-            </CardContent>
-          </Card>
+              <span className={cn(
+                "text-[10px] font-bold uppercase tracking-wider",
+                currentStep >= step.id ? "text-amber-600" : "text-slate-400"
+              )}>{step.title}</span>
+              {step.id < 3 && (
+                <div className={cn(
+                  "absolute top-5 left-[calc(100%+8px)] w-[140px] h-0.5 bg-slate-200",
+                  currentStep > step.id && "bg-amber-500"
+                )} />
+              )}
+            </div>
+          ))}
+        </div>
 
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-lg font-headline">Opportunity Details</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-2">
-                  <Label>Asset Type</Label>
-                  <Select>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select asset type" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="re">Commercial Real Estate</SelectItem>
-                      <SelectItem value="pm">Plant & Machinery</SelectItem>
-                      <SelectItem value="biz">Business Equity</SelectItem>
-                      <SelectItem value="res">Residential Project</SelectItem>
-                      <SelectItem value="land">Land Assessment</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
+        <div className="max-w-4xl mx-auto pb-20">
+          {currentStep === 1 && (
+            <Card className="border-none shadow-sm">
+              <CardHeader>
+                <CardTitle className="text-lg font-headline">Step 1: Client & Engagement Context</CardTitle>
+                <CardDescription>Capture the origin and professional details of the potential client.</CardDescription>
+              </CardHeader>
+              <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
                   <Label>Lead Source</Label>
                   <Select>
-                    <SelectTrigger>
-                      <SelectValue placeholder="How did they find us?" />
-                    </SelectTrigger>
+                    <SelectTrigger><SelectValue placeholder="Source" /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="web">Website Form</SelectItem>
-                      <SelectItem value="ref">Referral</SelectItem>
-                      <SelectItem value="outreach">BD Team Outreach</SelectItem>
-                      <SelectItem value="direct">Direct Walk-in</SelectItem>
-                      <SelectItem value="partner">Banking Partner</SelectItem>
+                      {['BD Team', 'Direct', 'Phone', 'Email', 'Website', 'Referral', 'Tender'].map(s => (
+                        <SelectItem key={s} value={s.toLowerCase()}>{s}</SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 </div>
-              </div>
-              <div className="space-y-2">
-                <Label htmlFor="requirements">Scope of Work & Requirements</Label>
-                <Textarea 
-                  id="requirements" 
-                  className="min-h-[120px]" 
-                  placeholder="Describe the client's needs, valuation purpose, and specific assets to be appraised..." 
-                />
-              </div>
-            </CardContent>
-          </Card>
+                <div className="space-y-2">
+                  <Label>Company Type</Label>
+                  <Select>
+                    <SelectTrigger><SelectValue placeholder="Entity Type" /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="individual">Private Individual</SelectItem>
+                      <SelectItem value="company">Corporate Company</SelectItem>
+                      <SelectItem value="bank">Banking / Financial Institution</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2 lg:col-span-2">
+                  <Label>Full Entity / Client Name</Label>
+                  <Input placeholder="e.g. Skyline Infrastructure Ltd." />
+                </div>
+                <div className="space-y-2">
+                  <Label>Primary Contact Name</Label>
+                  <Input placeholder="John Doe" />
+                </div>
+                <div className="space-y-2">
+                  <Label>Contact Phone</Label>
+                  <Input placeholder="+1..." />
+                </div>
+                <div className="space-y-2">
+                  <Label>Work Email</Label>
+                  <Input type="email" placeholder="contact@client.com" />
+                </div>
+                <div className="space-y-2">
+                  <Label>GST Identification Number (GSTIN)</Label>
+                  <Input placeholder="Optional for individuals" />
+                </div>
+              </CardContent>
+            </Card>
+          )}
 
-          <div className="flex justify-end gap-3">
-            <Link href="/leads">
-              <Button variant="outline">Cancel</Button>
-            </Link>
-            <Button onClick={handleSave} className="gap-2 bg-accent hover:opacity-90">
-              <Save className="w-4 h-4" /> Initialize Lead
+          {currentStep === 2 && (
+            <Card className="border-none shadow-sm">
+              <CardHeader>
+                <CardTitle className="text-lg font-headline">Step 2: Technical Scope & Asset Definition</CardTitle>
+                <CardDescription>Define the regulatory purpose and asset specifications.</CardDescription>
+              </CardHeader>
+              <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-2">
+                  <Label>Primary Asset Type</Label>
+                  <Select>
+                    <SelectTrigger><SelectValue placeholder="Select asset type" /></SelectTrigger>
+                    <SelectContent>
+                      {['Land', 'Building', 'Plant & Machinery', 'Business', 'Securities', 'TEVS', 'DPR', 'LIER', 'Chartered Engineering'].map(a => (
+                        <SelectItem key={a} value={a.toLowerCase().replace(/ /g, '-')}>{a}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label>Valuation Purpose</Label>
+                  <Select>
+                    <SelectTrigger><SelectValue placeholder="Select purpose" /></SelectTrigger>
+                    <SelectContent>
+                      {['Bank Finance', 'IBC', 'Tax', 'ESOP', 'Insurance', 'Custom'].map(p => (
+                        <SelectItem key={p} value={p.toLowerCase()}>{p}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label>Governing Regulatory Body</Label>
+                  <Select>
+                    <SelectTrigger><SelectValue placeholder="Regulatory standards" /></SelectTrigger>
+                    <SelectContent>
+                      {['IBBI', 'RICS', 'ICAI', 'IVSC'].map(r => (
+                        <SelectItem key={r} value={r}>{r}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label>Final Deliverable Format</Label>
+                  <Select>
+                    <SelectTrigger><SelectValue placeholder="Format" /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="detailed">Detailed Narrative Report</SelectItem>
+                      <SelectItem value="summary">Summary Valuation Table</SelectItem>
+                      <SelectItem value="certification">Official Certification Only</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2 lg:col-span-2">
+                  <Label>Scope & Requirements Description</Label>
+                  <Textarea className="min-h-[120px]" placeholder="Detailed breakdown of asset location, capacity, and valuation scope..." />
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {currentStep === 3 && (
+            <div className="space-y-6">
+              <Card className="border-none shadow-sm bg-amber-50 border-l-4 border-l-amber-500">
+                <CardHeader>
+                  <div className="flex items-center gap-2">
+                    <Zap className="w-5 h-5 text-amber-500" />
+                    <CardTitle className="text-lg font-headline text-amber-900">AI Intelligence Review</CardTitle>
+                  </div>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="space-y-2">
+                    <h4 className="text-xs font-bold uppercase tracking-widest text-amber-700">Similar Historical Assignments</h4>
+                    <div className="grid grid-cols-1 gap-2">
+                      <div className="bg-white p-3 rounded border border-amber-200 flex justify-between items-center">
+                        <div>
+                          <p className="text-sm font-bold">Valuation of XYZ Warehouse (2023)</p>
+                          <p className="text-[10px] text-muted-foreground uppercase">Same Client Entity • Land & Building</p>
+                        </div>
+                        <span className="text-xs font-bold font-mono">$12,500 Fee</span>
+                      </div>
+                      <div className="bg-white p-3 rounded border border-amber-200 flex justify-between items-center">
+                        <div>
+                          <p className="text-sm font-bold">Industrial Complex - Sector 45 (2022)</p>
+                          <p className="text-[10px] text-muted-foreground uppercase">Similar Asset • 2.4km distance</p>
+                        </div>
+                        <span className="text-xs font-bold font-mono">$18,000 Fee</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="p-4 bg-white rounded border border-amber-200">
+                    <h4 className="text-xs font-bold uppercase tracking-widest text-amber-700 mb-2">Recommended Fee Structure</h4>
+                    <div className="flex items-end gap-2">
+                      <span className="text-2xl font-bold text-amber-900">$15,000 - $17,500</span>
+                      <span className="text-[10px] font-bold text-slate-500 mb-1">Based on scope complexity and asset scale.</span>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card className="border-none shadow-sm">
+                <CardHeader>
+                  <CardTitle className="text-lg font-headline">Compliance Conflict Check</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="flex items-center gap-3 p-4 bg-green-50 rounded-lg border border-green-200">
+                    <ShieldCheck className="w-6 h-6 text-green-600" />
+                    <div>
+                      <p className="text-sm font-bold text-green-900">Independence Verified</p>
+                      <p className="text-xs text-green-700">No active engagements or historical conflicts found for this client/asset combination.</p>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          )}
+
+          {/* Navigation Controls */}
+          <div className="mt-8 flex justify-between">
+            <Button variant="ghost" onClick={handleBack} disabled={currentStep === 1} className="font-bold text-slate-400 uppercase tracking-widest text-xs">
+              <ArrowLeft className="w-4 h-4 mr-2" /> Previous Step
             </Button>
+            <div className="flex gap-3">
+              <Link href="/leads">
+                <Button variant="outline" className="font-bold uppercase tracking-widest text-xs">Discard</Button>
+              </Link>
+              {currentStep < 3 ? (
+                <Button onClick={handleNext} className="bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold uppercase tracking-widest text-xs px-8">
+                  Next Step <ArrowRight className="w-4 h-4 ml-2" />
+                </Button>
+              ) : (
+                <Button onClick={handleSave} className="bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold uppercase tracking-widest text-xs px-8">
+                  <Save className="w-4 h-4 mr-2" /> Initialize Lead Record
+                </Button>
+              )}
+            </div>
           </div>
         </div>
       </main>

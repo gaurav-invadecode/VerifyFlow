@@ -1,3 +1,4 @@
+
 "use client"
 
 import { SidebarNav } from "@/components/layout/sidebar-nav"
@@ -13,116 +14,129 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Input } from "@/components/ui/input"
-import { Search, Filter, Download, CreditCard, Clock, AlertTriangle } from "lucide-react"
+import { Search, Filter, Download, CreditCard, Clock, AlertTriangle, ArrowUpRight } from "lucide-react"
+import { cn } from "@/lib/utils"
 
 const mockInvoices = [
-  { id: 'inv-101', client: 'Global Tech Corp', amount: '$15,000', status: 'Paid', date: '2024-03-01', dueDate: '2024-03-15', age: 0 },
-  { id: 'inv-102', client: 'Skyline Infrastructure', amount: '$8,500', status: 'Overdue', date: '2024-02-15', dueDate: '2024-02-28', age: 22 },
-  { id: 'inv-103', client: 'Greenfield Real Estate', amount: '$25,000', status: 'Pending', date: '2024-03-10', dueDate: '2024-03-24', age: 0 },
+  { id: 'inv-101', client: 'Global Tech Corp', amount: 15000, type: 'Tax Invoice', status: 'Paid', date: '2024-03-01', age: 10, held: false },
+  { id: 'inv-102', client: 'Skyline Infrastructure', amount: 8500, type: 'Proforma Invoice', status: 'Overdue', date: '2024-02-15', age: 34, held: true },
+  { id: 'inv-103', client: 'Greenfield Real Estate', amount: 25000, type: 'Tax Invoice', status: 'Pending', date: '2024-03-10', age: 2, held: false },
+  { id: 'inv-104', client: 'Nexus Retail', amount: 12000, type: 'Tax Invoice', status: 'Overdue', date: '2023-12-01', age: 110, held: false },
 ];
 
 export default function InvoicesPage() {
   return (
-    <div className="flex h-screen overflow-hidden bg-background">
+    <div className="flex h-screen overflow-hidden bg-slate-50">
       <SidebarNav />
       <main className="flex-1 overflow-y-auto p-8">
         <header className="flex items-center justify-between mb-8">
           <div>
-            <div className="flex items-center gap-2 mb-1">
-              <CreditCard className="w-5 h-5 text-primary" />
-              <h1 className="text-3xl font-bold font-headline text-primary">Receivables & Invoicing</h1>
-            </div>
-            <p className="text-muted-foreground">Monitor outstanding payments, aging analysis, and financial health.</p>
+            <h1 className="text-3xl font-bold font-headline text-slate-900">Receivables & Invoicing</h1>
+            <p className="text-muted-foreground">Regulatory financial management with CGST/SGST auditability.</p>
           </div>
           <div className="flex gap-3">
-            <Button variant="outline" className="gap-2">
-              <Download className="w-4 h-4" /> Tally Export
+            <Button variant="outline" className="gap-2 font-bold uppercase tracking-widest text-[10px]">
+              <Download className="w-3 h-3" /> Tally Export (XML)
             </Button>
-            <Button className="bg-primary">Generate Batch Invoices</Button>
+            <Button className="bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold uppercase tracking-widest text-[10px]">Generate Batch Invoices</Button>
           </div>
         </header>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-          <Card className="bg-green-50 border-green-200">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
+          <Card className="border-none shadow-sm bg-white">
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-bold uppercase text-green-700">Total Collected (MTD)</CardTitle>
+              <CardTitle className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Total Receivables</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-green-800">$142,500</div>
+              <div className="text-2xl font-bold">$142,500</div>
             </CardContent>
           </Card>
-          <Card className="bg-amber-50 border-amber-200">
+          <Card className="border-none shadow-sm bg-white">
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-bold uppercase text-amber-700">Outstanding Receivables</CardTitle>
+              <CardTitle className="text-[10px] font-bold uppercase tracking-widest text-slate-400">0-30 Days</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-amber-800">$48,200</div>
+              <div className="text-2xl font-bold text-green-600">$48,200</div>
             </CardContent>
           </Card>
-          <Card className="bg-red-50 border-red-200">
+          <Card className="border-none shadow-sm bg-white">
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-bold uppercase text-red-700">Critical Aging (&gt;30 Days)</CardTitle>
+              <CardTitle className="text-[10px] font-bold uppercase tracking-widest text-slate-400">31-60 Days</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold text-red-800">$12,400</div>
+              <div className="text-2xl font-bold text-amber-500">$22,400</div>
+            </CardContent>
+          </Card>
+          <Card className="border-none shadow-sm bg-white">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-[10px] font-bold uppercase tracking-widest text-slate-400">90+ Days (Critical)</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold text-red-600">$12,400</div>
             </CardContent>
           </Card>
         </div>
 
-        <div className="flex items-center gap-4 mb-6">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <Input className="pl-10" placeholder="Search by invoice ID, client, or job..." />
-          </div>
-          <Button variant="outline" className="gap-2">
-            <Filter className="w-4 h-4" /> Filter by Age
-          </Button>
-        </div>
-
-        <div className="bg-white rounded-lg border shadow-sm">
+        <div className="bg-white rounded-xl border border-slate-100 shadow-sm overflow-hidden">
           <Table>
-            <TableHeader>
+            <TableHeader className="bg-slate-50">
               <TableRow>
-                <TableHead>Invoice ID</TableHead>
-                <TableHead>Client</TableHead>
-                <TableHead>Amount</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Issued On</TableHead>
-                <TableHead>Due Date</TableHead>
-                <TableHead>Aging</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
+                <TableHead className="text-[10px] font-bold uppercase tracking-widest">Document ID</TableHead>
+                <TableHead className="text-[10px] font-bold uppercase tracking-widest">Type</TableHead>
+                <TableHead className="text-[10px] font-bold uppercase tracking-widest">Client / Entity</TableHead>
+                <TableHead className="text-[10px] font-bold uppercase tracking-widest">Net Amount</TableHead>
+                <TableHead className="text-[10px] font-bold uppercase tracking-widest">Tax (9+9%)</TableHead>
+                <TableHead className="text-[10px] font-bold uppercase tracking-widest">Status</TableHead>
+                <TableHead className="text-[10px] font-bold uppercase tracking-widest">Aging</TableHead>
+                <TableHead className="text-right text-[10px] font-bold uppercase tracking-widest">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {mockInvoices.map((inv) => (
-                <TableRow key={inv.id}>
-                  <TableCell className="font-mono text-xs font-bold">{inv.id.toUpperCase()}</TableCell>
-                  <TableCell className="text-sm font-medium">{inv.client}</TableCell>
-                  <TableCell className="text-sm font-bold">{inv.amount}</TableCell>
-                  <TableCell>
-                    <Badge variant={
-                      inv.status === 'Paid' ? 'default' : 
-                      inv.status === 'Overdue' ? 'destructive' : 'secondary'
-                    } className="text-[10px] uppercase">
-                      {inv.status}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-xs text-muted-foreground">{inv.date}</TableCell>
-                  <TableCell className="text-xs text-muted-foreground">{inv.dueDate}</TableCell>
-                  <TableCell>
-                    {inv.age > 0 ? (
-                      <span className="flex items-center gap-1 text-red-600 text-[10px] font-bold">
-                        <AlertTriangle className="w-3 h-3" /> {inv.age} Days
-                      </span>
-                    ) : (
-                      <span className="text-green-600 text-[10px] font-bold">Current</span>
-                    )}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <Button variant="ghost" size="sm">Record Payment</Button>
-                  </TableCell>
-                </TableRow>
-              ))}
+              {mockInvoices.map((inv) => {
+                const cgst = inv.amount * 0.09;
+                const total = inv.amount + (cgst * 2);
+                return (
+                  <TableRow key={inv.id} className="hover:bg-slate-50">
+                    <TableCell className="font-mono text-[10px] font-bold">{inv.id.toUpperCase()}</TableCell>
+                    <TableCell>
+                      <Badge variant="outline" className="text-[8px] uppercase font-bold">{inv.type}</Badge>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex flex-col">
+                        <span className="text-sm font-bold">{inv.client}</span>
+                        <span className="text-[9px] text-slate-400 uppercase tracking-tight">SAC: 998224 (Valuation Services)</span>
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-sm font-bold font-mono">${inv.amount.toLocaleString()}</TableCell>
+                    <TableCell className="text-[10px] font-medium text-slate-400">
+                      <div className="flex flex-col">
+                        <span>C: ${cgst.toFixed(0)}</span>
+                        <span>S: ${cgst.toFixed(0)}</span>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex flex-col gap-1">
+                        <Badge className={cn(
+                          "text-[9px] uppercase font-bold",
+                          inv.status === 'Paid' ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"
+                        )}>{inv.status}</Badge>
+                        {inv.held && <Badge className="bg-amber-100 text-amber-700 text-[8px] uppercase font-bold">PAYMENT HELD</Badge>}
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <span className={cn(
+                        "text-[10px] font-bold px-2 py-0.5 rounded",
+                        inv.age > 90 ? "bg-red-50 text-red-600 border border-red-100" :
+                        inv.age > 30 ? "bg-amber-50 text-amber-600 border border-amber-100" :
+                        "bg-green-50 text-green-600"
+                      )}>{inv.age} Days</span>
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <Button variant="ghost" size="sm" className="text-amber-500"><Download className="w-4 h-4" /></Button>
+                    </TableCell>
+                  </TableRow>
+                )
+              })}
             </TableBody>
           </Table>
         </div>

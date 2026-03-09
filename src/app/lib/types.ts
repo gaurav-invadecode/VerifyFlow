@@ -3,7 +3,7 @@ export type AssignmentStatus =
   | 'Lead'
   | 'Proposal & Quote'
   | 'Advance & KYC'
-  | 'Assignment'
+  | 'Assignment Initiation'
   | 'Site & Data'
   | 'Report Preparation'
   | 'Review & Sign'
@@ -11,32 +11,28 @@ export type AssignmentStatus =
   | 'Closed';
 
 export type LeadStatus = 'New' | 'Contacted' | 'Quoted' | 'Won' | 'Lost';
-export type QuotationStatus = 'Draft' | 'Sent' | 'Accepted' | 'Rejected';
+export type CompanyType = 'Individual' | 'Company' | 'Bank';
+export type ValuationPurpose = 'Bank Finance' | 'IBC' | 'Tax' | 'ESOP' | 'Insurance' | 'Custom';
+export type RegulatoryBody = 'IBBI' | 'RICS' | 'ICAI' | 'IVSC';
 
-export type ReviewStatus = 'Pending' | 'Approved' | 'Query Raised' | 'Skipped';
-
-export interface ReviewLevel {
-  role: 'Analyst' | 'Engineer' | 'Chief Engineer' | 'Director';
-  status: ReviewStatus;
-  user?: string;
-  timestamp?: string;
-  slaDeadline?: string;
-}
-
-export type QueryCategory = 'General' | 'Technical' | 'Regulatory' | 'Financial' | 'Clarification';
-
-export interface AssignmentComment {
+export interface Lead {
   id: string;
-  userId: string;
-  userName: string;
-  text: string;
-  timestamp: string;
-  isExternal: boolean; // True if visible to client
-  isResolved: boolean;
-  category?: QueryCategory;
-  slaDeadline?: string;
-  severity?: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
-  aiSuggestedResponse?: string;
+  clientName: string;
+  contactPerson: string;
+  email: string;
+  phone: string;
+  source: 'BD Team' | 'Direct' | 'Phone' | 'Email' | 'Website' | 'Referral' | 'Tender';
+  status: LeadStatus;
+  companyType: CompanyType;
+  gstNumber?: string;
+  assetType: ServiceLine;
+  purpose: ValuationPurpose;
+  regulatoryBody: RegulatoryBody;
+  deliverableFormat: string;
+  requirements: string;
+  createdAt: string;
+  updatedAt: string;
+  assignedToName?: string;
 }
 
 export type ServiceLine = 
@@ -50,70 +46,6 @@ export type ServiceLine =
   | 'LIER'
   | 'Chartered Engineering';
 
-export interface Client {
-  id: string;
-  name: string;
-  email: string;
-  phone: string;
-  company?: string;
-}
-
-export interface Lead {
-  id: string;
-  clientName: string;
-  contactPerson: string;
-  email: string;
-  phone: string;
-  source: string;
-  status: LeadStatus;
-  assetType: ServiceLine;
-  requirements: string;
-  createdAt: string;
-  updatedAt: string;
-  assignedToId?: string;
-  assignedToName?: string;
-}
-
-export interface Quotation {
-  id: string;
-  leadId: string;
-  version: number;
-  items: { serviceName: string; description: string; estimatedCharge: string }[];
-  totalAmount: string;
-  status: QuotationStatus;
-  createdAt: string;
-}
-
-export interface TeamMember {
-  userId: string;
-  name: string;
-  role: 'Lead Engineer' | 'Reviewer' | 'Operator' | 'Director';
-  workloadCount: number;
-}
-
-export interface SitePhoto {
-  id: string;
-  url: string;
-  timestamp: string;
-  coordinates: { lat: number; lng: number };
-  category: 'Exterior' | 'Interior' | 'Boundary' | 'Hazard' | 'General';
-  description?: string;
-}
-
-export interface ReportSection {
-  title: string;
-  content: string;
-  status: 'Draft' | 'AI Suggested' | 'Finalized';
-  lastEditedBy?: string;
-}
-
-export interface ValuationApproach {
-  method: 'Market' | 'Cost' | 'Income' | 'DCF' | 'NAV';
-  value: number;
-  weightage: number;
-  notes: string;
-}
-
 export interface Assignment {
   id: string;
   title: string;
@@ -126,38 +58,50 @@ export interface Assignment {
   updatedAt: string;
   estimatedFee: number;
   advancePaid: boolean;
-  priorAssetRef?: string;
-  isLocked?: boolean;
-  clientPrintOk?: boolean;
-  reviews?: ReviewLevel[];
+  hsnCode?: string;
+  watermarkStatus: 'DRAFT WATERMARKED' | 'FINAL CLEAN';
+  version: string;
   comments?: AssignmentComment[];
   siteVisit?: {
     visitDate?: string;
-    completedAt?: string;
-    photos: SitePhoto[];
-    coordinates?: { lat: number; lng: number };
-    notes: string;
     checklist: { task: string; completed: boolean }[];
   };
-  report?: {
-    narratives: ReportSection[];
-    valuationApproaches: ValuationApproach[];
-    complianceChecks: { rule: string; passed: boolean; note?: string }[];
-    finalValue?: number;
-    draftVersion: number;
-  };
+}
+
+export interface TeamMember {
+  userId: string;
+  name: string;
+  role: string;
+  workloadCount: number;
+}
+
+export interface AssignmentComment {
+  id: string;
+  userName: string;
+  text: string;
+  timestamp: string;
+  isExternal: boolean;
+  isResolved: boolean;
+  category?: string;
+  slaDeadline?: string;
+  aiSuggestedResponse?: string;
 }
 
 export interface AuditLogEntry {
   id: string;
   assignmentId: string;
-  userId: string;
   userName: string;
   action: string;
   timestamp: string;
   details: string;
-  beforeValue?: string;
-  afterValue?: string;
+}
+
+export interface Client {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  company?: string;
 }
 
 export interface AssignmentDocument {
@@ -166,16 +110,15 @@ export interface AssignmentDocument {
   name: string;
   type: string;
   status: 'Pending' | 'Uploaded' | 'Verified' | 'Follow-up';
-  uploadedAt?: string;
+  ocrStatus: 'Not Started' | 'In Progress' | 'Completed' | 'Failed';
   version: number;
-  hash?: string;
 }
 
-export interface Comparable {
+export interface Quotation {
   id: string;
-  address: string;
-  assetType: string;
-  saleDate: string;
-  price: string;
-  distance: string;
+  leadId: string;
+  version: number;
+  totalAmount: string;
+  status: string;
+  createdAt: string;
 }
