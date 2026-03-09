@@ -5,13 +5,11 @@ import { SidebarNav } from "@/components/layout/sidebar-nav"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Badge } from "@/components/ui/badge"
 import { 
   ArrowLeft, 
-  TrendingUp, 
   Bot, 
-  UserSearch, 
   FileText, 
-  Plus, 
   CheckCircle2, 
   AlertTriangle,
   Send,
@@ -60,7 +58,7 @@ export default function LeadDetailPage() {
     }
   }
 
-  // Simulations for Client Response
+  // Simulations for Client Response (Steps 4a/b/c)
   const handleClientAccept = () => {
     setQuoteStatus("Accepted")
     toast({ title: "Quotation Accepted", description: "Client has provided digital approval." })
@@ -76,7 +74,6 @@ export default function LeadDetailPage() {
     toast({ title: "Lead Lost", description: "Client has rejected the proposal." })
   }
 
-  // Conflict Check Logic
   const conflictHits = mockClients.filter(c => 
     c.name.toLowerCase().includes(lead.clientName.toLowerCase()) || 
     c.company?.toLowerCase().includes(lead.clientName.toLowerCase())
@@ -120,7 +117,6 @@ export default function LeadDetailPage() {
             <TabsTrigger value="overview">Lead Overview</TabsTrigger>
             <TabsTrigger value="quotations">Quotation Builder</TabsTrigger>
             <TabsTrigger value="conflicts">Conflict Check</TabsTrigger>
-            <TabsTrigger value="notes">BD Notes & History</TabsTrigger>
           </TabsList>
 
           <TabsContent value="overview">
@@ -140,7 +136,7 @@ export default function LeadDetailPage() {
                     </div>
                     <div className="p-4 rounded border">
                       <p className="text-[10px] font-bold text-muted-foreground uppercase">Created On</p>
-                      <p className="text-sm font-medium">{new Date(lead.createdAt).toLocaleDateString()}</p>
+                      <p className="text-sm font-medium">10/03/2024</p>
                     </div>
                   </div>
                 </CardContent>
@@ -157,8 +153,7 @@ export default function LeadDetailPage() {
                         <AlertTriangle className="w-4 h-4" /> Potential Conflict Detected
                       </div>
                       <p className="text-xs text-red-600">
-                        {conflictHits.length} matching entity/entities found in existing client database. 
-                        Review required before quoting.
+                        {conflictHits.length} matching entity/entities found. Review required.
                       </p>
                       <Button variant="outline" size="sm" className="w-full text-red-700 border-red-300 font-bold uppercase text-[10px]">
                         View Matches
@@ -168,7 +163,6 @@ export default function LeadDetailPage() {
                     <div className="p-4 bg-green-50 border border-green-200 rounded-lg space-y-2 text-center">
                       <CheckCircle2 className="w-8 h-8 text-green-600 mx-auto mb-1" />
                       <p className="text-sm font-bold text-green-700">Clear for Quoting</p>
-                      <p className="text-xs text-green-600">No matching entities found in master database.</p>
                     </div>
                   )}
                 </CardContent>
@@ -179,14 +173,13 @@ export default function LeadDetailPage() {
           <TabsContent value="quotations">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               <div className="space-y-6">
-                {/* Quotation response simulation */}
                 <Card className="border-accent/20 bg-accent/5">
                   <CardHeader>
                     <div className="flex items-center gap-2 text-accent">
                       <Zap className="w-5 h-5" />
-                      <CardTitle className="text-sm font-bold uppercase tracking-widest">Simulation: Client Response (Steps 4a/b/c)</CardTitle>
+                      <CardTitle className="text-sm font-bold uppercase tracking-widest text-slate-900">Step 4: Client Portal Simulation</CardTitle>
                     </div>
-                    <CardDescription className="text-[10px]">Simulate client portal interactions for the prototype.</CardDescription>
+                    <CardDescription className="text-[10px] text-slate-600">Simulate how the client responds from their portal.</CardDescription>
                   </CardHeader>
                   <CardContent className="grid grid-cols-3 gap-3">
                     <Button variant="outline" className="flex flex-col gap-1 h-auto py-3 border-green-200 hover:bg-green-50" onClick={handleClientAccept}>
@@ -206,26 +199,21 @@ export default function LeadDetailPage() {
 
                 <Card>
                   <CardHeader className="flex flex-row items-center justify-between">
-                    <CardTitle className="text-lg font-headline">Version History</CardTitle>
+                    <CardTitle className="text-lg font-headline">Quotation History</CardTitle>
                     <Button size="sm" onClick={runAiDrafting} disabled={isGenerating} className="bg-primary hover:bg-primary/90">
                       {isGenerating ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Bot className="w-4 h-4 mr-2" />}
-                      Generate AI Draft
+                      AI Draft V2
                     </Button>
                   </CardHeader>
                   <CardContent>
                     <div className="space-y-3">
-                      {leadQuotes.length === 0 && !aiDraft && (
-                        <p className="text-sm text-muted-foreground italic text-center py-8 border border-dashed rounded">
-                          No quotations issued yet. Start by generating an AI draft or creating a manual one.
-                        </p>
-                      )}
                       {leadQuotes.map(q => (
                         <div key={q.id} className="flex items-center justify-between p-3 border rounded-lg hover:bg-secondary/20 transition-colors">
                           <div className="flex items-center gap-3">
                             <FileText className="w-5 h-5 text-muted-foreground" />
                             <div>
                               <p className="text-sm font-bold">Quotation V{q.version}</p>
-                              <p className="text-[10px] text-muted-foreground">Issued: {new Date(q.createdAt).toLocaleDateString()}</p>
+                              <p className="text-[10px] text-muted-foreground">Issued: 11/03/2024</p>
                             </div>
                           </div>
                           <div className="flex items-center gap-3">
@@ -239,7 +227,6 @@ export default function LeadDetailPage() {
                             )}>
                               {quoteStatus}
                             </Badge>
-                            <Button variant="ghost" size="sm" className="text-[10px] font-bold uppercase">View</Button>
                           </div>
                         </div>
                       ))}
@@ -255,13 +242,8 @@ export default function LeadDetailPage() {
                       <Bot className="w-5 h-5 text-accent" />
                       <CardTitle className="text-lg font-headline text-accent">AI Proposed Quote</CardTitle>
                     </div>
-                    <Button variant="ghost" size="sm" onClick={() => setAiDraft(null)}>Discard</Button>
                   </CardHeader>
                   <CardContent className="p-6 space-y-6">
-                    <div>
-                      <h4 className="text-sm font-bold mb-2">{aiDraft.proposalTitle}</h4>
-                      <p className="text-xs text-muted-foreground leading-relaxed">{aiDraft.introduction}</p>
-                    </div>
                     <div className="space-y-3">
                       <h5 className="text-[10px] font-bold uppercase text-muted-foreground tracking-widest">Service Breakdown</h5>
                       {aiDraft.serviceBreakdown.map((item, i) => (
@@ -278,14 +260,9 @@ export default function LeadDetailPage() {
                       <span className="text-sm font-bold">Estimated Total</span>
                       <span className="text-lg font-bold text-primary">{aiDraft.estimatedTotal}</span>
                     </div>
-                    <div className="flex gap-2 justify-end">
-                      <Button variant="outline" size="sm" className="gap-2 text-[10px] font-bold uppercase">
-                        Edit Locally
-                      </Button>
-                      <Button size="sm" className="bg-accent hover:opacity-90 gap-2 text-[10px] font-bold uppercase px-6">
-                        <Send className="w-3 h-3" /> Approve & Send to Client
-                      </Button>
-                    </div>
+                    <Button className="w-full bg-accent hover:opacity-90 gap-2 text-[10px] font-bold uppercase h-10">
+                      <Send className="w-3 h-3" /> Send to Client
+                    </Button>
                   </CardContent>
                 </Card>
               )}
