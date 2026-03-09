@@ -53,18 +53,17 @@ export function SidebarNav() {
 
   if (!mounted) return null
 
-  // Filter navigation items based on the user's role
   const filteredNavItems = navItems.filter(item => 
     !user || item.roles.includes(user.role)
   )
 
   return (
-    <div className="flex flex-col h-full bg-black w-64 border-r border-slate-900 shadow-xl font-body">
+    <div className="flex flex-col h-full bg-card dark:bg-black w-64 border-r border-border dark:border-slate-900 shadow-sm font-body transition-colors">
       <div className="p-6">
         <div className="flex items-center justify-between mb-8">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 bg-[#F59E0B] rounded-lg flex items-center justify-center text-black font-bold shadow-lg">V</div>
-            <span className="text-xl font-bold tracking-tight text-white font-headline">VerifyFlow</span>
+            <span className="text-xl font-bold tracking-tight text-foreground dark:text-white font-headline">VerifyFlow</span>
           </div>
           <ThemeToggle />
         </div>
@@ -79,11 +78,11 @@ export function SidebarNav() {
                 className={cn(
                   "flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-md transition-all",
                   isActive 
-                    ? "bg-[#F59E0B] text-black shadow-md shadow-amber-500/20" 
-                    : "text-slate-400 hover:bg-slate-900 hover:text-white"
+                    ? "bg-primary text-black shadow-md shadow-primary/20" 
+                    : "text-muted-foreground hover:bg-accent/10 hover:text-foreground dark:hover:bg-slate-900 dark:hover:text-white"
                 )}
               >
-                <item.icon className={cn("w-4 h-4", isActive ? "text-black" : "text-slate-400")} />
+                <item.icon className={cn("w-4 h-4", isActive ? "text-black" : "text-muted-foreground")} />
                 {item.name}
               </Link>
             )
@@ -91,10 +90,10 @@ export function SidebarNav() {
         </nav>
       </div>
 
-      <div className="mt-auto p-6 border-t border-slate-900 bg-black/50 space-y-4">
+      <div className="mt-auto p-6 border-t border-border dark:border-slate-900 bg-muted/30 dark:bg-black/50 space-y-4">
         {(user?.role === 'admin' || user?.role === 'bd') && (
           <Link href="/leads/new">
-            <button className="flex items-center justify-center gap-2 w-full px-3 py-2 text-sm font-bold text-black bg-[#F59E0B] rounded-md shadow-lg hover:bg-amber-600 transition-all uppercase tracking-wider border border-black/10">
+            <button className="flex items-center justify-center gap-2 w-full px-3 py-2 text-sm font-bold text-black bg-primary rounded-md shadow-lg hover:opacity-90 transition-all uppercase tracking-wider border border-black/10">
               <PlusCircle className="w-4 h-4" />
               New Lead Intake
             </button>
@@ -102,7 +101,7 @@ export function SidebarNav() {
         )}
         {(user?.role === 'engineer' || user?.role === 'chief') && (
           <Link href="/assignments/new">
-            <button className="flex items-center justify-center gap-2 w-full px-3 py-2 text-sm font-bold text-black bg-[#F59E0B] rounded-md shadow-lg hover:bg-amber-600 transition-all uppercase tracking-wider border border-black/10">
+            <button className="flex items-center justify-center gap-2 w-full px-3 py-2 text-sm font-bold text-black bg-primary rounded-md shadow-lg hover:opacity-90 transition-all uppercase tracking-wider border border-black/10">
               <PlusCircle className="w-4 h-4" />
               New Job Card
             </button>
@@ -110,19 +109,19 @@ export function SidebarNav() {
         )}
         
         <div className="flex flex-col gap-3">
-          <div className="flex items-center gap-3 p-2 rounded-lg bg-slate-900/50">
-            <div className="w-8 h-8 rounded-full bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-500 text-xs font-bold shrink-0 uppercase">
+          <div className="flex items-center gap-3 p-2 rounded-lg bg-accent/5 dark:bg-slate-900/50 border border-border dark:border-transparent">
+            <div className="w-8 h-8 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center text-primary text-xs font-bold shrink-0 uppercase">
               {user?.name ? user.name.split(' ').map(n => n[0]).join('') : 'U'}
             </div>
-            <div className="flex flex-col overflow-hidden">
-              <span className="text-sm font-medium truncate text-slate-100">{user?.name || 'Guest User'}</span>
-              <span className="text-[10px] text-slate-500 truncate">{user?.email || 'Demo Access'}</span>
+            <div className="flex flex-col overflow-hidden text-left">
+              <span className="text-sm font-medium truncate text-foreground dark:text-slate-100">{user?.name || 'Guest User'}</span>
+              <span className="text-[10px] text-muted-foreground truncate">{user?.email || 'Demo Access'}</span>
             </div>
           </div>
           
           <button 
             onClick={handleLogout}
-            className="flex items-center gap-2 w-full px-3 py-2 text-[10px] font-bold text-slate-500 hover:text-red-400 hover:bg-red-400/10 rounded-md transition-all uppercase tracking-widest"
+            className="flex items-center gap-2 w-full px-3 py-2 text-[10px] font-bold text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-md transition-all uppercase tracking-widest"
           >
             <LogOut className="w-3 h-3" />
             Sign Out Session
