@@ -75,6 +75,9 @@ export default function AssignmentDetailPage() {
   const assignment = mockAssignments.find(a => a.id === params.id) || mockAssignments[0]
   const [currentMacroStage, setCurrentMacroStage] = useState<MacroStage>(assignment.macroStage)
   
+  // Header Actions States
+  const [isSigningOff, setIsSigningOff] = useState(false)
+
   // Compliance Workspace States
   const [isCheckingKyc, setIsCheckingKyc] = useState(false)
   const [isConfirmingAdvance, setIsConfirmingAdvance] = useState(false)
@@ -232,6 +235,23 @@ export default function AssignmentDetailPage() {
     }, 1500)
   }
 
+  const handleViewIntegrityLog = () => {
+    router.push('/audit')
+  }
+
+  const handleFinalSignOff = () => {
+    setIsSigningOff(true)
+    // Simulate digital signature and cryptographic anchoring
+    setTimeout(() => {
+      setIsSigningOff(false)
+      toast({
+        title: "Technical Sign-off Complete",
+        description: "Assignment has been cryptographically signed and archived."
+      })
+      setCurrentMacroStage(MacroStage.TERMINAL)
+    }, 2000)
+  }
+
   if (!mounted) return null
 
   // Derived team members for display from new assignee structure
@@ -258,11 +278,16 @@ export default function AssignmentDetailPage() {
             <p className="text-muted-foreground font-medium">Client: {assignment.clientName}</p>
           </div>
           <div className="flex gap-3">
-            <Button variant="outline" className="gap-2">
+            <Button variant="outline" className="gap-2" onClick={handleViewIntegrityLog}>
               <History className="w-4 h-4" /> Integrity Log
             </Button>
-            <Button className="gap-2 bg-primary text-primary-foreground font-bold uppercase tracking-widest text-xs h-10">
-              <FileCheck className="w-4 h-4" /> Final Sign-off
+            <Button 
+              className="gap-2 bg-primary text-primary-foreground font-bold uppercase tracking-widest text-xs h-10 px-6 shadow-lg shadow-primary/20"
+              onClick={handleFinalSignOff}
+              disabled={isSigningOff || currentMacroStage === MacroStage.TERMINAL}
+            >
+              {isSigningOff ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileCheck className="w-4 h-4" />}
+              {currentMacroStage === MacroStage.TERMINAL ? "Job Closed" : "Final Sign-off"}
             </Button>
           </div>
         </header>
