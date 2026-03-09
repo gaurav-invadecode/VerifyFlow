@@ -24,7 +24,8 @@ import {
   Plus,
   History,
   Trash2,
-  RefreshCw
+  RefreshCw,
+  Printer
 } from "lucide-react"
 import { mockLeads, mockQuotations, mockClients } from "../../lib/mock-data"
 import { useParams, useRouter } from "next/navigation"
@@ -57,6 +58,7 @@ export default function LeadDetailPage() {
   const [isGenerating, setIsGenerating] = useState(false)
   const [isDraftingLetter, setIsDraftingLetter] = useState(false)
   const [engagementLetter, setEngagementLetter] = useState<AiEngagementLetterOutput | null>(null)
+  const [editableLetterContent, setEditableLetterContent] = useState<string>("")
   const [quoteStatus, setQuoteStatus] = useState<string>(lead.status === 'Won' ? 'Accepted' : 'Sent')
   const [isLossDialogOpen, setIsLossDialogOpen] = useState(false)
   const [lossReason, setLossReason] = useState("")
@@ -155,12 +157,23 @@ export default function LeadDetailPage() {
         regulatoryBody: lead.regulatoryBody || "IBBI"
       })
       setEngagementLetter(result)
+      setEditableLetterContent(result.letterContent)
       toast({ title: "Engagement Letter Drafted", description: "AI has generated the draft EL from confirmed scope." })
     } catch (error) {
       toast({ variant: "destructive", title: "Drafting Failed" })
     } finally {
       setIsDraftingLetter(false)
     }
+  }
+
+  const handleExportPdf = () => {
+    toast({ 
+      title: "Exporting Document", 
+      description: "Converting your edited engagement letter to PDF format." 
+    })
+    // For prototype purposes, we trigger the system print dialog 
+    // which allows users to 'Save as PDF'.
+    window.print()
   }
 
   const handleStatusUpdate = (status: string) => {
@@ -444,15 +457,24 @@ export default function LeadDetailPage() {
 
           <TabsContent value="engagement">
             {engagementLetter ? (
-              <Card className="border-green-200 bg-white dark:bg-slate-950 shadow-2xl overflow-hidden">
-                <CardHeader className="flex flex-row items-center justify-between border-b bg-green-50/30 dark:bg-green-950/10 py-6 px-8">
+              <Card className="border-green-200 bg-white dark:bg-slate-950 shadow-2xl overflow-hidden print:shadow-none print:border-none">
+                <CardHeader className="flex flex-row items-center justify-between border-b bg-green-50/30 dark:bg-green-950/10 py-6 px-8 print:hidden">
                   <div>
                     <CardTitle className="text-xl font-headline flex items-center gap-2 text-green-700">
                       <FileCheck className="w-6 h-6" /> Engagement Letter Draft
                     </CardTitle>
-                    <CardDescription className="text-xs font-medium">Legally compliant content generated from agreed scope and fees.</CardDescription>
+                    <CardDescription className="text-xs font-medium">Fully editable. AI-generated content based on {lead.regulatoryBody || 'IBBI'} standards.</CardDescription>
                   </div>
                   <div className="flex gap-2">
+                    <Button 
+                      variant="outline" 
+                      size="sm" 
+                      className="gap-2 text-[10px] font-bold uppercase h-9 px-4 border-primary text-primary hover:bg-primary/10"
+                      onClick={handleExportPdf}
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      Export PDF
+                    </Button>
                     <Button 
                       variant="outline" 
                       size="sm" 
@@ -469,12 +491,17 @@ export default function LeadDetailPage() {
                   </div>
                 </CardHeader>
                 <CardContent className="p-0">
-                  <div className="max-h-[600px] overflow-y-auto p-12 bg-slate-50/50 dark:bg-slate-900/30">
-                    <div className="max-w-3xl mx-auto bg-white dark:bg-slate-900 p-12 border shadow-sm font-serif text-[15px] leading-relaxed whitespace-pre-wrap text-slate-800 dark:text-slate-200">
-                      {engagementLetter.letterContent}
+                  <div className="max-h-[700px] overflow-y-auto p-12 bg-slate-50/50 dark:bg-slate-900/30 print:max-h-none print:p-0 print:bg-white">
+                    <div className="max-w-3xl mx-auto bg-white dark:bg-slate-900 border shadow-sm print:shadow-none print:border-none">
+                      <Textarea 
+                        value={editableLetterContent}
+                        onChange={(e) => setEditableLetterContent(e.target.value)}
+                        className="w-full p-12 font-serif text-[15px] leading-relaxed min-h-[1000px] text-slate-800 dark:text-slate-200 focus-visible:ring-0 resize-none border-none outline-none bg-transparent"
+                        placeholder="Drafting engagement letter content..."
+                      />
                     </div>
                   </div>
-                  <div className="p-8 border-t bg-card">
+                  <div className="p-8 border-t bg-card print:hidden">
                     <h5 className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-4 border-l-2 border-green-600 pl-2">Mandatory Compliance Clauses (Auto-Included)</h5>
                     <div className="flex flex-wrap gap-2">
                       {engagementLetter.mandatoryClausesIncluded.map((clause, idx) => (
