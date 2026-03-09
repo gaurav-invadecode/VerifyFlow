@@ -35,7 +35,7 @@ import {
   SelectValue 
 } from "@/components/ui/select"
 import { useToast } from "@/hooks/use-toast"
-import { StatusDisplayLabels } from "@/app/lib/types"
+import { StatusDisplayLabels, MacroStage } from "@/app/lib/types"
 
 export default function AssignmentsPage() {
   const [mounted, setMounted] = useState(false)
