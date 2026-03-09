@@ -68,6 +68,49 @@ export default function LeadDetailPage() {
     setMounted(true)
   }, [])
 
+  const activeQuote = quotes[activeQuoteIndex]
+
+  const recalculateTotal = (breakdown: { service: string; amount: string }[]) => {
+    const total = breakdown.reduce((acc, curr) => {
+      const val = parseInt(curr.amount.replace(/[^\d]/g, '')) || 0
+      return acc + val
+    }, 0)
+    return `₹${total.toLocaleString()}`
+  }
+
+  const handleAddQuoteItem = () => {
+    if (!activeQuote) return
+    const newQuotes = [...quotes]
+    const quote = { ...newQuotes[activeQuoteIndex] }
+    quote.feeBreakdown = [...(quote.feeBreakdown || []), { service: "New Service", amount: "₹0" }]
+    quote.totalAmount = recalculateTotal(quote.feeBreakdown)
+    newQuotes[activeQuoteIndex] = quote
+    setQuotes(newQuotes)
+  }
+
+  const handleUpdateQuoteItem = (itemIndex: number, field: 'service' | 'amount', value: string) => {
+    if (!activeQuote) return
+    const newQuotes = [...quotes]
+    const quote = { ...newQuotes[activeQuoteIndex] }
+    const newBreakdown = [...(quote.feeBreakdown || [])]
+    newBreakdown[itemIndex] = { ...newBreakdown[itemIndex], [field]: value }
+    quote.feeBreakdown = newBreakdown
+    quote.totalAmount = recalculateTotal(newBreakdown)
+    newQuotes[activeQuoteIndex] = quote
+    setQuotes(newQuotes)
+  }
+
+  const handleRemoveQuoteItem = (itemIndex: number) => {
+    if (!activeQuote) return
+    const newQuotes = [...quotes]
+    const quote = { ...newQuotes[activeQuoteIndex] }
+    const newBreakdown = (quote.feeBreakdown || []).filter((_, i) => i !== itemIndex)
+    quote.feeBreakdown = newBreakdown
+    quote.totalAmount = recalculateTotal(newBreakdown)
+    newQuotes[activeQuoteIndex] = quote
+    setQuotes(newQuotes)
+  }
+
   const runAiProposalDrafting = async () => {
     setIsGenerating(true)
     try {
@@ -84,7 +127,10 @@ export default function LeadDetailPage() {
         totalAmount: result.estimatedTotal.replace('$', '₹'),
         status: 'Draft' as const,
         createdAt: new Date().toISOString(),
-        feeBreakdown: result.serviceBreakdown.map(s => ({ service: s.serviceName, amount: s.estimatedCharge.replace('$', '₹') }))
+        feeBreakdown: result.serviceBreakdown.map(s => ({ 
+          service: s.serviceName, 
+          amount: s.estimatedCharge.includes('₹') ? s.estimatedCharge : `₹${s.estimatedCharge}` 
+        }))
       }
       
       setQuotes([newQuote, ...quotes])
@@ -127,8 +173,6 @@ export default function LeadDetailPage() {
   }
 
   if (!mounted) return null
-
-  const activeQuote = quotes[activeQuoteIndex]
 
   return (
     <div className="flex h-screen overflow-hidden bg-background">
@@ -329,16 +373,36 @@ export default function LeadDetailPage() {
                       <div className="space-y-4">
                         <div className="flex justify-between items-center">
                           <h5 className="text-[10px] font-bold uppercase text-muted-foreground tracking-widest">Service Fee Breakdown</h5>
-                          <Button variant="ghost" size="sm" className="h-6 text-[10px] uppercase text-primary"><Plus className="w-3 h-3 mr-1" /> Add Item</Button>
+                          <Button 
+                            variant="ghost" 
+                            size="sm" 
+                            className="h-6 text-[10px] uppercase text-primary"
+                            onClick={handleAddQuoteItem}
+                          >
+                            <Plus className="w-3 h-3 mr-1" /> Add Item
+                          </Button>
                         </div>
                         {activeQuote.feeBreakdown?.map((item, i) => (
                           <div key={i} className="flex justify-between items-center text-xs p-2 border-b group">
                             <div className="flex-1">
-                              <Input defaultValue={item.service} className="h-7 text-xs font-bold p-0 border-none shadow-none focus-visible:ring-0 bg-transparent" />
+                              <Input 
+                                value={item.service} 
+                                onChange={(e) => handleUpdateQuoteItem(i, 'service', e.target.value)}
+                                className="h-7 text-xs font-bold p-0 border-none shadow-none focus-visible:ring-0 bg-transparent" 
+                              />
                             </div>
                             <div className="flex items-center gap-4">
-                              <Input defaultValue={item.amount} className="h-7 text-xs font-mono text-right w-24 p-0 border-none shadow-none focus-visible:ring-0 bg-transparent" />
-                              <button className="text-muted-foreground hover:text-destructive opacity-0 group-hover:opacity-100 transition-opacity"><Trash2 className="w-3.5 h-3.5" /></button>
+                              <Input 
+                                value={item.amount} 
+                                onChange={(e) => handleUpdateQuoteItem(i, 'amount', e.target.value)}
+                                className="h-7 text-xs font-mono text-right w-24 p-0 border-none shadow-none focus-visible:ring-0 bg-transparent" 
+                              />
+                              <button 
+                                onClick={() => handleRemoveQuoteItem(i)}
+                                className="text-muted-foreground hover:text-destructive opacity-0 group-hover:opacity-100 transition-opacity"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
                             </div>
                           </div>
                         ))}
