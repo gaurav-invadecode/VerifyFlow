@@ -295,10 +295,25 @@ export default function AssignmentDetailPage() {
         </div>
 
         <Tabs defaultValue="overview" className="space-y-6">
-          <TabsList className="bg-card border-none shadow-sm w-full justify-start h-12 p-1 gap-1">
-            <TabsTrigger value="overview">Overview</TabsTrigger>
-            <TabsTrigger value="vault">Document Vault</TabsTrigger>
-            <TabsTrigger value="review">Review Queue</TabsTrigger>
+          <TabsList className="bg-muted/50 border shadow-sm w-full justify-start h-auto p-1.5 gap-2 rounded-xl">
+            <TabsTrigger 
+              value="overview" 
+              className="px-6 py-2.5 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md transition-all text-[10px] font-bold uppercase tracking-widest border border-transparent data-[state=active]:border-primary/20"
+            >
+              Overview
+            </TabsTrigger>
+            <TabsTrigger 
+              value="vault" 
+              className="px-6 py-2.5 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md transition-all text-[10px] font-bold uppercase tracking-widest border border-transparent data-[state=active]:border-primary/20"
+            >
+              Document Vault
+            </TabsTrigger>
+            <TabsTrigger 
+              value="review" 
+              className="px-6 py-2.5 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md transition-all text-[10px] font-bold uppercase tracking-widest border border-transparent data-[state=active]:border-primary/20"
+            >
+              Review Queue
+            </TabsTrigger>
           </TabsList>
 
           <TabsContent value="review">

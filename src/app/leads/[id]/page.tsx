@@ -204,10 +204,25 @@ export default function LeadDetailPage() {
         </header>
 
         <Tabs defaultValue="overview" className="space-y-6">
-          <TabsList className="bg-card border-none shadow-sm w-full justify-start h-12 p-1 gap-1">
-            <TabsTrigger value="overview">Lead Overview</TabsTrigger>
-            <TabsTrigger value="quotations">Quotation Builder</TabsTrigger>
-            <TabsTrigger value="engagement">Engagement Letter</TabsTrigger>
+          <TabsList className="bg-muted/50 border shadow-sm w-full justify-start h-auto p-1.5 gap-2 rounded-xl">
+            <TabsTrigger 
+              value="overview" 
+              className="px-6 py-2.5 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md transition-all text-[10px] font-bold uppercase tracking-widest border border-transparent data-[state=active]:border-primary/20"
+            >
+              Lead Overview
+            </TabsTrigger>
+            <TabsTrigger 
+              value="quotations" 
+              className="px-6 py-2.5 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md transition-all text-[10px] font-bold uppercase tracking-widest border border-transparent data-[state=active]:border-primary/20"
+            >
+              Quotation Builder
+            </TabsTrigger>
+            <TabsTrigger 
+              value="engagement" 
+              className="px-6 py-2.5 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md transition-all text-[10px] font-bold uppercase tracking-widest border border-transparent data-[state=active]:border-primary/20"
+            >
+              Engagement Letter
+            </TabsTrigger>
           </TabsList>
 
           <TabsContent value="overview">
@@ -217,7 +232,7 @@ export default function LeadDetailPage() {
                   <CardTitle className="text-lg font-headline">Scope & Requirements</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="bg-secondary/20 p-4 rounded border text-sm text-slate-700 whitespace-pre-wrap">
+                  <div className="bg-secondary/20 p-4 rounded border text-sm text-slate-700 dark:text-slate-300 whitespace-pre-wrap">
                     {lead.requirements}
                   </div>
                   <div className="grid grid-cols-2 gap-4">
@@ -319,10 +334,10 @@ export default function LeadDetailPage() {
                         {activeQuote.feeBreakdown?.map((item, i) => (
                           <div key={i} className="flex justify-between items-center text-xs p-2 border-b group">
                             <div className="flex-1">
-                              <Input variant="ghost" defaultValue={item.service} className="h-7 text-xs font-bold p-0 border-none shadow-none focus-visible:ring-0" />
+                              <Input defaultValue={item.service} className="h-7 text-xs font-bold p-0 border-none shadow-none focus-visible:ring-0 bg-transparent" />
                             </div>
                             <div className="flex items-center gap-4">
-                              <Input variant="ghost" defaultValue={item.amount} className="h-7 text-xs font-mono text-right w-24 p-0 border-none shadow-none focus-visible:ring-0" />
+                              <Input defaultValue={item.amount} className="h-7 text-xs font-mono text-right w-24 p-0 border-none shadow-none focus-visible:ring-0 bg-transparent" />
                               <button className="text-muted-foreground hover:text-destructive opacity-0 group-hover:opacity-100 transition-opacity"><Trash2 className="w-3.5 h-3.5" /></button>
                             </div>
                           </div>
@@ -339,9 +354,9 @@ export default function LeadDetailPage() {
                     </CardContent>
                   </Card>
                 ) : (
-                  <div className="h-full flex flex-col items-center justify-center p-12 text-center bg-slate-50 rounded-lg border-2 border-dashed">
+                  <div className="h-full flex flex-col items-center justify-center p-12 text-center bg-slate-50 dark:bg-slate-900/20 rounded-lg border-2 border-dashed">
                     <Bot className="w-12 h-12 text-slate-300 mb-4" />
-                    <h3 className="text-lg font-bold text-slate-900">No Active Quotation</h3>
+                    <h3 className="text-lg font-bold text-slate-900 dark:text-white">No Active Quotation</h3>
                     <p className="text-sm text-slate-500 mb-6">Use AI to draft a preliminary fee proposal or build one manually.</p>
                   </div>
                 )}
@@ -351,7 +366,7 @@ export default function LeadDetailPage() {
 
           <TabsContent value="engagement">
             {engagementLetter ? (
-              <Card className="border-green-200 bg-white shadow-xl">
+              <Card className="border-green-200 bg-white dark:bg-slate-950 shadow-xl">
                 <CardHeader className="flex flex-row items-center justify-between border-b pb-4">
                   <div>
                     <CardTitle className="text-lg font-headline flex items-center gap-2 text-green-700">
@@ -369,7 +384,7 @@ export default function LeadDetailPage() {
                   </div>
                 </CardHeader>
                 <CardContent className="p-10">
-                  <div className="bg-slate-50 p-8 rounded-lg border font-serif text-sm leading-relaxed whitespace-pre-wrap text-slate-800 shadow-inner">
+                  <div className="bg-slate-50 dark:bg-slate-900/50 p-8 rounded-lg border font-serif text-sm leading-relaxed whitespace-pre-wrap text-slate-800 dark:text-slate-200 shadow-inner">
                     {engagementLetter.letterContent}
                   </div>
                   <div className="mt-8 pt-8 border-t">
@@ -383,9 +398,9 @@ export default function LeadDetailPage() {
                 </CardContent>
               </Card>
             ) : (
-              <div className="p-20 text-center bg-slate-50 rounded-xl border-2 border-dashed border-slate-200">
+              <div className="p-20 text-center bg-slate-50 dark:bg-slate-900/20 rounded-xl border-2 border-dashed border-slate-200 dark:border-slate-800">
                 <FileText className="w-16 h-16 text-slate-300 mx-auto mb-6" />
-                <h3 className="text-xl font-bold text-slate-900 mb-2">Engagement Letter Generator</h3>
+                <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2">Engagement Letter Generator</h3>
                 <p className="text-sm text-slate-500 max-w-sm mx-auto mb-8">
                   Formal engagement letters are auto-generated once a quotation reaches the "Accepted" stage.
                 </p>
