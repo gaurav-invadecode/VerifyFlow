@@ -1,13 +1,25 @@
 
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { SidebarNav } from "@/components/layout/sidebar-nav"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
+import { Checkbox } from "@/components/ui/checkbox"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Textarea } from "@/components/ui/textarea"
+import { 
+  Select, 
+  SelectContent, 
+  SelectItem, 
+  SelectTrigger, 
+  SelectValue 
+} from "@/components/ui/select"
+import { Switch } from "@/components/ui/switch"
 import { 
   CheckCircle2, 
   FileText, 
@@ -24,7 +36,14 @@ import {
   Lock,
   Stamp,
   CreditCard,
-  CheckCircle
+  CheckCircle,
+  AlertCircle,
+  Truck,
+  Mail,
+  History,
+  FileCheck,
+  ArrowUpRight,
+  UserPlus
 } from "lucide-react"
 import { mockAssignments } from "../../lib/mock-data"
 import { useParams, useRouter } from "next/navigation"
@@ -62,13 +81,20 @@ export default function AssignmentDetailPage() {
   const params = useParams()
   const router = useRouter()
   const { toast } = useToast()
+  const [mounted, setMounted] = useState(false)
   const assignment = mockAssignments.find(a => a.id === params.id) || mockAssignments[0]
   const [currentStageIndex, setCurrentStageIndex] = useState(stages.indexOf(assignment.status))
+
+  useEffect(() => {
+    setMounted(true)
+  }, [])
 
   const handleCloseAssignment = () => {
     toast({ title: "Assignment Closed", description: "Job card has been archived." })
     setCurrentStageIndex(stages.length - 1)
   }
+
+  if (!mounted) return null
 
   return (
     <div className="flex h-screen overflow-hidden bg-slate-50">
@@ -97,9 +123,9 @@ export default function AssignmentDetailPage() {
           </div>
         </header>
 
-        {/* Workflow Stepper */}
-        <div className="relative mb-12 overflow-x-auto pb-4 scrollbar-hide">
-          <div className="flex justify-between min-w-[1200px] px-4">
+        {/* Workflow Stepper - Improved for responsiveness and visibility */}
+        <div className="relative mb-8 overflow-x-auto pb-4 scrollbar-hide bg-white p-6 rounded-xl border shadow-sm">
+          <div className="flex justify-between min-w-[1000px] px-2">
             {stages.map((stage, idx) => {
               const isPast = idx < currentStageIndex
               const isCurrent = idx === currentStageIndex
@@ -107,20 +133,20 @@ export default function AssignmentDetailPage() {
                 <div key={stage} className="flex flex-col items-center flex-1 relative group">
                   {idx < stages.length - 1 && (
                     <div className={cn(
-                      "absolute top-4 left-1/2 w-full h-0.5 z-0 transition-colors",
+                      "absolute top-3 left-1/2 w-full h-0.5 z-0 transition-colors",
                       idx < currentStageIndex ? "bg-amber-500" : "bg-slate-200"
                     )} />
                   )}
                   <div className={cn(
-                    "w-8 h-8 rounded-lg flex items-center justify-center z-10 border-2 transition-all duration-300",
+                    "w-6 h-6 rounded-full flex items-center justify-center z-10 border-2 transition-all duration-300 text-[10px] font-bold",
                     isPast ? "bg-amber-500 border-amber-500 text-slate-900" :
-                    isCurrent ? "bg-white border-amber-500 text-amber-500 shadow-lg shadow-amber-500/20 scale-110" :
+                    isCurrent ? "bg-white border-amber-500 text-amber-500 shadow-md scale-110" :
                     "bg-white border-slate-200 text-slate-400"
                   )}>
-                    {isPast ? <CheckCircle2 className="w-5 h-5" /> : idx + 1}
+                    {isPast ? <CheckCircle2 className="w-3.5 h-3.5" /> : idx + 1}
                   </div>
                   <span className={cn(
-                    "mt-3 text-[9px] font-bold text-center px-1 uppercase tracking-wider transition-colors",
+                    "mt-3 text-[8px] font-bold text-center px-1 uppercase tracking-tighter transition-colors max-w-[80px]",
                     isCurrent ? "text-amber-600" : "text-slate-400"
                   )}>
                     {stage}
@@ -131,8 +157,13 @@ export default function AssignmentDetailPage() {
           </div>
         </div>
 
-        {/* Dynamic Stage Controls */}
-        <div className="mb-8">
+        {/* Dynamic Context-Aware Stage Actions Panel */}
+        <div className="mb-8 space-y-4">
+          <div className="flex items-center gap-2 mb-2">
+            <Zap className="w-4 h-4 text-amber-500" />
+            <h3 className="text-xs font-bold uppercase tracking-widest text-slate-500">Current Stage Actions: {stages[currentStageIndex]}</h3>
+          </div>
+
           {stages[currentStageIndex] === 'Advance & KYC' && (
             <Card className="border-none shadow-sm bg-blue-50 border-l-4 border-l-blue-500">
               <CardHeader className="pb-3">
@@ -156,7 +187,7 @@ export default function AssignmentDetailPage() {
               <CardHeader className="pb-3">
                 <div className="flex items-center gap-2">
                   <Bot className="w-5 h-5 text-amber-500" />
-                  <CardTitle className="text-sm font-bold uppercase tracking-widest text-amber-900">Technical Report Checklist</CardTitle>
+                  <CardTitle className="text-sm font-bold uppercase tracking-widest text-amber-900">Technical Report Checklist (11 Sub-tasks)</CardTitle>
                 </div>
               </CardHeader>
               <CardContent>
@@ -171,6 +202,75 @@ export default function AssignmentDetailPage() {
               </CardContent>
             </Card>
           )}
+
+          {stages[currentStageIndex] === 'Dispatch & Invoice' && (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <Card className="border-none shadow-sm border-l-4 border-l-amber-500">
+                <CardHeader className="pb-3">
+                  <div className="flex items-center gap-2 text-amber-600">
+                    <Truck className="w-5 h-5" />
+                    <CardTitle className="text-sm font-bold uppercase tracking-widest">Dispatch Confirmation</CardTitle>
+                  </div>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label className="text-[10px] uppercase text-slate-500">Dispatch Mode</Label>
+                      <Select defaultValue="portal">
+                        <SelectTrigger className="h-8 text-xs">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="email">Email Secure Link</SelectItem>
+                          <SelectItem value="courier">Courier Physical Copy</SelectItem>
+                          <SelectItem value="portal">Direct Portal Upload</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label className="text-[10px] uppercase text-slate-500">Recipient</Label>
+                      <Input placeholder="Client Contact Name" className="h-8 text-xs" />
+                    </div>
+                  </div>
+                  <div className="flex items-center justify-between p-3 bg-slate-50 rounded border">
+                    <div className="flex flex-col">
+                      <span className="text-[10px] font-bold uppercase">Watermark Enforcement</span>
+                      <span className="text-[8px] text-muted-foreground uppercase">Current: Draft Watermarked</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-[8px] font-bold uppercase">Final Clean</span>
+                      <Switch />
+                    </div>
+                  </div>
+                  <Button className="w-full bg-amber-500 hover:bg-amber-600 text-slate-900 font-bold uppercase tracking-widest text-[10px] h-9">
+                    LOG DISPATCH & GENERATE PDF
+                  </Button>
+                </CardContent>
+              </Card>
+
+              <Card className="border-none shadow-sm border-l-4 border-l-blue-500">
+                <CardHeader className="pb-3">
+                  <div className="flex items-center gap-2 text-blue-600">
+                    <CreditCard className="w-5 h-5" />
+                    <CardTitle className="text-sm font-bold uppercase tracking-widest">Billing & Final Invoice</CardTitle>
+                  </div>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="flex justify-between items-center p-3 bg-blue-50 rounded">
+                    <span className="text-xs font-bold text-blue-900">Outstanding Balance</span>
+                    <span className="text-lg font-bold text-blue-900 font-mono">${assignment.estimatedFee.toLocaleString()}</span>
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-[10px] uppercase text-slate-500">Out-of-Pocket Expenses</Label>
+                    <Input placeholder="Travel, Printing, etc." className="h-8 text-xs" />
+                  </div>
+                  <Button variant="outline" className="w-full border-blue-200 text-blue-700 font-bold uppercase tracking-widest text-[10px] h-9">
+                    RAISE FINAL TAX INVOICE
+                  </Button>
+                </CardContent>
+              </Card>
+            </div>
+          )}
         </div>
 
         <Tabs defaultValue="overview" className="space-y-6">
@@ -180,6 +280,145 @@ export default function AssignmentDetailPage() {
             <TabsTrigger value="review">Review Queue</TabsTrigger>
             <TabsTrigger value="queries">Query Log</TabsTrigger>
           </TabsList>
+
+          <TabsContent value="review">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              <div className="lg:col-span-2 space-y-6">
+                {/* AI Consistency Check Results */}
+                <Card className="border-none shadow-sm border-l-4 border-l-red-500">
+                  <CardHeader className="flex flex-row items-center justify-between pb-2">
+                    <div className="flex items-center gap-2">
+                      <Bot className="w-5 h-5 text-red-500" />
+                      <CardTitle className="text-sm font-bold uppercase tracking-widest">AI Consistency Check Results</CardTitle>
+                    </div>
+                    <Badge variant="destructive" className="text-[8px] uppercase">3 Critical Issues</Badge>
+                  </CardHeader>
+                  <CardContent className="space-y-3">
+                    <div className="flex items-start gap-3 p-3 bg-red-50 rounded border border-red-100">
+                      <AlertCircle className="w-4 h-4 text-red-600 mt-0.5" />
+                      <div>
+                        <p className="text-xs font-bold text-red-900">Value Mismatch Found</p>
+                        <p className="text-[10px] text-red-700">Value figure in body text ($4.2M) does not match summary table ($4.15M).</p>
+                      </div>
+                    </div>
+                    <div className="flex items-start gap-3 p-3 bg-red-50 rounded border border-red-100">
+                      <AlertTriangle className="w-4 h-4 text-red-600 mt-0.5" />
+                      <div>
+                        <p className="text-xs font-bold text-red-900">Missing Mandatory Disclosure</p>
+                        <p className="text-[10px] text-red-700">Missing: Limiting Conditions clause (mandatory per IBBI Reg 8).</p>
+                      </div>
+                    </div>
+                    <div className="flex items-start gap-3 p-3 bg-amber-50 rounded border border-amber-100">
+                      <AlertTriangle className="w-4 h-4 text-amber-600 mt-0.5" />
+                      <div>
+                        <p className="text-xs font-bold text-amber-900">Methodology Warning</p>
+                        <p className="text-[10px] text-amber-700">Market approach methodology not documented for Residential Unit B.</p>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Chief Engineer Approval Section */}
+                <Card className="border-none shadow-sm">
+                  <CardHeader>
+                    <div className="flex items-center gap-2">
+                      <ShieldCheck className="w-5 h-5 text-primary" />
+                      <CardTitle className="text-sm font-bold uppercase tracking-widest">Chief Engineer Approval Panel</CardTitle>
+                    </div>
+                  </CardHeader>
+                  <CardContent className="space-y-6">
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="flex items-center space-x-2 p-3 bg-slate-50 rounded border">
+                        <Checkbox id="methodology" />
+                        <label htmlFor="methodology" className="text-xs font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
+                          Methodology Sound
+                        </label>
+                      </div>
+                      <div className="flex items-center space-x-2 p-3 bg-slate-50 rounded border">
+                        <Checkbox id="comparables" />
+                        <label htmlFor="comparables" className="text-xs font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
+                          Comparables Verified
+                        </label>
+                      </div>
+                      <div className="flex items-center space-x-2 p-3 bg-slate-50 rounded border">
+                        <Checkbox id="calculations" />
+                        <label htmlFor="calculations" className="text-xs font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
+                          Calculations Reviewed
+                        </label>
+                      </div>
+                      <div className="flex items-center space-x-2 p-3 bg-slate-50 rounded border">
+                        <Checkbox id="disclosures" />
+                        <label htmlFor="disclosures" className="text-xs font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
+                          Disclosures Complete
+                        </label>
+                      </div>
+                    </div>
+                    
+                    <div className="flex gap-4">
+                      <Button className="flex-1 bg-green-600 hover:bg-green-700 gap-2 uppercase tracking-widest text-[10px] font-bold">
+                        <FileCheck className="w-4 h-4" /> Approve Draft
+                      </Button>
+                      <Button variant="outline" className="flex-1 border-red-200 text-red-600 hover:bg-red-50 gap-2 uppercase tracking-widest text-[10px] font-bold">
+                        <History className="w-4 h-4" /> Send Back for Revision
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+
+              <div className="space-y-6">
+                {/* Director Escalation Panel */}
+                <Card className="border-none shadow-sm bg-purple-50 border-l-4 border-l-purple-500">
+                  <CardHeader>
+                    <div className="flex items-center gap-2">
+                      <UserPlus className="w-5 h-5 text-purple-600" />
+                      <CardTitle className="text-sm font-bold uppercase tracking-widest text-purple-900">Director Escalation</CardTitle>
+                    </div>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="flex items-center space-x-2">
+                      <Checkbox id="escalate" />
+                      <label htmlFor="escalate" className="text-[10px] font-bold text-purple-900 uppercase tracking-tight">
+                        Escalate to Director - High-value threshold
+                      </label>
+                    </div>
+                    <div className="space-y-2">
+                      <Label className="text-[10px] uppercase text-purple-700">Reason for Escalation</Label>
+                      <Textarea placeholder="Specific concerns or risk factors..." className="min-h-[80px] text-xs bg-white border-purple-200" />
+                    </div>
+                    <Button className="w-full bg-purple-600 hover:bg-purple-700 text-white text-[10px] font-bold uppercase tracking-widest">
+                      INITIATE DIRECTOR REVIEW
+                    </Button>
+                  </CardContent>
+                </Card>
+
+                {/* Version History */}
+                <Card className="border-none shadow-sm">
+                  <CardHeader>
+                    <div className="flex items-center gap-2 text-slate-500">
+                      <History className="w-5 h-5" />
+                      <CardTitle className="text-sm font-bold uppercase tracking-widest">Review Cycle History</CardTitle>
+                    </div>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="flex items-center gap-3 p-3 bg-slate-50 rounded border-l-2 border-l-primary">
+                      <div className="w-8 h-8 rounded bg-white flex items-center justify-center text-[10px] font-bold border">V1</div>
+                      <div className="flex-1">
+                        <div className="flex justify-between items-start">
+                          <span className="text-xs font-bold text-slate-900">Initial Draft</span>
+                          <span className="text-[8px] text-muted-foreground uppercase font-mono">14/03/2024</span>
+                        </div>
+                        <p className="text-[10px] text-slate-500">Sent to Chief Engineer for technical review.</p>
+                      </div>
+                    </div>
+                    <Button variant="ghost" size="sm" className="w-full text-[10px] font-bold uppercase tracking-widest text-primary">
+                      View Full Audit Trail
+                    </Button>
+                  </CardContent>
+                </Card>
+              </div>
+            </div>
+          </TabsContent>
 
           <TabsContent value="vault">
             <Card className="border-none shadow-sm">
