@@ -2,6 +2,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
+import { useRouter } from "next/navigation"
 import { SidebarNav } from "@/components/layout/sidebar-nav"
 import { 
   Table, 
@@ -22,18 +23,39 @@ import {
   ShieldCheck, 
   Lock,
   History,
-  FileCheck
+  FileCheck,
+  Loader2
 } from "lucide-react"
 import { mockAssignments } from "../lib/mock-data"
 import { cn } from "@/lib/utils"
 import { SubStatus } from "../lib/types"
+import { useToast } from "@/hooks/use-toast"
 
 export default function ReportsPage() {
+  const router = useRouter()
+  const { toast } = useToast()
   const [mounted, setMounted] = useState(false)
+  const [isVerifying, setIsVerifying] = useState(false)
 
   useEffect(() => {
     setMounted(true)
   }, [])
+
+  const handleViewIntegrityLog = () => {
+    router.push('/audit')
+  }
+
+  const handleVerifySignature = () => {
+    setIsVerifying(true)
+    // Simulate a repository-wide integrity verification check
+    setTimeout(() => {
+      setIsVerifying(false)
+      toast({
+        title: "Repository Integrity Verified",
+        description: "All cryptographic signatures for dispatched reports have been verified against the secure audit anchor.",
+      })
+    }, 2000)
+  }
 
   if (!mounted) return null
 
@@ -47,11 +69,16 @@ export default function ReportsPage() {
             <p className="text-muted-foreground">Immutable storage for all finalized and dispatched valuation reports.</p>
           </div>
           <div className="flex gap-3">
-            <Button variant="outline" className="gap-2 text-xs uppercase tracking-widest font-bold">
+            <Button variant="outline" className="gap-2 text-xs uppercase tracking-widest font-bold" onClick={handleViewIntegrityLog}>
               <History className="w-4 h-4" /> Integrity Log
             </Button>
-            <Button className="bg-primary text-primary-foreground font-bold text-xs uppercase tracking-widest gap-2">
-              <ShieldCheck className="w-4 h-4" /> Verify Signature
+            <Button 
+              className="bg-primary text-primary-foreground font-bold text-xs uppercase tracking-widest gap-2 min-w-[180px]" 
+              onClick={handleVerifySignature}
+              disabled={isVerifying}
+            >
+              {isVerifying ? <Loader2 className="w-4 h-4 animate-spin" /> : <ShieldCheck className="w-4 h-4" />}
+              {isVerifying ? "Verifying..." : "Verify Signature"}
             </Button>
           </div>
         </header>
