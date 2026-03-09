@@ -13,21 +13,20 @@ import {
   ArrowRight, 
   FileText, 
   Upload, 
-  Lock, 
   Bot,
-  UserCheck,
   ClipboardCheck,
   CreditCard,
-  History,
   AlertTriangle,
   UserPlus,
   ShieldCheck,
   FileSearch,
-  Plus
+  MapPin,
+  Camera
 } from "lucide-react"
 import { mockAssignments, mockDocuments } from "../../lib/mock-data"
-import { useParams } from "next/navigation"
+import { useParams, useRouter } from "next/navigation"
 import { cn } from "@/lib/utils"
+import Link from "next/link"
 
 const stages = [
   'Lead',
@@ -43,6 +42,7 @@ const stages = [
 
 export default function AssignmentDetailPage() {
   const params = useParams()
+  const router = useRouter()
   const assignment = mockAssignments.find(a => a.id === params.id) || mockAssignments[0]
   const [currentStageIndex, setCurrentStageIndex] = useState(stages.indexOf(assignment.status))
 
@@ -84,9 +84,11 @@ export default function AssignmentDetailPage() {
             <Button variant="outline" className="gap-2">
               <ClipboardCheck className="w-4 h-4" /> Scope Variation
             </Button>
-            <Button className="gap-2 bg-accent hover:opacity-90 transition-opacity" disabled={!assignment.advancePaid}>
-              Next Stage: {stages[currentStageIndex + 1]} <ArrowRight className="w-4 h-4" />
-            </Button>
+            <Link href={`/assignments/${assignment.id}/site-visit`}>
+              <Button className="gap-2 bg-accent hover:opacity-90" disabled={!assignment.advancePaid}>
+                <Camera className="w-4 h-4" /> Enter Site Visit Mode
+              </Button>
+            </Link>
           </div>
         </header>
 
@@ -131,7 +133,6 @@ export default function AssignmentDetailPage() {
             <TabsTrigger value="documents">Document Vault</TabsTrigger>
             <TabsTrigger value="checklist">Field Checklist</TabsTrigger>
             <TabsTrigger value="team">Team & Workload</TabsTrigger>
-            <TabsTrigger value="ai-assist">AI Drafting</TabsTrigger>
           </TabsList>
 
           <TabsContent value="overview">
@@ -147,9 +148,9 @@ export default function AssignmentDetailPage() {
                       <h4 className="font-bold text-primary">AI Status Summary</h4>
                     </div>
                     <p className="text-sm leading-relaxed text-muted-foreground">
-                      Site visit data has been successfully synchronized. Missing property tax records identified. 
+                      Site visit data has been successfully synchronized. {assignment.siteVisit?.photos.length || 0} photos captured with geo-tags.
+                      Missing property tax records identified. 
                       Initial valuation range suggests $14.2M - $14.8M based on similar comparables in Sector 45.
-                      Recommended next step: Generate Narrative Draft for Sector Analysis.
                     </p>
                   </div>
 
@@ -158,10 +159,10 @@ export default function AssignmentDetailPage() {
                       <h4 className="text-xs font-bold uppercase text-muted-foreground mb-3">Field Data Status</h4>
                       <div className="space-y-2">
                         <div className="flex items-center gap-2 text-sm text-green-600">
-                          <CheckCircle2 className="w-4 h-4" /> Site Photos Captured (24/24)
+                          <CheckCircle2 className="w-4 h-4" /> Site Visit {assignment.siteVisit?.visitDate ? 'Completed' : 'Scheduled'}
                         </div>
                         <div className="flex items-center gap-2 text-sm text-green-600">
-                          <CheckCircle2 className="w-4 h-4" /> GPS Coordinates Verified
+                          <MapPin className="w-4 h-4" /> GPS Coordinates Verified
                         </div>
                         <div className="flex items-center gap-2 text-sm text-yellow-600">
                           <Circle className="w-4 h-4" /> Site Narrative In-Progress
@@ -253,7 +254,9 @@ export default function AssignmentDetailPage() {
                         )}
                         <span className={cn(
                           "px-2 py-0.5 rounded text-[10px] font-bold border uppercase",
-                          doc.status === 'Verified' ? "bg-green-50 text-green-700 border-green-200" : "bg-blue-50 text-blue-700 border-blue-200"
+                          doc.status === 'Verified' ? "bg-green-50 text-green-700 border-green-200" : 
+                          doc.status === 'Follow-up' ? "bg-red-50 text-red-700 border-red-200" :
+                          "bg-blue-50 text-blue-700 border-blue-200"
                         )}>
                           {doc.status}
                         </span>
@@ -276,11 +279,7 @@ export default function AssignmentDetailPage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                   <div className="space-y-4">
                     <h5 className="text-xs font-bold uppercase text-primary border-b pb-1">Site Data</h5>
-                    {[
-                      { task: 'Physical Boundary Verification', completed: true },
-                      { task: 'Structural Integrity Assessment', completed: true },
-                      { task: 'Neighborhood Influence Study', completed: false },
-                    ].map(item => (
+                    {assignment.siteVisit?.checklist.map(item => (
                       <div key={item.task} className="flex items-center gap-3">
                         <div className={cn(
                           "w-5 h-5 rounded border-2 flex items-center justify-center",

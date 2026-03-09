@@ -65,6 +65,15 @@ export interface TeamMember {
   workloadCount: number;
 }
 
+export interface SitePhoto {
+  id: string;
+  url: string;
+  timestamp: string;
+  coordinates: { lat: number; lng: number };
+  category: 'Exterior' | 'Interior' | 'Boundary' | 'Hazard' | 'General';
+  description?: string;
+}
+
 export interface Assignment {
   id: string;
   title: string;
@@ -77,7 +86,15 @@ export interface Assignment {
   updatedAt: string;
   estimatedFee: number;
   advancePaid: boolean;
-  priorAssetRef?: string; // ID of a previous valuation of the same asset
+  priorAssetRef?: string;
+  siteVisit?: {
+    visitDate?: string;
+    completedAt?: string;
+    photos: SitePhoto[];
+    coordinates?: { lat: number; lng: number };
+    notes: string;
+    checklist: { task: string; completed: boolean }[];
+  };
 }
 
 export interface AuditLogEntry {
@@ -97,15 +114,17 @@ export interface AssignmentDocument {
   assignmentId: string;
   name: string;
   type: string;
-  status: 'Pending' | 'Uploaded' | 'Verified';
+  status: 'Pending' | 'Uploaded' | 'Verified' | 'Follow-up';
   uploadedAt?: string;
   version: number;
-  hash?: string; // SHA-256 for integrity
+  hash?: string;
 }
 
-export interface ChecklistItem {
+export interface Comparable {
   id: string;
-  task: string;
-  completed: boolean;
-  requiredForStage: AssignmentStatus;
+  address: string;
+  assetType: string;
+  saleDate: string;
+  price: string;
+  distance: string;
 }

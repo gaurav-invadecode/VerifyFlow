@@ -1,5 +1,5 @@
 
-import { Assignment, Client, AuditLogEntry, Lead, Quotation, TeamMember, AssignmentDocument } from './types';
+import { Assignment, Client, AuditLogEntry, Lead, Quotation, TeamMember, AssignmentDocument, Comparable } from './types';
 
 export const mockClients: Client[] = [
   { id: 'c1', name: 'Global Tech Corp', email: 'contact@globaltech.com', phone: '+1234567890', company: 'Global Tech Corp' },
@@ -55,7 +55,17 @@ export const mockAssignments: Assignment[] = [
     updatedAt: '2024-03-10T14:30:00Z',
     estimatedFee: 15000,
     advancePaid: true,
-    priorAssetRef: 'a-old-992'
+    priorAssetRef: 'a-old-992',
+    siteVisit: {
+      visitDate: '2024-03-08',
+      photos: [],
+      notes: 'Site visit completed. All structures accessible.',
+      checklist: [
+        { task: 'Boundary verification', completed: true },
+        { task: 'Internal measurements', completed: true },
+        { task: 'Structural assessment', completed: true }
+      ]
+    }
   },
   {
     id: 'a2',
@@ -70,7 +80,16 @@ export const mockAssignments: Assignment[] = [
     createdAt: '2024-03-05T09:00:00Z',
     updatedAt: '2024-03-11T11:00:00Z',
     estimatedFee: 25000,
-    advancePaid: false
+    advancePaid: false,
+    siteVisit: {
+      photos: [],
+      notes: '',
+      checklist: [
+        { task: 'Machine Serial ID Verification', completed: false },
+        { task: 'Maintenance Log Review', completed: false },
+        { task: 'Operational Status Check', completed: false }
+      ]
+    }
   },
 ];
 
@@ -94,6 +113,12 @@ export const mockDocuments: AssignmentDocument[] = [
     uploadedAt: '2024-03-05T14:00:00Z',
     version: 1
   }
+];
+
+export const mockComparables: Comparable[] = [
+  { id: 'comp1', address: 'Plot 12, Sector 45', assetType: 'Building', saleDate: '2024-01-15', price: '$12.5M', distance: '0.4km' },
+  { id: 'comp2', address: 'Tower B, Galaxy Hub', assetType: 'Building', saleDate: '2023-11-20', price: '$18.2M', distance: '1.2km' },
+  { id: 'comp3', address: 'IT Park Phase 2', assetType: 'Building', saleDate: '2024-02-01', price: '$45.0M', distance: '2.5km' }
 ];
 
 export const mockAuditLogs: AuditLogEntry[] = [
