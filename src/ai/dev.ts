@@ -1,1 +1,7 @@
-// Flows will be imported for their side effects in this file.
+import { config } from 'dotenv';
+config();
+
+import '@/ai/flows/ai-fee-proposal-drafting-flow.ts';
+import '@/ai/flows/ai-narrative-drafting-flow.ts';
+import '@/ai/flows/ai-regulatory-compliance-review-flow.ts';
+import '@/ai/flows/ai-document-extraction-flow.ts';

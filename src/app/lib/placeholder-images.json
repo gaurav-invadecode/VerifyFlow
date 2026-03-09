@@ -1,0 +1,23 @@
+
+{
+  "placeholderImages": [
+    {
+      "id": "valuation-hero",
+      "description": "Professional office setting with blueprints and laptop",
+      "imageUrl": "https://picsum.photos/seed/valuation1/1200/800",
+      "imageHint": "office architectural"
+    },
+    {
+      "id": "asset-inspection",
+      "description": "Industrial plant machinery being inspected",
+      "imageUrl": "https://picsum.photos/seed/asset2/800/600",
+      "imageHint": "industrial machinery"
+    },
+    {
+      "id": "real-estate",
+      "description": "Modern commercial building exterior",
+      "imageUrl": "https://picsum.photos/seed/re3/800/600",
+      "imageHint": "commercial building"
+    }
+  ]
+}
