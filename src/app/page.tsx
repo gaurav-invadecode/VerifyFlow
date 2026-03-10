@@ -145,7 +145,7 @@ export default function Dashboard() {
           <div>
             <div className="flex items-center gap-2 mb-1">
               <h1 className="text-3xl font-bold font-headline text-foreground">Welcome, {user.name}</h1>
-              <Badge variant="outline" className="text-[10px] uppercase tracking-widest bg-card">{user.role.replace('-', ' ')} Workspace</Badge>
+              <Badge variant="outline" className="text-[10px] uppercase tracking-widest bg-card">{user.role.toUpperCase()} Workspace</Badge>
             </div>
             <p className="text-muted-foreground">Strategic overview of your department's performance.</p>
           </div>
@@ -155,7 +155,6 @@ export default function Dashboard() {
           </div>
         </header>
 
-        {/* Top Stats Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
           {stats.map((stat) => (
             <Card key={stat.title} className="border-none shadow-sm bg-card">
@@ -170,7 +169,6 @@ export default function Dashboard() {
           ))}
         </div>
 
-        {/* Primary Row: Action Items & Resource Intel */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-8">
           <Card className="lg:col-span-2 border-none shadow-sm bg-card">
             <CardHeader className="flex flex-row items-center justify-between">
@@ -276,7 +274,6 @@ export default function Dashboard() {
           </Card>
         </div>
 
-        {/* Secondary Row: Financial Trend & Pipeline Pie */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
           <Card className="border-none shadow-sm bg-card">
             <CardHeader className="flex flex-row items-center justify-between">

@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useEffect } from "react"
@@ -173,11 +174,11 @@ export default function LeadDetailPage() {
         clientName: lead.clientName,
         assetTitle: `Valuation of ${lead.assetType} Asset`,
         scopeDescription: lead.requirements,
-        agreedFee: quotes[activeQuoteIndex]?.totalAmount || "₹12,500",
+        agreedFee: (quotes[activeQuoteIndex]?.totalAmount || "₹12,500").replace('$', '₹'),
         regulatoryBody: lead.regulatoryBody || "IBBI"
       })
       setEngagementLetter(result)
-      setEditableLetterContent(result.letterContent)
+      setEditableLetterContent(result.letterContent.replaceAll('$', '₹'))
       toast({ title: "Engagement Letter Drafted", description: "AI has generated the draft EL from confirmed scope." })
     } catch (error) {
       toast({ variant: "destructive", title: "Drafting Failed" })

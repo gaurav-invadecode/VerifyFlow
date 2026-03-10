@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useEffect } from "react"
@@ -27,7 +28,8 @@ export default function LeadsPage() {
 
   const filteredLeads = mockLeads.filter(lead => 
     lead.clientName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    lead.contactPerson.toLowerCase().includes(searchTerm.toLowerCase())
+    lead.contactPerson.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    lead.assetType.toLowerCase().includes(searchTerm.toLowerCase())
   )
 
   return (
@@ -53,42 +55,42 @@ export default function LeadsPage() {
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input 
-              className="pl-10" 
+              className="pl-10 h-11" 
               placeholder="Search by client, contact, or asset type..." 
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
-          <Button variant="outline" className="gap-2">
+          <Button variant="outline" className="gap-2 h-11">
             <Filter className="w-4 h-4" /> Filter
           </Button>
         </div>
 
-        <div className="bg-card rounded-lg border shadow-sm">
+        <div className="bg-card rounded-lg border shadow-sm overflow-hidden">
           <Table>
-            <TableHeader>
+            <TableHeader className="bg-muted/50">
               <TableRow>
-                <TableHead>Lead Info</TableHead>
-                <TableHead>Asset Type</TableHead>
-                <TableHead>Source</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Assigned To</TableHead>
-                <TableHead>Date Created</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
+                <TableHead className="text-[10px] font-bold uppercase tracking-widest">Lead Info</TableHead>
+                <TableHead className="text-[10px] font-bold uppercase tracking-widest">Asset Type</TableHead>
+                <TableHead className="text-[10px] font-bold uppercase tracking-widest">Source</TableHead>
+                <TableHead className="text-[10px] font-bold uppercase tracking-widest">Status</TableHead>
+                <TableHead className="text-[10px] font-bold uppercase tracking-widest">Assigned To</TableHead>
+                <TableHead className="text-[10px] font-bold uppercase tracking-widest">Date Created</TableHead>
+                <TableHead className="text-right text-[10px] font-bold uppercase tracking-widest">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filteredLeads.map((lead) => (
-                <TableRow key={lead.id} className="cursor-pointer hover:bg-secondary/10">
+              {filteredLeads.length > 0 ? filteredLeads.map((lead) => (
+                <TableRow key={lead.id} className="cursor-pointer hover:bg-secondary/10 border-border">
                   <TableCell>
                     <div className="flex flex-col">
-                      <span className="font-semibold text-sm">{lead.clientName}</span>
-                      <span className="text-xs text-muted-foreground">{lead.contactPerson}</span>
+                      <span className="font-bold text-sm text-foreground">{lead.clientName}</span>
+                      <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-tight">{lead.contactPerson}</span>
                     </div>
                   </TableCell>
                   <TableCell className="text-sm font-medium">{lead.assetType}</TableCell>
                   <TableCell>
-                    <span className="text-xs px-2 py-0.5 rounded bg-secondary border">{lead.source}</span>
+                    <span className="text-[10px] px-2 py-0.5 rounded bg-secondary border font-bold uppercase tracking-tighter">{lead.source}</span>
                   </TableCell>
                   <TableCell>
                     <span className={cn(
@@ -103,27 +105,34 @@ export default function LeadsPage() {
                   </TableCell>
                   <TableCell>
                     <div className="flex items-center gap-2 text-xs">
-                      <div className="w-5 h-5 rounded-full bg-primary/10 flex items-center justify-center text-[10px] font-bold text-primary border border-primary/20">
+                      <div className="w-6 h-6 rounded-full bg-primary/10 flex items-center justify-center text-[10px] font-bold text-primary border border-primary/20">
                         {lead.assignedToName?.split(' ').map(n => n[0]).join('') || '?'}
                       </div>
-                      {lead.assignedToName || 'Unassigned'}
+                      <span className="font-medium">{lead.assignedToName || 'Unassigned'}</span>
                     </div>
                   </TableCell>
-                  <TableCell className="text-xs text-muted-foreground">
+                  <TableCell className="text-[10px] text-muted-foreground font-medium uppercase">
                     {mounted ? new Date(lead.createdAt).toLocaleDateString() : '...'}
                   </TableCell>
                   <TableCell className="text-right">
                     <Link href={`/leads/${lead.id}`}>
-                      <Button variant="ghost" size="sm" className="gap-1 text-accent">
+                      <Button variant="ghost" size="sm" className="gap-1 text-accent font-bold uppercase text-[10px] tracking-widest hover:bg-accent/10">
                         Workspace <ArrowRight className="w-3 h-3" />
                       </Button>
                     </Link>
                   </TableCell>
                 </TableRow>
-              ))}
+              )) : (
+                <TableRow>
+                  <TableCell colSpan={7} className="h-32 text-center text-muted-foreground italic">
+                    No leads found matching your criteria.
+                  </TableCell>
+                </TableRow>
+              )}
             </TableBody>
           </Table>
         </div>
       </main>
     </div>
   )
+}
