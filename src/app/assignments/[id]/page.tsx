@@ -34,7 +34,9 @@ import {
   Lock,
   Search,
   Check,
-  ShieldAlert
+  ShieldAlert,
+  Clock,
+  UserCheck
 } from "lucide-react"
 import { mockAssignments } from "../../lib/mock-data"
 import { useParams, useRouter } from "next/navigation"
@@ -297,6 +299,13 @@ export default function AssignmentDetailPage() {
     { role: 'Chief', name: 'Dr. Mehta', id: assignment.assignees.chiefId },
     { role: 'Accounts', name: 'Priya Verma', id: assignment.assignees.accountsId },
   ].filter(m => !!m.id);
+
+  const reviewQueueData = [
+    { id: 1, task: "Market Approach Verification", reviewer: "Chief Engineer", status: "VERIFIED", timestamp: "2 hours ago", icon: UserCheck },
+    { id: 2, task: "Aadhaar e-Sign Readiness", reviewer: "System AI Auditor", status: "PENDING", timestamp: "Ongoing", icon: Bot },
+    { id: 3, task: "Site Photo Geo-Tagging Integrity", reviewer: "Chief Engineer", status: "VERIFIED", timestamp: "5 hours ago", icon: Camera },
+    { id: 4, task: "Comparable Sales Survey Validation", reviewer: "Peer Analyst", status: "REJECTED", timestamp: "1 day ago", icon: ShieldAlert },
+  ]
 
   return (
     <div className="flex h-screen overflow-hidden bg-background">
@@ -691,8 +700,69 @@ export default function AssignmentDetailPage() {
               </CardContent>
             </Card>
           </TabsContent>
+
+          <TabsContent value="review">
+            <Card className="border shadow-sm">
+              <CardHeader>
+                <div className="flex items-center gap-3">
+                  <ShieldCheck className="w-5 h-5 text-primary" />
+                  <div>
+                    <CardTitle className="text-lg font-headline">Internal Quality & Compliance Log</CardTitle>
+                    <CardDescription>Track verification milestones and technical sign-offs for this assignment.</CardDescription>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  {reviewQueueData.map((item) => (
+                    <div key={item.id} className="flex items-center justify-between p-4 rounded-xl border border-border bg-card hover:bg-muted/50 transition-colors">
+                      <div className="flex items-center gap-4">
+                        <div className={cn(
+                          "w-10 h-10 rounded-full flex items-center justify-center border",
+                          item.status === 'VERIFIED' ? "bg-green-50 border-green-200 text-green-600" : 
+                          item.status === 'REJECTED' ? "bg-red-50 border-red-200 text-red-600" : 
+                          "bg-amber-50 border-amber-200 text-amber-600"
+                        )}>
+                          <item.icon className="w-5 h-5" />
+                        </div>
+                        <div>
+                          <p className="text-sm font-bold text-foreground">{item.task}</p>
+                          <div className="flex items-center gap-2 mt-0.5">
+                            <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-tight">{item.reviewer}</span>
+                            <span className="text-[10px] text-muted-foreground flex items-center gap-1">
+                              <Clock className="w-3 h-3" /> {item.timestamp}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                      <Badge className={cn(
+                        "text-[10px] font-bold uppercase tracking-wider px-3 py-1",
+                        item.status === 'VERIFIED' ? "bg-green-100 text-green-700 border-green-200" :
+                        item.status === 'REJECTED' ? "bg-red-100 text-red-700 border-red-200" :
+                        "bg-amber-100 text-amber-700 border-amber-200"
+                      )} variant="outline">
+                        {item.status}
+                      </Badge>
+                    </div>
+                  ))}
+                </div>
+                
+                <div className="mt-8 p-6 bg-primary/5 rounded-xl border border-primary/10 flex gap-4">
+                  <Bot className="w-6 h-6 text-primary shrink-0" />
+                  <div>
+                    <h5 className="text-sm font-bold uppercase text-primary tracking-tight">AI Compliance Insight</h5>
+                    <p className="text-xs text-muted-foreground leading-relaxed mt-1">
+                      "The current technical narrative aligns 94% with standard IBBI disclosure requirements. One peer-review rejection noted regarding comparable sales survey; please verify current land rate index vs site visit observations."
+                    </p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
         </Tabs>
       </main>
     </div>
   )
 }
+
+    
