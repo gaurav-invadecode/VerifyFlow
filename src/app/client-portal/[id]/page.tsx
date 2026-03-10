@@ -233,8 +233,9 @@ export default function ClientPortalPage() {
             </Alert>
           </div>
 
-          <div className="space-y-6">
-            <Card className="sticky top-24 border-accent/20 shadow-lg shadow-accent/5 overflow-hidden rounded-2xl">
+          {/* Sticky Sidebar Container */}
+          <div className="space-y-6 sticky top-24 self-start">
+            <Card className="border-accent/20 shadow-lg shadow-accent/5 overflow-hidden rounded-2xl">
               <CardHeader className={cn("border-b py-6", printOk ? "bg-slate-50" : "bg-accent/5")}>
                 <CardTitle className={cn("text-sm font-headline uppercase tracking-widest font-bold", printOk ? "text-slate-400" : "text-accent")}>
                   {printOk ? "Queries Closed" : "Raise Technical Query"}
