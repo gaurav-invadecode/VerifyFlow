@@ -28,11 +28,13 @@ import {
   Info,
   Clock,
   AlertCircle,
-  FileCheck
+  FileCheck,
+  PackageCheck
 } from "lucide-react"
 import { mockAssignments } from "@/app/lib/mock-data"
 import { cn } from "@/lib/utils"
 import { useToast } from "@/hooks/use-toast"
+import { SubStatus } from "@/app/lib/types"
 
 export default function ClientPortalPage() {
   const params = useParams()
@@ -42,6 +44,7 @@ export default function ClientPortalPage() {
   
   const [mounted, setMounted] = useState(false)
   const [printOk, setPrintOk] = useState(assignment.printOkStatus === 'Received')
+  const [isDispatched, setIsDispatched] = useState(assignment.subStatus === SubStatus.DISPATCHED)
   const [newComment, setNewComment] = useState("")
   const [queryCategory, setQueryCategory] = useState("Clarification")
 
@@ -77,7 +80,7 @@ export default function ClientPortalPage() {
           <div>
             <h1 className="text-lg font-bold text-primary font-headline">VerifyFlow Client Portal</h1>
             <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">
-              {printOk ? "Final Report Finalized" : "Assignment Security Integrity Verified"}
+              {isDispatched ? "Official Report Dispatched" : printOk ? "Draft Finalized" : "Assignment Security Integrity Verified"}
             </p>
           </div>
         </div>
@@ -89,6 +92,10 @@ export default function ClientPortalPage() {
             <Button size="sm" className="bg-green-600 hover:bg-green-700 font-bold uppercase text-xs px-6" onClick={handlePrintOk}>
               <CheckCircle2 className="w-4 h-4 mr-2" /> Submit Print-OK
             </Button>
+          ) : isDispatched ? (
+            <Badge className="bg-blue-600 text-white border-blue-700 gap-1 px-4 py-2">
+              <PackageCheck className="w-4 h-4" /> Official Version Released
+            </Badge>
           ) : (
             <Badge className="bg-green-100 text-green-700 border-green-200 gap-1 px-4 py-2">
               <FileCheck className="w-4 h-4" /> Final Approval Received
@@ -103,9 +110,10 @@ export default function ClientPortalPage() {
             <div className="flex items-center gap-2 mb-2">
               <Badge variant="outline" className={cn(
                 "text-[10px] font-mono uppercase",
+                isDispatched ? "border-blue-300 text-blue-700 bg-blue-50" :
                 printOk ? "border-green-300 text-green-700 bg-green-50" : "border-primary/30 text-primary"
               )}>
-                {printOk ? "LOCKED: READY FOR DISPATCH" : "Draft Stage / Print-OK Required"}
+                {isDispatched ? "DISPATCHED: FINAL CLEAN" : printOk ? "LOCKED: READY FOR DISPATCH" : "Draft Stage / Print-OK Required"}
               </Badge>
               <span className="text-muted-foreground text-[10px] font-bold uppercase tracking-widest">{assignment.assetType} Valuation • V{assignment.versionNumber}.0</span>
             </div>
@@ -123,20 +131,38 @@ export default function ClientPortalPage() {
           <div className="lg:col-span-2 space-y-6">
             <Tabs defaultValue="report">
               <TabsList className="w-fit justify-start h-12 bg-white border rounded-xl p-1 shadow-sm">
-                <TabsTrigger value="report" className="px-8 rounded-lg">Draft Review</TabsTrigger>
+                <TabsTrigger value="report" className="px-8 rounded-lg">{isDispatched ? "Final Report" : "Draft Review"}</TabsTrigger>
                 <TabsTrigger value="queries" className="px-8 rounded-lg">Query History</TabsTrigger>
               </TabsList>
               
               <TabsContent value="report" className="mt-6">
                 <Card className="border-none shadow-xl">
-                  <CardHeader className="bg-slate-50 border-b p-6">
+                  <CardHeader className={cn(
+                    "border-b p-6",
+                    isDispatched ? "bg-blue-50" : "bg-slate-50"
+                  )}>
                     <CardTitle className="text-sm font-bold uppercase tracking-wider flex items-center gap-2">
-                      <FileText className="w-4 h-4 text-primary" /> Technical Narrative {printOk ? "(Approved Version)" : "(Review Version)"}
+                      <FileText className="w-4 h-4 text-primary" /> Technical Narrative {isDispatched ? "(Final Signed Version)" : printOk ? "(Approved Version)" : "(Review Version)"}
                     </CardTitle>
                   </CardHeader>
-                  <CardContent className="p-12">
-                    <div className="prose prose-sm max-w-none text-slate-700 leading-relaxed font-serif">
-                      {printOk && (
+                  <CardContent className="p-12 relative">
+                    {/* Watermark Distinction */}
+                    {!isDispatched && (
+                      <div className="absolute inset-0 flex items-center justify-center pointer-events-none opacity-5 rotate-12">
+                        <span className="text-9xl font-black uppercase border-8 border-slate-900 p-8 tracking-tighter">WATERMARKED DRAFT</span>
+                      </div>
+                    )}
+
+                    <div className="prose prose-sm max-w-none text-slate-700 leading-relaxed font-serif relative z-10">
+                      {isDispatched ? (
+                        <div className="mb-10 p-6 bg-blue-50 border border-blue-200 rounded-xl flex items-center gap-4 text-blue-800">
+                          <PackageCheck className="w-8 h-8 shrink-0" />
+                          <div>
+                            <p className="font-bold text-sm">Official Version Dispatched</p>
+                            <p className="text-xs opacity-80">This is the final, digitally signed technical report. A GST tax invoice has been generated for this version.</p>
+                          </div>
+                        </div>
+                      ) : printOk && (
                         <div className="mb-10 p-6 bg-green-50 border border-green-200 rounded-xl flex items-center gap-4 text-green-800">
                           <ShieldCheck className="w-8 h-8 shrink-0" />
                           <div>
@@ -148,7 +174,7 @@ export default function ClientPortalPage() {
                       
                       <h3 className="font-bold text-xl mb-6 border-b pb-4">Executive Technical Summary</h3>
                       <p className="mb-6">
-                        This report serves as the {printOk ? "final determination" : "preliminary determination"} of value for the subject asset. All technical data points, area measurements, and ownership details have been reviewed.
+                        This report serves as the {isDispatched ? "final official determination" : "preliminary determination"} of value for the subject asset. All technical data points, area measurements, and ownership details have been reviewed.
                       </p>
                       
                       <div className="p-8 bg-slate-50 rounded-xl border-2 border-dashed border-slate-200 mb-8">
@@ -162,15 +188,24 @@ export default function ClientPortalPage() {
 
                       <div className={cn(
                         "p-12 rounded-lg border-2 border-dashed text-center flex flex-col items-center",
+                        isDispatched ? "bg-blue-50 border-blue-200" :
                         printOk ? "bg-slate-50 border-slate-200" : "bg-amber-50 border-amber-200"
                       )}>
-                        {printOk ? <CheckCircle2 className="w-8 h-8 text-green-600 mb-4" /> : <Lock className="w-8 h-8 text-amber-400 mb-4" />}
-                        <p className="font-bold uppercase text-xs tracking-widest">{printOk ? "APPROVED DOCUMENT" : "Watermarked Draft"}</p>
+                        {isDispatched ? <FileCheck className="w-8 h-8 text-blue-600 mb-4" /> :
+                         printOk ? <CheckCircle2 className="w-8 h-8 text-green-600 mb-4" /> : <Lock className="w-8 h-8 text-amber-400 mb-4" />}
+                        <p className={cn(
+                          "font-bold uppercase text-xs tracking-widest",
+                          isDispatched ? "text-blue-700" : ""
+                        )}>{isDispatched ? "FINAL SIGNED REPORT" : printOk ? "APPROVED DOCUMENT" : "Watermarked Draft"}</p>
                         <p className="text-[10px] text-muted-foreground mt-2 font-medium">
-                          {printOk ? "This version is ready for official release." : "Factual verification required. Download the secure PDF for multi-approach calculations."}
+                          {isDispatched ? "This version is legally anchored and cryptographically signed." :
+                           printOk ? "This version is ready for official release." : "Factual verification required. Download the secure PDF for multi-approach calculations."}
                         </p>
-                        <Button variant="outline" size="sm" className="mt-6 bg-white border-slate-300 font-bold uppercase text-[10px]">
-                          <Download className="w-3 h-3 mr-2" /> Download {printOk ? "Final" : "Draft"} PDF
+                        <Button variant="outline" size="sm" className={cn(
+                          "mt-6 bg-white border-slate-300 font-bold uppercase text-[10px]",
+                          isDispatched && "border-blue-300 text-blue-700 hover:bg-blue-50"
+                        )}>
+                          <Download className="w-3 h-3 mr-2" /> Download {isDispatched ? "Final Clean Version" : "Draft"} PDF
                         </Button>
                       </div>
                     </div>
@@ -218,14 +253,16 @@ export default function ClientPortalPage() {
 
             <Alert className={cn(
               "rounded-xl",
+              isDispatched ? "bg-blue-50 border-blue-200 text-blue-800" :
               printOk ? "bg-slate-100 border-slate-200 text-slate-600" : "bg-blue-50 border-blue-200 text-blue-800"
             )}>
               <Info className="h-4 w-4" />
               <AlertTitle className="font-bold uppercase text-[10px] tracking-widest">
-                {printOk ? "Report Amendment Lock Active" : "Technical Support Notice"}
+                {isDispatched ? "Final Dispatch Integrity Notification" : printOk ? "Report Amendment Lock Active" : "Technical Support Notice"}
               </AlertTitle>
               <AlertDescription className="text-[10px] font-medium leading-relaxed">
-                {printOk 
+                {isDispatched ? "This report has been officially dispatched. For any post-release amendments, a formal addendum or add-on assignment must be requested." :
+                 printOk 
                   ? "As Print-OK has been provided, this report is now locked. Any further factual changes will require a formal addendum process and may incur additional service fees."
                   : "Factual errors (area, address, owner name) must be reported now. Changes requested after the Print-OK and digital signature injection may incur addendum charges."
                 }
@@ -248,7 +285,7 @@ export default function ClientPortalPage() {
                 {printOk ? (
                   <div className="py-10 flex flex-col items-center justify-center text-center space-y-4">
                     <Lock className="w-12 h-12 text-slate-200" />
-                    <p className="text-xs text-slate-400 font-medium">No further queries can be raised against this approved version.</p>
+                    <p className="text-xs text-slate-400 font-medium">No further queries can be raised against this {isDispatched ? "finalized" : "approved"} version.</p>
                   </div>
                 ) : (
                   <>

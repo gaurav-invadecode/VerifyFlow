@@ -24,7 +24,8 @@ import {
   Lock,
   History,
   FileCheck,
-  Loader2
+  Loader2,
+  PackageCheck
 } from "lucide-react"
 import { mockAssignments } from "../lib/mock-data"
 import { cn } from "@/lib/utils"
@@ -57,10 +58,11 @@ export default function ReportsPage() {
     }, 2000)
   }
 
-  const handleDownloadReport = (title: string) => {
+  const handleDownloadReport = (title: string, subStatus: SubStatus) => {
+    const isDispatched = subStatus === SubStatus.DISPATCHED || subStatus === SubStatus.CLOSED;
     toast({
-      title: "Generating Secure PDF",
-      description: `Preparing technical report for ${title}. Your firm's watermark will be applied.`,
+      title: isDispatched ? "Downloading Final Report" : "Generating Watermarked Draft",
+      description: `Preparing technical report for ${title}. ${isDispatched ? 'Clean final version loading.' : "Your firm's watermark will be applied."}`,
     })
   }
 
@@ -111,61 +113,67 @@ export default function ReportsPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {mockAssignments.map((report) => (
-                <TableRow key={report.id} className="hover:bg-secondary/10">
-                  <TableCell className="font-mono text-[10px] font-bold text-muted-foreground">{report.id.toUpperCase()}</TableCell>
-                  <TableCell>
-                    <div className="flex flex-col">
-                      <span className="text-sm font-bold text-foreground">{report.title}</span>
-                      <span className="text-[10px] text-muted-foreground uppercase tracking-widest">{report.clientName}</span>
-                    </div>
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant="secondary" className="text-[9px] font-mono">v{report.versionNumber}.0</Badge>
-                  </TableCell>
-                  <TableCell>
-                    <Badge className={cn(
-                      "text-[9px] uppercase font-bold border",
-                      report.subStatus === SubStatus.DISPATCHED || report.subStatus === SubStatus.CLOSED 
-                        ? "bg-green-500/10 text-green-600 border-green-500/20" 
-                        : "bg-amber-500/10 text-amber-600 border-amber-500/20"
-                    )}>
-                      {report.subStatus === SubStatus.DISPATCHED || report.subStatus === SubStatus.CLOSED ? 'FINAL CLEAN' : 'DRAFT WATERMARKED'}
-                    </Badge>
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex items-center gap-1.5 text-green-600">
-                      <FileCheck className="w-3.5 h-3.5" />
-                      <span className="text-[9px] font-bold uppercase tracking-tight">SHA-256 Verified</span>
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <div className="flex justify-end gap-1">
-                      <Button 
-                        variant="ghost" 
-                        size="sm" 
-                        className="text-primary" 
-                        title="Download Report"
-                        onClick={() => handleDownloadReport(report.title)}
-                      >
-                        <Download className="w-4 h-4" />
-                      </Button>
-                      <Button 
-                        variant="ghost" 
-                        size="sm" 
-                        className="text-muted-foreground" 
-                        title="View Dispatch Log"
-                        onClick={() => handleViewReportHistory(report.id)}
-                      >
-                        <History className="w-4 h-4" />
-                      </Button>
-                      {(report.subStatus === SubStatus.DISPATCHED || report.subStatus === SubStatus.CLOSED) && (
-                        <Lock className="w-4 h-4 text-muted-foreground/30 ml-2 mt-2" />
-                      )}
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
+              {mockAssignments.map((report) => {
+                const isDispatched = report.subStatus === SubStatus.DISPATCHED || report.subStatus === SubStatus.CLOSED;
+                return (
+                  <TableRow key={report.id} className="hover:bg-secondary/10">
+                    <TableCell className="font-mono text-[10px] font-bold text-muted-foreground">{report.id.toUpperCase()}</TableCell>
+                    <TableCell>
+                      <div className="flex flex-col">
+                        <span className="font-bold text-sm text-foreground">{report.title}</span>
+                        <span className="text-[10px] text-muted-foreground uppercase tracking-widest">{report.clientName}</span>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant="secondary" className="text-[9px] font-mono">v{report.versionNumber}.0</Badge>
+                    </TableCell>
+                    <TableCell>
+                      <Badge className={cn(
+                        "text-[9px] uppercase font-bold border gap-1.5",
+                        isDispatched 
+                          ? "bg-green-500/10 text-green-600 border-green-500/20" 
+                          : "bg-amber-500/10 text-amber-600 border-amber-500/20"
+                      )}>
+                        {isDispatched ? <PackageCheck className="w-3 h-3" /> : null}
+                        {isDispatched ? 'FINAL CLEAN' : 'DRAFT WATERMARKED'}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-1.5 text-green-600">
+                        <FileCheck className="w-3.5 h-3.5" />
+                        <span className="text-[9px] font-bold uppercase tracking-tight">SHA-256 Verified</span>
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <div className="flex justify-end gap-1">
+                        <Button 
+                          variant="ghost" 
+                          size="icon" 
+                          className={cn("h-8 w-8", isDispatched ? "text-blue-600" : "text-primary")} 
+                          title={isDispatched ? "Download Final" : "Download Draft"}
+                          onClick={() => handleDownloadReport(report.title, report.subStatus)}
+                        >
+                          <Download className="w-4 h-4" />
+                        </Button>
+                        <Button 
+                          variant="ghost" 
+                          size="icon" 
+                          className="h-8 w-8 text-muted-foreground" 
+                          title="View Dispatch Log"
+                          onClick={() => handleViewReportHistory(report.id)}
+                        >
+                          <History className="w-4 h-4" />
+                        </Button>
+                        {isDispatched && (
+                          <div className="flex items-center px-2 py-1 ml-2 bg-blue-50 rounded border border-blue-100">
+                            <Lock className="w-3 h-3 text-blue-400" />
+                          </div>
+                        )}
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                )
+              })}
             </TableBody>
           </Table>
         </div>

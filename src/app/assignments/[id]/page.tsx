@@ -43,8 +43,27 @@ import {
   Eye,
   ArrowRight,
   IndianRupee,
-  Truck
+  Truck,
+  PackageCheck,
+  MailCheck,
+  UserRound
 } from "lucide-react"
+import { 
+  Dialog, 
+  DialogContent, 
+  DialogHeader, 
+  DialogTitle, 
+  DialogDescription, 
+  DialogFooter,
+  DialogTrigger
+} from "@/components/ui/dialog"
+import { 
+  Select, 
+  SelectContent, 
+  SelectItem, 
+  SelectTrigger, 
+  SelectValue 
+} from "@/components/ui/select"
 import { mockAssignments } from "../../lib/mock-data"
 import { useParams, useRouter } from "next/navigation"
 import { cn } from "@/lib/utils"
@@ -65,9 +84,6 @@ const stageLabels: Record<MacroStage, string> = {
   [MacroStage.TERMINAL]: 'Closed'
 }
 
-/**
- * HELPER: Determines if a role is authorized to interact with/advance a specific stage.
- */
 const isRoleAuthorizedForStage = (role: UserRole, stage: MacroStage, subStatus: SubStatus): boolean => {
   if (role === 'admin') return true;
   
@@ -109,6 +125,9 @@ export default function AssignmentDetailPage() {
   const [isEscalating, setIsEscalating] = useState(false)
   const [isSendingToClient, setIsSendingToClient] = useState(false)
   const [isDispatching, setIsDispatching] = useState(false)
+  const [isDispatchDialogOpen, setIsDispatchDialogOpen] = useState(false)
+  const [dispatchMode, setDispatchMode] = useState("Portal")
+  const [recipientDetails, setRecipientDetails] = useState(assignment.clientName)
   const [directorResolution, setDirectorResolution] = useState("")
   const [opeExpenses, setOpeExpenses] = useState(0)
   const [chiefChecklist, setChiefChecklist] = useState({
@@ -145,18 +164,8 @@ export default function AssignmentDetailPage() {
   const grandTotal = subTotal + cgst + sgst;
 
   const handleAdvanceStage = (targetStage?: MacroStage) => {
-    if (!isAuthorizedForCurrentStage) {
-      toast({ 
-        variant: "destructive", 
-        title: "Authorization Required", 
-        description: `Only authorized personnel for the current status can advance the workflow.` 
-      })
-      return
-    }
-
     if (targetStage) {
       setCurrentMacroStage(targetStage)
-      toast({ title: "Workflow Moved", description: `Assignment moved to ${stageLabels[targetStage]}` })
       return
     }
 
@@ -164,7 +173,6 @@ export default function AssignmentDetailPage() {
     if (currentIndex < stages.length - 1) {
       const nextStage = stages[currentIndex + 1] as MacroStage;
       setCurrentMacroStage(nextStage)
-      toast({ title: "Workflow Advanced", description: `Moved to ${stageLabels[nextStage]}` })
     }
   }
 
@@ -210,10 +218,11 @@ export default function AssignmentDetailPage() {
     setIsDispatching(true)
     setTimeout(() => {
       setIsDispatching(false)
+      setIsDispatchDialogOpen(false)
       setSubStatus(SubStatus.DISPATCHED)
       toast({
         title: "Dispatched & Billed",
-        description: "GST Tax Invoice generated. Digital report package sent to client registered email.",
+        description: `GST Tax Invoice generated. Final Clean Report sent to ${recipientDetails} via ${dispatchMode}.`,
       })
       handleAdvanceStage(MacroStage.TERMINAL)
     }, 2000)
@@ -337,7 +346,7 @@ export default function AssignmentDetailPage() {
             </div>
           </div>
 
-          {isLocked && currentMacroStage !== MacroStage.FINANCIAL_DISPATCH && (
+          {isLocked && currentMacroStage !== MacroStage.FINANCIAL_DISPATCH && currentMacroStage !== MacroStage.TERMINAL && (
             <div className="bg-slate-100 border-l-4 border-slate-900 p-4 mb-6 flex items-center gap-3">
               <Lock className="w-5 h-5 text-slate-900" />
               <p className="text-xs text-slate-700 font-medium">
@@ -673,26 +682,62 @@ export default function AssignmentDetailPage() {
                 <CardHeader>
                   <div className="flex items-center gap-3">
                     <Truck className="w-5 h-5 text-primary" />
-                    <CardTitle className="text-sm font-bold uppercase tracking-widest">Dispatch Protocol</CardTitle>
+                    <CardTitle className="text-sm font-bold uppercase tracking-widest">Final Dispatch Protocol</CardTitle>
                   </div>
                 </CardHeader>
                 <CardContent className="space-y-6">
                   <p className="text-[10px] text-slate-400 leading-relaxed italic">
-                    "Final Tax Invoice will be generated and dispatched alongside the watermarked clean digital report. Ensure OPE receipts are indexed in the vault."
+                    "Final Tax Invoice will be generated and dispatched alongside the signed digital report. This action will lock the financial record."
                   </p>
-                  <div className="space-y-3">
-                    <Button 
-                      className="w-full bg-primary text-black font-bold uppercase text-xs h-12 shadow-lg shadow-primary/20"
-                      onClick={handleDispatchAndBill}
-                      disabled={isDispatching || (userRole !== 'accounts' && userRole !== 'admin')}
-                    >
-                      {isDispatching ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <FileText className="w-4 h-4 mr-2" />}
-                      Generate Invoice & Dispatch
-                    </Button>
-                    <p className="text-[9px] text-center text-slate-500 uppercase font-bold tracking-tighter">
-                      This action will lock the financial record for GST audit.
-                    </p>
-                  </div>
+                  
+                  <Dialog open={isDispatchDialogOpen} onOpenChange={setIsDispatchDialogOpen}>
+                    <DialogTrigger asChild>
+                      <Button 
+                        className="w-full bg-primary text-black font-bold uppercase text-xs h-12 shadow-lg shadow-primary/20"
+                        disabled={isDispatching || (userRole !== 'accounts' && userRole !== 'admin')}
+                      >
+                        <FileText className="w-4 h-4 mr-2" />
+                        Finalize & Dispatch
+                      </Button>
+                    </DialogTrigger>
+                    <DialogContent>
+                      <DialogHeader>
+                        <DialogTitle>Dispatch Finalization</DialogTitle>
+                        <DialogDescription>
+                          Select the delivery mode for the final report and tax invoice.
+                        </DialogDescription>
+                      </DialogHeader>
+                      <div className="grid gap-4 py-4">
+                        <div className="space-y-2">
+                          <Label>Dispatch Mode</Label>
+                          <Select value={dispatchMode} onValueChange={setDispatchMode}>
+                            <SelectTrigger><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="Portal">Client Portal (Instant)</SelectItem>
+                              <SelectItem value="Email">Secure Email</SelectItem>
+                              <SelectItem value="Courier">Physical Courier</SelectItem>
+                              <SelectItem value="HandDelivery">Hand Delivery</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                        <div className="space-y-2">
+                          <Label>Recipient Details</Label>
+                          <Input value={recipientDetails} onChange={(e) => setRecipientDetails(e.target.value)} placeholder="Name of recipient..." />
+                        </div>
+                      </div>
+                      <DialogFooter>
+                        <Button variant="outline" onClick={() => setIsDispatchDialogOpen(false)}>Cancel</Button>
+                        <Button className="bg-primary text-black" onClick={handleDispatchAndBill} disabled={isDispatching}>
+                          {isDispatching ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <PackageCheck className="w-4 h-4 mr-2" />}
+                          Confirm Dispatch
+                        </Button>
+                      </DialogFooter>
+                    </DialogContent>
+                  </Dialog>
+                  
+                  <p className="text-[9px] text-center text-slate-500 uppercase font-bold tracking-tighter">
+                    This action is logged in the immutable audit trail.
+                  </p>
                 </CardContent>
               </Card>
             </div>
@@ -709,22 +754,37 @@ export default function AssignmentDetailPage() {
           <TabsContent value="overview">
              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <Card className="md:col-span-2 border shadow-sm">
-                  <CardHeader><CardTitle className="text-lg font-headline">Audit Readiness Summary</CardTitle></CardHeader>
+                  <CardHeader><CardTitle className="text-lg font-headline">Integrity Anchor Log</CardTitle></CardHeader>
                   <CardContent className="space-y-4">
-                    <div className="p-6 rounded-xl bg-muted text-foreground space-y-4 border border-primary/10">
-                      <div className="flex items-center gap-3">
-                        {isLocked ? <ShieldCheck className="w-6 h-6 text-green-600" /> : <Bot className="w-6 h-6 text-primary" />}
-                        <h4 className="font-bold uppercase tracking-widest text-sm">
-                          {isLocked ? "Final Factual Integrity Anchor" : "System Compliance Engine"}
-                        </h4>
+                    {subStatus === SubStatus.DISPATCHED ? (
+                      <div className="p-6 rounded-xl bg-green-50 text-green-900 space-y-4 border border-green-200">
+                        <div className="flex items-center gap-3">
+                          <PackageCheck className="w-6 h-6 text-green-600" />
+                          <h4 className="font-bold uppercase tracking-widest text-sm">Official Dispatch Logged</h4>
+                        </div>
+                        <div className="grid grid-cols-2 gap-4 text-[10px] font-medium uppercase text-green-700">
+                          <div><span className="opacity-60">Mode:</span> {dispatchMode}</div>
+                          <div><span className="opacity-60">Recipient:</span> {recipientDetails}</div>
+                          <div><span className="opacity-60">Status:</span> DISPATCHED</div>
+                          <div><span className="opacity-60">Date:</span> {new Date().toLocaleDateString()}</div>
+                        </div>
                       </div>
-                      <p className="text-xs text-muted-foreground leading-relaxed font-medium italic">
-                        {isLocked 
-                          ? "\"The client has submitted final approval (Print-OK). The report is now legally anchored and cannot be amended. Proceed to final billing and dispatch.\""
-                          : `"The report is currently in ${StatusDisplayLabels[subStatus]}. ${subStatus === SubStatus.PRINT_OK_PENDING ? " The client is reviewing the draft narrative for factual correctness." : " Internal verification in progress."}"`
-                        }
-                      </p>
-                    </div>
+                    ) : (
+                      <div className="p-6 rounded-xl bg-muted text-foreground space-y-4 border border-primary/10">
+                        <div className="flex items-center gap-3">
+                          {isLocked ? <ShieldCheck className="w-6 h-6 text-green-600" /> : <Bot className="w-6 h-6 text-primary" />}
+                          <h4 className="font-bold uppercase tracking-widest text-sm">
+                            {isLocked ? "Factual Integrity Anchor" : "System Compliance Engine"}
+                          </h4>
+                        </div>
+                        <p className="text-xs text-muted-foreground leading-relaxed font-medium italic">
+                          {isLocked 
+                            ? "\"The client has submitted final approval (Print-OK). The report is now legally anchored and cannot be amended. Proceed to final billing and dispatch.\""
+                            : `"The report is currently in ${StatusDisplayLabels[subStatus]}. Internal verification in progress."`
+                          }
+                        </p>
+                      </div>
+                    )}
                   </CardContent>
                 </Card>
                 <Card className="border shadow-sm">
