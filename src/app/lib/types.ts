@@ -1,3 +1,4 @@
+
 /**
  * VERIFYFLOW AI - CORE TYPE DEFINITIONS
  */
@@ -186,7 +187,8 @@ export interface AssignmentComment {
   timestamp: string;
   isExternal: boolean;
   isResolved: boolean;
-  category?: 'Technical' | 'Financial' | 'Regulatory' | 'General';
+  category?: 'Technical' | 'Financial' | 'Regulatory' | 'General' | 'NCLT' | 'Bank';
+  slaDueAt?: string;
 }
 
 export interface AuditLogEntry {

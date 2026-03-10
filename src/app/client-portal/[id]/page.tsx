@@ -29,7 +29,8 @@ import {
   Clock,
   AlertCircle,
   FileCheck,
-  PackageCheck
+  PackageCheck,
+  HelpCircle
 } from "lucide-react"
 import { mockAssignments } from "@/app/lib/mock-data"
 import { cn } from "@/lib/utils"
@@ -61,10 +62,12 @@ export default function ClientPortalPage() {
   }
 
   const handlePostComment = () => {
-    if (!newComment || printOk) return
+    if (!newComment) return
+    
+    const isPostDispatch = isDispatched;
     toast({
-      title: "Technical Ticket Raised",
-      description: "Your query has been assigned to the lead valuer. Response expected within 48 hours.",
+      title: isPostDispatch ? "Post-Dispatch Ticket Raised" : "Technical Ticket Raised",
+      description: `Your query has been assigned to the lead valuer. Standard SLA is 48 business hours.`,
     })
     setNewComment("")
   }
@@ -215,7 +218,7 @@ export default function ClientPortalPage() {
 
               <TabsContent value="queries" className="mt-6">
                  <div className="space-y-4">
-                  {assignment.comments?.filter(c => c.isExternal).map(comment => (
+                  {assignment.comments?.filter((c: any) => c.isExternal).map((comment: any) => (
                     <Card key={comment.id} className={cn(
                       "transition-all border-none shadow-sm",
                       comment.isResolved ? "opacity-60 bg-slate-50" : "border-l-4 border-l-accent bg-white"
@@ -261,7 +264,7 @@ export default function ClientPortalPage() {
                 {isDispatched ? "Final Dispatch Integrity Notification" : printOk ? "Report Amendment Lock Active" : "Technical Support Notice"}
               </AlertTitle>
               <AlertDescription className="text-[10px] font-medium leading-relaxed">
-                {isDispatched ? "This report has been officially dispatched. For any post-release amendments, a formal addendum or add-on assignment must be requested." :
+                {isDispatched ? "This report has been officially dispatched. For any post-release amendments or regulatory clarifications, please raise a ticket below." :
                  printOk 
                   ? "As Print-OK has been provided, this report is now locked. Any further factual changes will require a formal addendum process and may incur additional service fees."
                   : "Factual errors (area, address, owner name) must be reported now. Changes requested after the Print-OK and digital signature injection may incur addendum charges."
@@ -273,19 +276,19 @@ export default function ClientPortalPage() {
           {/* Sticky Sidebar Container */}
           <div className="space-y-6 sticky top-24 self-start">
             <Card className="border-accent/20 shadow-lg shadow-accent/5 overflow-hidden rounded-2xl">
-              <CardHeader className={cn("border-b py-6", printOk ? "bg-slate-50" : "bg-accent/5")}>
-                <CardTitle className={cn("text-sm font-headline uppercase tracking-widest font-bold", printOk ? "text-slate-400" : "text-accent")}>
-                  {printOk ? "Queries Closed" : "Raise Technical Query"}
+              <CardHeader className={cn("border-b py-6", printOk && !isDispatched ? "bg-slate-50" : "bg-accent/5")}>
+                <CardTitle className={cn("text-sm font-headline uppercase tracking-widest font-bold", printOk && !isDispatched ? "text-slate-400" : "text-accent")}>
+                  {isDispatched ? "Post-Dispatch Query" : printOk ? "Queries Closed" : "Raise Technical Query"}
                 </CardTitle>
                 <CardDescription className="text-[10px] font-medium">
-                  {printOk ? "Report locked for amendments." : "Direct communication with the technical lead."}
+                  {isDispatched ? "Contact lead valuer for regulatory clarifications." : printOk ? "Report locked for amendments." : "Direct communication with the technical lead."}
                 </CardDescription>
               </CardHeader>
               <CardContent className="p-6 space-y-6">
-                {printOk ? (
+                {printOk && !isDispatched ? (
                   <div className="py-10 flex flex-col items-center justify-center text-center space-y-4">
                     <Lock className="w-12 h-12 text-slate-200" />
-                    <p className="text-xs text-slate-400 font-medium">No further queries can be raised against this {isDispatched ? "finalized" : "approved"} version.</p>
+                    <p className="text-xs text-slate-400 font-medium">No further queries can be raised during the final signature phase.</p>
                   </div>
                 ) : (
                   <>
@@ -296,10 +299,19 @@ export default function ClientPortalPage() {
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="Clarification">Technical Clarification</SelectItem>
-                          <SelectItem value="DataCorrection">Factual Data Correction</SelectItem>
-                          <SelectItem value="Regulatory">Regulatory Compliance Concern</SelectItem>
-                          <SelectItem value="Addendum">Request Scope Addendum</SelectItem>
+                          {isDispatched ? (
+                            <>
+                              <SelectItem value="Regulatory">Regulatory/Bank Query</SelectItem>
+                              <SelectItem value="NCLT">NCLT Clarification</SelectItem>
+                              <SelectItem value="Addendum">Request Formal Addendum</SelectItem>
+                            </>
+                          ) : (
+                            <>
+                              <SelectItem value="Clarification">Technical Clarification</SelectItem>
+                              <SelectItem value="DataCorrection">Factual Data Correction</SelectItem>
+                              <SelectItem value="Regulatory">Compliance Concern</SelectItem>
+                            </>
+                          )}
                         </SelectContent>
                       </Select>
                     </div>
@@ -307,7 +319,7 @@ export default function ClientPortalPage() {
                     <div className="space-y-3">
                       <label className="text-[10px] font-bold uppercase text-slate-500 tracking-widest">Details</label>
                       <Textarea 
-                        placeholder="Reference specific report sections or site observations..." 
+                        placeholder={isDispatched ? "Reference specific sections challenged by bank or regulator..." : "Reference specific report sections or site observations..."}
                         className="text-xs min-h-[150px] rounded-xl border-slate-200"
                         value={newComment}
                         onChange={(e) => setNewComment(e.target.value)}
@@ -315,11 +327,11 @@ export default function ClientPortalPage() {
                       <div className="bg-amber-50 p-4 rounded-xl flex gap-3 border border-amber-200">
                         <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
                         <p className="text-[10px] text-amber-800 font-medium leading-relaxed">
-                          Raising a formal query pauses the "Print-OK" window until the valuer provides a technical resolution.
+                          {isDispatched ? "Official tickets are logged for regulatory audit. Response SLA is 48 business hours." : "Raising a formal query pauses the 'Print-OK' window."}
                         </p>
                       </div>
                       <Button className="w-full gap-2 text-[10px] font-bold uppercase bg-accent hover:bg-amber-600 h-11 shadow-lg shadow-accent/20" onClick={handlePostComment}>
-                        <Send className="w-3.5 h-3.5" /> Submit Official Ticket
+                        <Send className="w-3.5 h-3.5" /> {isDispatched ? "Submit Regulatory Ticket" : "Submit Official Ticket"}
                       </Button>
                     </div>
                   </>

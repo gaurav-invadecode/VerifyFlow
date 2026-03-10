@@ -46,7 +46,9 @@ import {
   Truck,
   PackageCheck,
   MailCheck,
-  UserRound
+  UserRound,
+  RotateCcw,
+  LifeBuoy
 } from "lucide-react"
 import { 
   Dialog, 
@@ -70,6 +72,7 @@ import { cn } from "@/lib/utils"
 import Link from "next/link"
 import { useToast } from "@/hooks/use-toast"
 import { MacroStage, StatusDisplayLabels, SubStatus, VaultItem, UserRole } from "@/app/lib/types"
+import { prepareReopen } from "@/lib/workflow-engine"
 
 const stages = Object.values(MacroStage);
 
@@ -103,6 +106,8 @@ const isRoleAuthorizedForStage = (role: UserRole, stage: MacroStage, subStatus: 
     case MacroStage.POST_DELIVERY:
       if (subStatus === SubStatus.PRINT_OK_PENDING) return role === 'bd';
       return ['engineer', 'chief'].includes(role);
+    case MacroStage.TERMINAL:
+      return ['engineer', 'admin', 'director'].includes(role);
     default:
       return false;
   }
@@ -114,7 +119,7 @@ export default function AssignmentDetailPage() {
   const { toast } = useToast()
   const [mounted, setMounted] = useState(false)
   const [currentUser, setCurrentUser] = useState<any>(null)
-  const assignment = mockAssignments.find(a => a.id === params.id) || mockAssignments[0]
+  const [assignment, setAssignment] = useState<any>(mockAssignments.find(a => a.id === params.id) || mockAssignments[0])
   
   const [currentMacroStage, setCurrentMacroStage] = useState<MacroStage>(assignment.macroStage)
   const [subStatus, setSubStatus] = useState<SubStatus>(assignment.subStatus)
@@ -126,6 +131,7 @@ export default function AssignmentDetailPage() {
   const [isSendingToClient, setIsSendingToClient] = useState(false)
   const [isDispatching, setIsDispatching] = useState(false)
   const [isDispatchDialogOpen, setIsDispatchDialogOpen] = useState(false)
+  const [isAddendumStarting, setIsAddendumStarting] = useState(false)
   const [dispatchMode, setDispatchMode] = useState("Portal")
   const [recipientDetails, setRecipientDetails] = useState(assignment.clientName)
   const [directorResolution, setDirectorResolution] = useState("")
@@ -174,6 +180,26 @@ export default function AssignmentDetailPage() {
       const nextStage = stages[currentIndex + 1] as MacroStage;
       setCurrentMacroStage(nextStage)
     }
+  }
+
+  const handleTriggerAddendum = () => {
+    if (userRole !== 'engineer' && userRole !== 'admin') return;
+    
+    setIsAddendumStarting(true);
+    setTimeout(() => {
+      const reopenData = prepareReopen(assignment);
+      setAssignment({ ...assignment, ...reopenData });
+      setCurrentMacroStage(MacroStage.REPORT_LIFECYCLE);
+      setSubStatus(SubStatus.ADDENDUM_IN_PROGRESS);
+      setIsLocked(false);
+      setIsAddendumStarting(false);
+      
+      toast({
+        title: "Addendum Workflow Initiated",
+        description: `Version ${reopenData.versionNumber}.0 created. Report is now unlocked for technical amendments.`,
+      });
+      router.push(`/assignments/${assignment.id}/report`);
+    }, 1500);
   }
 
   const handleEscalateToDirector = () => {
@@ -300,13 +326,13 @@ export default function AssignmentDetailPage() {
         {/* Workflow Stepper */}
         <div className="relative mb-8 overflow-x-auto pb-4 bg-card p-6 rounded-xl border shadow-sm">
           <div className="flex justify-between min-w-[1000px] px-2">
-            {stages.filter(s => s !== MacroStage.TERMINAL).map((stage, idx) => {
+            {stages.map((stage, idx) => {
               const currentIdx = stages.indexOf(currentMacroStage);
               const isPast = idx < currentIdx
               const isCurrent = idx === currentIdx
               return (
                 <div key={stage} className="flex flex-col items-center flex-1 relative group">
-                  {idx < stages.length - 2 && (
+                  {idx < stages.length - 1 && (
                     <div className={cn(
                       "absolute top-3 left-1/2 w-full h-0.5 z-0 transition-colors",
                       idx < currentIdx ? "bg-primary" : "bg-border"
@@ -363,7 +389,8 @@ export default function AssignmentDetailPage() {
                   currentMacroStage === MacroStage.TECHNICAL_REVIEW ? (subStatus === SubStatus.DIRECTOR_REVIEW ? 'Director' : 'Chief Engineer') :
                   currentMacroStage === MacroStage.POST_DELIVERY ? 'BD Team / Client' : 
                   currentMacroStage === MacroStage.FINANCIAL_DISPATCH ? 'Accounts Team' :
-                  currentMacroStage === MacroStage.COMPLIANCE ? 'Accounts Team' : 'Assigned Engineer'
+                  currentMacroStage === MacroStage.COMPLIANCE ? 'Accounts Team' : 
+                  currentMacroStage === MacroStage.TERMINAL ? 'Lead Engineer / Admin' : 'Assigned Engineer'
                 }</strong>.
               </p>
             </div>
@@ -606,7 +633,7 @@ export default function AssignmentDetailPage() {
                       </div>
                       <div className="flex justify-between items-center text-xs">
                         <span className="font-medium">Client Queries:</span>
-                        <span className="font-bold text-green-600">{assignment.comments?.filter(c => c.isExternal && !c.isResolved).length || 0} Open</span>
+                        <span className="font-bold text-green-600">{assignment.comments?.filter((c: any) => c.isExternal && !c.isResolved).length || 0} Open</span>
                       </div>
                       <div className="flex justify-between items-center text-xs">
                         <span className="font-medium">Print-OK:</span>
@@ -742,6 +769,58 @@ export default function AssignmentDetailPage() {
               </Card>
             </div>
           )}
+
+          {/* STAGE: TERMINAL / POST-DISPATCH */}
+          {currentMacroStage === MacroStage.TERMINAL && (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <Card className="border-none shadow-sm bg-slate-50 border-l-4 border-l-slate-900">
+                <CardHeader>
+                  <div className="flex items-center gap-3">
+                    <LifeBuoy className="w-5 h-5 text-slate-900" />
+                    <CardTitle className="text-sm font-bold uppercase tracking-widest text-slate-900">Post-Dispatch Technical Support</CardTitle>
+                  </div>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <p className="text-[10px] text-muted-foreground leading-relaxed">
+                    Technical queries from clients, banks, or regulatory bodies (NCLT) are tracked here. 
+                    Standard response SLA is **48 Business Hours**.
+                  </p>
+                  <div className="flex items-center justify-between p-3 bg-white rounded border">
+                    <div>
+                      <p className="text-[10px] font-bold uppercase text-muted-foreground tracking-widest">Active Tickets</p>
+                      <p className="text-sm font-bold">{assignment.comments?.filter((c: any) => !c.isResolved).length || 0} Open Query</p>
+                    </div>
+                    <Badge variant="outline" className="text-[8px] border-amber-300 text-amber-700 bg-amber-50">SLA ACTIVE</Badge>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card className="border-none shadow-sm bg-indigo-50 border-l-4 border-l-indigo-600">
+                <CardHeader>
+                  <div className="flex items-center gap-3">
+                    <RotateCcw className="w-5 h-5 text-indigo-600" />
+                    <CardTitle className="text-sm font-bold uppercase tracking-widest text-indigo-900">Addendum Workflow</CardTitle>
+                  </div>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <p className="text-[10px] text-indigo-700 leading-relaxed font-medium">
+                    If a technical query requires a factual amendment to the finalized report, an **Addendum Report** must be triggered.
+                  </p>
+                  <Button 
+                    className="w-full bg-indigo-600 text-white font-bold h-11 uppercase text-[10px] gap-2 shadow-lg shadow-indigo-200"
+                    onClick={handleTriggerAddendum}
+                    disabled={isAddendumStarting || !isAuthorizedForCurrentStage}
+                  >
+                    {isAddendumStarting ? <Loader2 className="w-4 h-4 animate-spin" /> : <RotateCcw className="w-4 h-4" />}
+                    Trigger Addendum Workflow
+                  </Button>
+                  <p className="text-[8px] text-center text-indigo-400 uppercase font-bold tracking-tighter">
+                    Creates Version {assignment.versionNumber + 1}.0 • Logged in Audit Trail
+                  </p>
+                </CardContent>
+              </Card>
+            </div>
+          )}
         </div>
 
         <Tabs defaultValue="overview" className="space-y-6">
@@ -756,7 +835,7 @@ export default function AssignmentDetailPage() {
                 <Card className="md:col-span-2 border shadow-sm">
                   <CardHeader><CardTitle className="text-lg font-headline">Integrity Anchor Log</CardTitle></CardHeader>
                   <CardContent className="space-y-4">
-                    {subStatus === SubStatus.DISPATCHED ? (
+                    {subStatus === SubStatus.DISPATCHED || currentMacroStage === MacroStage.TERMINAL ? (
                       <div className="p-6 rounded-xl bg-green-50 text-green-900 space-y-4 border border-green-200">
                         <div className="flex items-center gap-3">
                           <PackageCheck className="w-6 h-6 text-green-600" />
