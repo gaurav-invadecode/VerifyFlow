@@ -155,7 +155,6 @@ export interface Assignment {
   reopenedFromVersion?: number;
   lastAuditHash: string;
   
-  // Module 2 Additions
   serviceLineMetadata?: ServiceLineMetadata;
   vaultItems?: VaultItem[];
   

@@ -7,16 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Badge } from "@/components/ui/badge"
 import { Checkbox } from "@/components/ui/checkbox"
-import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
-import { 
-  Select, 
-  SelectContent, 
-  SelectItem, 
-  SelectTrigger, 
-  SelectValue 
-} from "@/components/ui/select"
 import { Switch } from "@/components/ui/switch"
 import { 
   CheckCircle2, 
@@ -32,20 +23,23 @@ import {
   AlertCircle,
   ArrowLeft,
   Loader2,
-  Lock,
   Fingerprint,
   ExternalLink,
   Mail,
   MessageSquare,
   Share2,
-  CreditCard
+  CreditCard,
+  Building2,
+  Lock,
+  Search,
+  Check
 } from "lucide-react"
 import { mockAssignments } from "../../lib/mock-data"
 import { useParams, useRouter } from "next/navigation"
 import { cn } from "@/lib/utils"
 import Link from "next/link"
 import { useToast } from "@/hooks/use-toast"
-import { MacroStage, StatusDisplayLabels, SubStatus } from "@/app/lib/types"
+import { MacroStage, StatusDisplayLabels, SubStatus, VaultItem } from "@/app/lib/types"
 import { validateReportForSigning } from "@/ai/flows/ai-esign-validation-flow"
 
 const stages = Object.values(MacroStage);
@@ -82,7 +76,7 @@ export default function AssignmentDetailPage() {
   const [advancePaid, setAdvancePaid] = useState(assignment.advancePaid)
   const [isSharingDetails, setIsSharingDetails] = useState<string | null>(null)
 
-  // Technical Workflow Checklist
+  // Technical Workflow Checklist (As per specific instructions)
   const [draftingChecklist, setDraftingChecklist] = useState([
     { id: 'dc1', label: 'DATA COLLECTION', checked: true },
     { id: 'dc2', label: 'RATE SURVEY', checked: false },
@@ -95,6 +89,14 @@ export default function AssignmentDetailPage() {
     { id: 'dc9', label: 'INCOME STUDY', checked: false },
     { id: 'dc10', label: 'SALE INSTANCES', checked: false },
     { id: 'dc11', label: 'VALUE CALCULATION', checked: false },
+  ])
+
+  // Document Vault Simulation
+  const [vaultItems, setVaultItems] = useState<VaultItem[]>([
+    { id: 'v1', name: 'Ownership Title Deed', category: 'Ownership', status: 'VERIFIED', isMandatory: true },
+    { id: 'v2', name: 'Latest Property Tax Receipt', category: 'Compliance', status: 'UPLOADED', isMandatory: true },
+    { id: 'v3', name: 'Sanctioned Building Plan', category: 'Technical', status: 'PENDING', isMandatory: true },
+    { id: 'v4', name: '7/12 Extract / RTC', category: 'Ownership', status: 'VERIFIED', isMandatory: false },
   ])
 
   // Review Queue States
@@ -122,6 +124,15 @@ export default function AssignmentDetailPage() {
       setCurrentMacroStage(nextStage)
       toast({ title: "Workflow Advanced", description: `Moved to ${stageLabels[nextStage]}` })
     }
+  }
+
+  const handleReportScopeVariation = () => {
+    toast({
+      variant: "destructive",
+      title: "Scope Variation Flagged",
+      description: "Assignment returned to BD for scope/fee revision based on technical findings."
+    })
+    setSubStatus(SubStatus.SCOPE_VARIATION)
   }
 
   const handleInitiateEsign = async () => {
@@ -218,17 +229,6 @@ export default function AssignmentDetailPage() {
     }, 1200)
   }
 
-  const handleSharePaymentDetails = (channel: string) => {
-    setIsSharingDetails(channel)
-    setTimeout(() => {
-      setIsSharingDetails(null)
-      toast({
-        title: `Shared via ${channel}`,
-        description: `Payment bank details sent to ${assignment.clientName}.`,
-      })
-    }, 1000)
-  }
-
   const handleApproveDraft = () => {
     const allChecked = Object.values(chiefChecklist).every(val => val)
     if (!allChecked) {
@@ -252,32 +252,18 @@ export default function AssignmentDetailPage() {
     }, 1500)
   }
 
-  const handleSendBack = () => {
-    setIsSendingBack(true)
-    setTimeout(() => {
-      setIsSendingBack(false)
-      toast({
-        title: "Sent Back",
-        description: "Assignment returned to Engineer for mandatory revisions."
-      })
-    }, 1200)
-  }
-
-  const handleFinalSignOff = () => {
-    setIsSigningOff(true)
-    setTimeout(() => {
-      setIsSigningOff(false)
-      toast({
-        title: "Job Card Closed",
-        description: "Assignment archived. Reports are now immutable."
-      })
-      setSubStatus(SubStatus.CLOSED)
-      setCurrentMacroStage(MacroStage.TERMINAL)
-    }, 2000)
-  }
-
   const toggleDraftingItem = (id: string) => {
     setDraftingChecklist(prev => prev.map(item => item.id === id ? { ...item, checked: !item.checked } : item))
+  }
+
+  const toggleVaultStatus = (id: string) => {
+    setVaultItems(prev => prev.map(item => {
+      if (item.id === id) {
+        const nextStatus = item.status === 'PENDING' ? 'UPLOADED' : item.status === 'UPLOADED' ? 'VERIFIED' : 'PENDING';
+        return { ...item, status: nextStatus };
+      }
+      return item;
+    }))
   }
 
   if (!mounted) return null
@@ -322,7 +308,7 @@ export default function AssignmentDetailPage() {
             ) : (
               <Button 
                 className="gap-2 bg-primary text-primary-foreground font-bold uppercase tracking-widest text-xs h-10 px-6 shadow-lg shadow-primary/20"
-                onClick={handleFinalSignOff}
+                onClick={() => setSubStatus(SubStatus.CLOSED)}
                 disabled={isSigningOff || subStatus === SubStatus.CLOSED}
               >
                 {isSigningOff ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileCheck className="w-4 h-4" />}
@@ -367,7 +353,7 @@ export default function AssignmentDetailPage() {
           </div>
         </div>
 
-        {/* Stage-Aware Actions Panel */}
+        {/* Action Workspace */}
         <div className="mb-8 space-y-6">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
@@ -376,115 +362,77 @@ export default function AssignmentDetailPage() {
                 Action Workspace: {stageLabels[currentMacroStage]} ({StatusDisplayLabels[subStatus]})
               </h3>
             </div>
-            {currentMacroStage !== MacroStage.TERMINAL && (
-              <Button variant="ghost" size="sm" className="text-primary font-bold text-[10px] uppercase tracking-widest gap-1" onClick={handleAdvanceStage}>
-                Advance Workflow <Zap className="w-3 h-3 fill-primary" />
+            <div className="flex gap-2">
+              <Button variant="ghost" size="sm" className="text-destructive font-bold text-[10px] uppercase tracking-widest gap-1" onClick={handleReportScopeVariation}>
+                Report Scope Variation <AlertTriangle className="w-3 h-3" />
               </Button>
-            )}
+              {currentMacroStage !== MacroStage.TERMINAL && (
+                <Button variant="ghost" size="sm" className="text-primary font-bold text-[10px] uppercase tracking-widest gap-1" onClick={handleAdvanceStage}>
+                  Advance Workflow <Zap className="w-3 h-3 fill-primary" />
+                </Button>
+              )}
+            </div>
           </div>
 
-          {currentMacroStage === MacroStage.COMPLIANCE && (
+          {currentMacroStage === MacroStage.EXECUTION && (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <Card className="border-none shadow-sm bg-blue-500/10 border-l-4 border-l-blue-500">
+              <Card className="border-none shadow-sm bg-accent/5 border-l-4 border-l-accent">
                 <CardContent className="p-6 space-y-6">
                   <div className="flex justify-between items-start">
                     <div className="space-y-1">
-                      <p className="text-sm font-bold text-blue-500 uppercase tracking-tight">Compliance & KYC Clearance</p>
-                      <p className="text-xs text-muted-foreground">Verify mandatory documents and client identity.</p>
+                      <p className="text-sm font-bold text-accent uppercase tracking-tight">On-Site Engagement</p>
+                      <p className="text-xs text-muted-foreground">Schedule and conduct physical inspection.</p>
                     </div>
-                    <Button size="sm" variant="outline" onClick={handleCheckKyc} disabled={isCheckingKyc} className="bg-white">
-                      {isCheckingKyc ? <Loader2 className="w-3 h-3 animate-spin mr-2" /> : null}
-                      Check KYC
-                    </Button>
+                    <Link href={`/assignments/${assignment.id}/site-visit`}>
+                      <Button size="sm" className="bg-accent text-white font-bold uppercase text-[10px]">
+                        Open Site visit Mode <Camera className="ml-2 w-3 h-3" />
+                      </Button>
+                    </Link>
                   </div>
-                  <div className="p-4 bg-white/50 rounded-lg border border-blue-200">
-                    <div className="flex items-center justify-between text-xs mb-3">
-                      <span className="font-bold">KYC Status:</span>
-                      <Badge className="bg-blue-600">VERIFIED</Badge>
+                  <div className="p-4 bg-white/50 rounded-lg border border-accent/20 space-y-3">
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-bold text-muted-foreground uppercase">Scheduled Date</span>
+                      <span className="font-mono">24th March, 2024</span>
                     </div>
                     <p className="text-[10px] text-muted-foreground leading-relaxed italic">
-                      "Aadhaar & PAN verification for ${assignment.clientName} successfully pulled from master database."
+                      "Engineer to verify area measurements and capture GPS-tagged photos as per firm SOP."
                     </p>
                   </div>
                 </CardContent>
               </Card>
 
-              <Card className={cn(
-                "border-none shadow-sm border-l-4",
-                advancePaid ? "bg-green-500/10 border-l-green-500" : "bg-amber-500/10 border-l-amber-500"
-              )}>
+              <Card className="border-none shadow-sm bg-blue-500/5 border-l-4 border-l-blue-500">
                 <CardContent className="p-6 space-y-6">
-                  <div className="flex justify-between items-center">
+                  <div className="flex justify-between items-start">
                     <div className="space-y-1">
-                      <p className={cn("text-sm font-bold uppercase tracking-tight", advancePaid ? "text-green-600" : "text-amber-600")}>
-                        Advance Payment Management
-                      </p>
-                      <p className="text-xs text-muted-foreground">Receipt verification before execution commencement.</p>
+                      <p className="text-sm font-bold text-blue-500 uppercase tracking-tight">Document Collection Checklist</p>
+                      <p className="text-xs text-muted-foreground">Required documents based on {assignment.assetType} service line.</p>
                     </div>
-                    <div className="flex items-center gap-2">
-                      <Label htmlFor="adv-req" className="text-[10px] font-bold uppercase">Required?</Label>
-                      <Switch id="adv-req" checked={advanceRequired} onCheckedChange={setAdvanceRequired} />
-                    </div>
+                    <Badge variant="outline" className="border-blue-200 text-blue-600 bg-white">
+                      {vaultItems.filter(v => v.status === 'VERIFIED').length}/{vaultItems.length} Verified
+                    </Badge>
                   </div>
-
-                  {advanceRequired && !advancePaid && (
-                    <div className="space-y-4">
-                      <div className="grid grid-cols-3 gap-2">
-                        <Button 
-                          variant="outline" 
-                          size="sm" 
-                          className="h-9 gap-2 text-[10px] font-bold uppercase bg-white"
-                          onClick={() => handleSharePaymentDetails('WhatsApp')}
-                          disabled={isSharingDetails !== null}
-                        >
-                          {isSharingDetails === 'WhatsApp' ? <Loader2 className="w-3 h-3 animate-spin" /> : <Share2 className="w-3 h-3 text-green-600" />}
-                          WhatsApp
-                        </Button>
-                        <Button 
-                          variant="outline" 
-                          size="sm" 
-                          className="h-9 gap-2 text-[10px] font-bold uppercase bg-white"
-                          onClick={() => handleSharePaymentDetails('SMS')}
-                          disabled={isSharingDetails !== null}
-                        >
-                          {isSharingDetails === 'SMS' ? <Loader2 className="w-3 h-3 animate-spin" /> : <MessageSquare className="w-3 h-3 text-blue-600" />}
-                          Text/SMS
-                        </Button>
-                        <Button 
-                          variant="outline" 
-                          size="sm" 
-                          className="h-9 gap-2 text-[10px] font-bold uppercase bg-white"
-                          onClick={() => handleSharePaymentDetails('Email')}
-                          disabled={isSharingDetails !== null}
-                        >
-                          {isSharingDetails === 'Email' ? <Loader2 className="w-3 h-3 animate-spin" /> : <Mail className="w-3 h-3 text-red-600" />}
-                          Email
-                        </Button>
-                      </div>
-                      
-                      {isAccounts ? (
-                        <Button className="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold h-10 uppercase text-xs" onClick={handleConfirmAdvance} disabled={isConfirmingAdvance}>
-                          {isConfirmingAdvance ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <CreditCard className="w-4 h-4 mr-2" />}
-                          Confirm Receipt of Advance
-                        </Button>
-                      ) : (
-                        <div className="bg-amber-100/50 p-3 rounded border border-amber-200 flex gap-2">
-                          <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
-                          <p className="text-[10px] text-amber-800 font-medium">Waiting for Accounts team to verify receipt of advance payment.</p>
+                  <div className="space-y-2">
+                    {vaultItems.map(item => (
+                      <div key={item.id} className="flex items-center justify-between p-2 rounded bg-white border border-blue-100 group transition-all hover:shadow-sm">
+                        <div className="flex items-center gap-2">
+                          <div onClick={() => toggleVaultStatus(item.id)} className={cn(
+                            "w-4 h-4 rounded-full border flex items-center justify-center cursor-pointer",
+                            item.status === 'VERIFIED' ? "bg-blue-500 border-blue-500 text-white" : "border-slate-300"
+                          )}>
+                            {item.status === 'VERIFIED' && <Check className="w-3 h-3" />}
+                          </div>
+                          <span className="text-[10px] font-bold uppercase tracking-tight">{item.name}</span>
+                          {item.isMandatory && <span className="text-[8px] text-red-500 font-bold">*</span>}
                         </div>
-                      )}
-                    </div>
-                  )}
-
-                  {advancePaid && (
-                    <div className="flex items-center gap-3 p-4 bg-green-600/10 rounded-lg border border-green-600/20">
-                      <CheckCircle2 className="w-6 h-6 text-green-600" />
-                      <div>
-                        <p className="text-xs font-bold text-green-700">Financial Clearance Received</p>
-                        <p className="text-[10px] text-green-600/80">Payment verified by Priya Verma (Accounts) on {new Date().toLocaleDateString()}.</p>
+                        <Badge className={cn(
+                          "text-[8px] uppercase px-1.5",
+                          item.status === 'VERIFIED' ? "bg-green-100 text-green-700" :
+                          item.status === 'UPLOADED' ? "bg-blue-100 text-blue-700" : "bg-slate-100 text-slate-500"
+                        )}>{item.status}</Badge>
                       </div>
-                    </div>
-                  )}
+                    ))}
+                  </div>
                 </CardContent>
               </Card>
             </div>
@@ -495,11 +443,11 @@ export default function AssignmentDetailPage() {
               <CardHeader className="pb-3 flex flex-row items-center justify-between">
                 <div>
                   <CardTitle className="text-sm font-bold uppercase tracking-widest">Technical Workflow (Drafting)</CardTitle>
-                  <CardDescription className="text-[10px]">Track reporting milestones and technical capture.</CardDescription>
+                  <CardDescription className="text-[10px]">Granular milestones for technical capture and value calculation.</CardDescription>
                 </div>
                 <Link href={`/assignments/${assignment.id}/report`}>
                   <Button size="sm" className="bg-primary text-primary-foreground font-bold uppercase text-[10px] tracking-widest gap-2 shadow-lg shadow-primary/20">
-                    Open Report Workspace <ExternalLink className="w-3 h-3" />
+                    Open Technical Workspace <ExternalLink className="w-3 h-3" />
                   </Button>
                 </Link>
               </CardHeader>
@@ -560,31 +508,11 @@ export default function AssignmentDetailPage() {
                     {isApproving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <FileCheck className="w-4 h-4 mr-2" />}
                     APPROVE FOR E-SIGN
                   </Button>
-                  <Button variant="outline" className="flex-1 border-destructive text-destructive hover:bg-destructive/10" onClick={handleSendBack} disabled={isSendingBack}>
+                  <Button variant="outline" className="flex-1 border-destructive text-destructive hover:bg-destructive/10" onClick={() => toast({ title: "Sent Back", description: "Report returned to Engineer." })} disabled={isSendingBack}>
                     {isSendingBack ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <History className="w-4 h-4 mr-2" />}
-                    SEND BACK
+                    REVISION REQUESTED
                   </Button>
                 </div>
-              </CardContent>
-            </Card>
-          )}
-
-          {subStatus === SubStatus.ESIGN_READY && (
-            <Card className="border-none shadow-sm bg-indigo-500/10 border-l-4 border-l-indigo-500">
-              <CardContent className="p-6 flex justify-between items-center">
-                <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-600">
-                    <Fingerprint className="w-6 h-6" />
-                  </div>
-                  <div>
-                    <p className="text-sm font-bold text-indigo-600 uppercase tracking-tight">Regulatory e-Sign Required</p>
-                    <p className="text-xs text-muted-foreground">The report has been approved. Use e-Mudhra gateway for Aadhaar based signing.</p>
-                  </div>
-                </div>
-                <Button className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold uppercase text-[10px] tracking-widest gap-2 h-10 px-8" onClick={handleInitiateEsign} disabled={isESigning}>
-                  {isESigning ? <Loader2 className="w-4 h-4 animate-spin" /> : <ShieldCheck className="w-4 h-4" />}
-                  AUTHORIZE SIGNATURE
-                </Button>
               </CardContent>
             </Card>
           )}
@@ -635,16 +563,21 @@ export default function AssignmentDetailPage() {
               </CardHeader>
               <CardContent>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="p-4 rounded-lg border border-border bg-card flex items-center justify-between group hover:bg-muted transition-all">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded bg-background flex items-center justify-center border text-muted-foreground"><FileText className="w-5 h-5" /></div>
-                      <div><p className="text-sm font-bold">Signed Technical Report</p><div className="flex items-center gap-2">
-                        <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">Final Report</span>
-                        {subStatus === SubStatus.SIGNED && <Badge className="text-[8px] bg-green-100 text-green-700 border-none">E-SIGNED</Badge>}
-                      </div></div>
+                  {vaultItems.map(item => (
+                    <div key={item.id} className="p-4 rounded-lg border border-border bg-card flex items-center justify-between group hover:bg-muted transition-all">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded bg-background flex items-center justify-center border text-muted-foreground"><FileText className="w-5 h-5" /></div>
+                        <div>
+                          <p className="text-sm font-bold">{item.name}</p>
+                          <div className="flex items-center gap-2">
+                            <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">{item.category}</span>
+                            <Badge variant="outline" className="text-[8px] uppercase border-blue-200 text-blue-600">{item.status}</Badge>
+                          </div>
+                        </div>
+                      </div>
+                      <Button variant="ghost" size="icon" className="text-muted-foreground group-hover:text-primary"><Upload className="w-4 h-4" /></Button>
                     </div>
-                    {subStatus === SubStatus.SIGNED && <Button variant="ghost" size="icon" className="text-primary"><ShieldCheck className="w-4 h-4" /></Button>}
-                  </div>
+                  ))}
                 </div>
               </CardContent>
             </Card>
