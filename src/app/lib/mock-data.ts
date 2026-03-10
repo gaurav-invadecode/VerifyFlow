@@ -111,6 +111,60 @@ export const mockAssignments: Assignment[] = [
         { task: 'Operational capacity check', completed: false }
       ]
     }
+  },
+  {
+    id: 'a3',
+    jobNumber: 'VF/2024/LD/003',
+    title: 'Infrastructure Hub - High Value Land Valuation',
+    clientId: 'c4',
+    clientName: 'Metro Finance Group',
+    assetType: 'Land',
+    branch: 'Delhi',
+    macroStage: MacroStage.TECHNICAL_REVIEW,
+    subStatus: SubStatus.DIRECTOR_REVIEW,
+    isLocked: false,
+    versionNumber: 1,
+    lastAuditHash: '0xghi789',
+    kycStatus: 'VERIFIED',
+    mandatoryDocsCompletion: 100,
+    complianceFlagsOpen: 0,
+    activeQueryCount: 0,
+    reviewLevel: 'COMPLEX',
+    currentHolderId: 'u5',
+    assignees: {
+      bdId: 'u8',
+      engineerId: 'u1',
+      chiefId: 'u3',
+      directorId: 'u5',
+      accountsId: 'u6'
+    },
+    createdAt: '2024-03-10T14:00:00Z',
+    updatedAt: '2024-03-18T09:00:00Z',
+    priority: 'Critical',
+    dueDate: '2024-03-22T17:00:00Z',
+    printOkStatus: 'Pending',
+    dispatchStatus: 'Pending',
+    invoiceStatus: 'Not Raised',
+    paymentStatus: 'Pending',
+    financialHold: false,
+    estimatedFee: 45000,
+    advancePaid: true,
+    tenantId: 't1',
+    serviceLineMetadata: {
+      landDetails: {
+        surveyNumber: '77/A',
+        village: 'Okhla',
+        taluka: 'South Delhi',
+        district: 'Delhi',
+        areaSqft: 125000
+      }
+    },
+    siteVisit: {
+      checklist: [
+        { task: 'External boundary verification', completed: true },
+        { task: 'Land use pattern study', completed: true }
+      ]
+    }
   }
 ];
 
