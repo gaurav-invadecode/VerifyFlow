@@ -38,7 +38,8 @@ import {
   Clock,
   UserCheck,
   Scale,
-  Send
+  Send,
+  Eye
 } from "lucide-react"
 import { mockAssignments } from "../../lib/mock-data"
 import { useParams, useRouter } from "next/navigation"
