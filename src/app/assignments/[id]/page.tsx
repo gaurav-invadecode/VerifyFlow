@@ -39,7 +39,8 @@ import {
   UserCheck,
   Scale,
   Send,
-  Eye
+  Eye,
+  ArrowRight
 } from "lucide-react"
 import { mockAssignments } from "../../lib/mock-data"
 import { useParams, useRouter } from "next/navigation"
@@ -47,7 +48,6 @@ import { cn } from "@/lib/utils"
 import Link from "next/link"
 import { useToast } from "@/hooks/use-toast"
 import { MacroStage, StatusDisplayLabels, SubStatus, VaultItem, UserRole } from "@/app/lib/types"
-import { validateReportForSigning } from "@/ai/flows/ai-esign-validation-flow"
 
 const stages = Object.values(MacroStage);
 
@@ -82,7 +82,6 @@ const isRoleAuthorizedForStage = (role: UserRole, stage: MacroStage, subStatus: 
     case MacroStage.FINANCIAL_DISPATCH:
       return role === 'accounts';
     case MacroStage.POST_DELIVERY:
-      // BD handles sharing, Engineer/Chief handle queries
       if (subStatus === SubStatus.PRINT_OK_PENDING) return role === 'bd';
       return ['engineer', 'chief'].includes(role);
     default:
@@ -102,24 +101,17 @@ export default function AssignmentDetailPage() {
   const [subStatus, setSubStatus] = useState<SubStatus>(assignment.subStatus)
   const [isLocked, setIsLocked] = useState(assignment.isLocked)
   
-  // Header Actions States
-  const [isSigningOff, setIsSigningOff] = useState(false)
-  const [isESigning, setIsESigning] = useState(false)
-
-  // Technical Workflow Checklist
-  const [draftingChecklist, setDraftingChecklist] = useState([
-    { id: 'dc1', label: 'DATA COLLECTION', checked: true },
-    { id: 'dc2', label: 'RATE SURVEY', checked: false },
-    { id: 'dc3', label: 'AREA CALCULATION', checked: true },
-    { id: 'dc4', label: 'DOCUMENT STUDY', checked: true },
-    { id: 'dc5', label: 'MARKET RATE STRUCTURE', checked: false },
-    { id: 'dc6', label: 'DATA ENTRY', checked: true },
-    { id: 'dc7', label: 'WRITE CALCULATIONS', checked: false },
-    { id: 'dc8', label: 'NOTE FINALIZATION', checked: false },
-    { id: 'dc9', label: 'INCOME STUDY', checked: false },
-    { id: 'dc10', label: 'SALE INSTANCES', checked: false },
-    { id: 'dc11', label: 'VALUE CALCULATION', checked: false },
-  ])
+  // Action Workspace States
+  const [isApproving, setIsApproving] = useState(false)
+  const [isEscalating, setIsEscalating] = useState(false)
+  const [isSendingToClient, setIsSendingToClient] = useState(false)
+  const [directorResolution, setDirectorResolution] = useState("")
+  const [chiefChecklist, setChiefChecklist] = useState({
+    methodology: false,
+    comparables: false,
+    calculations: false,
+    disclosures: false
+  })
 
   // Document Vault Simulation
   const [vaultItems, setVaultItems] = useState<VaultItem[]>([
@@ -128,18 +120,6 @@ export default function AssignmentDetailPage() {
     { id: 'v3', name: 'Sanctioned Building Plan', category: 'Technical', status: 'PENDING', isMandatory: true },
     { id: 'v4', name: '7/12 Extract / RTC', category: 'Ownership', status: 'VERIFIED', isMandatory: false },
   ])
-
-  // Review Queue States
-  const [chiefChecklist, setChiefChecklist] = useState({
-    methodology: false,
-    comparables: false,
-    calculations: false,
-    disclosures: false
-  })
-  const [directorResolution, setDirectorResolution] = useState("")
-  const [isApproving, setIsApproving] = useState(false)
-  const [isEscalating, setIsEscalating] = useState(false)
-  const [isSendingToClient, setIsSendingToClient] = useState(false)
 
   useEffect(() => {
     setMounted(true)
@@ -216,12 +196,11 @@ export default function AssignmentDetailPage() {
   const handleApproveDraft = () => {
     if (userRole !== 'chief' && userRole !== 'admin') return
 
-    const allChecked = Object.values(chiefChecklist).every(val => val)
-    if (!allChecked) {
+    if (!chiefChecklist.methodology || !chiefChecklist.calculations) {
       toast({
         variant: "destructive",
         title: "Incomplete Review",
-        description: "Please verify all checklist items before sign-off."
+        description: "Please verify all critical checklist items before internal sign-off."
       })
       return
     }
@@ -236,22 +215,6 @@ export default function AssignmentDetailPage() {
       setSubStatus(SubStatus.PRINT_OK_PENDING)
       handleAdvanceStage(MacroStage.POST_DELIVERY)
     }, 1500)
-  }
-
-  const toggleDraftingItem = (id: string) => {
-    if (userRole !== 'engineer' && userRole !== 'admin' || isLocked) return;
-    setDraftingChecklist(prev => prev.map(item => item.id === id ? { ...item, checked: !item.checked } : item))
-  }
-
-  const toggleVaultStatus = (id: string) => {
-    if (!isAuthorizedForCurrentStage || isLocked) return;
-    setVaultItems(prev => prev.map(item => {
-      if (item.id === id) {
-        const nextStatus = item.status === 'PENDING' ? 'UPLOADED' : item.status === 'UPLOADED' ? 'VERIFIED' : 'PENDING';
-        return { ...item, status: nextStatus };
-      }
-      return item;
-    }))
   }
 
   if (!mounted) return null
@@ -290,16 +253,12 @@ export default function AssignmentDetailPage() {
             <Button variant="outline" className="gap-2" onClick={() => router.push('/audit')}>
               <History className="w-4 h-4" /> Integrity Log
             </Button>
-            {subStatus === SubStatus.PRINT_OK_PENDING && userRole === 'bd' ? (
-              <Button 
-                className="gap-2 bg-accent text-white font-bold h-10 px-6"
-                onClick={handleSendToClient}
-                disabled={isSendingToClient || isLocked}
-              >
-                {isSendingToClient ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-                Share Draft with Client
-              </Button>
-            ) : null}
+            <Button 
+              className="gap-2 bg-accent text-white font-bold h-10 px-6"
+              onClick={() => router.push(`/client-portal/${assignment.id}`)}
+            >
+              <Eye className="w-4 h-4" /> Preview Client Portal
+            </Button>
           </div>
         </header>
 
@@ -367,12 +326,125 @@ export default function AssignmentDetailPage() {
               <p className="text-xs text-amber-800 font-medium">
                 Interaction restricted. This step requires action from the <strong>{
                   currentMacroStage === MacroStage.TECHNICAL_REVIEW ? (subStatus === SubStatus.DIRECTOR_REVIEW ? 'Director' : 'Chief Engineer') :
-                  currentMacroStage === MacroStage.POST_DELIVERY ? 'BD Team / Client' : 'Assigned Role'
+                  currentMacroStage === MacroStage.POST_DELIVERY ? 'BD Team / Client' : 
+                  currentMacroStage === MacroStage.COMPLIANCE ? 'Accounts Team' : 'Assigned Engineer'
                 }</strong>.
               </p>
             </div>
           )}
 
+          {/* STAGE: COMPLIANCE */}
+          {currentMacroStage === MacroStage.COMPLIANCE && (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <Card className="border-none shadow-sm bg-blue-50 border-l-4 border-l-blue-500">
+                <CardHeader>
+                  <div className="flex items-center gap-3">
+                    <ShieldCheck className="w-5 h-5 text-blue-600" />
+                    <CardTitle className="text-sm font-bold uppercase tracking-widest text-blue-900">Financial Clearance</CardTitle>
+                  </div>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="flex items-center justify-between p-3 bg-white rounded border">
+                    <div>
+                      <p className="text-[10px] font-bold uppercase text-muted-foreground">Advance Receipt</p>
+                      <p className="text-xs font-bold">{assignment.advancePaid ? "PAID & VERIFIED" : "PENDING RECEIPT"}</p>
+                    </div>
+                    {assignment.advancePaid ? <CheckCircle2 className="text-green-600 w-5 h-5" /> : <Clock className="text-amber-500 w-5 h-5" />}
+                  </div>
+                  <Button 
+                    className="w-full bg-blue-600 text-white font-bold h-10 uppercase text-[10px]"
+                    disabled={userRole !== 'accounts' && userRole !== 'admin' || assignment.advancePaid}
+                    onClick={() => toast({ title: "Receipt Logged", description: "Advance receipt confirmed by Accounts." })}
+                  >
+                    Confirm Advance Receipt
+                  </Button>
+                </CardContent>
+              </Card>
+              <Card className="border-none shadow-sm bg-white border border-border">
+                <CardHeader>
+                  <CardTitle className="text-sm font-bold uppercase tracking-widest text-muted-foreground">Mandatory Documents</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-2">
+                    {vaultItems.filter(v => v.isMandatory).map(doc => (
+                      <div key={doc.id} className="flex items-center justify-between text-xs py-2 border-b last:border-0">
+                        <span>{doc.name}</span>
+                        <Badge variant="outline" className={cn(
+                          "text-[8px] font-bold uppercase",
+                          doc.status === 'VERIFIED' ? "text-green-600 border-green-200 bg-green-50" : "text-amber-600"
+                        )}>{doc.status}</Badge>
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          )}
+
+          {/* STAGE: EXECUTION */}
+          {currentMacroStage === MacroStage.EXECUTION && (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <Card className="border-none shadow-sm bg-primary/5 border-l-4 border-l-primary">
+                <CardHeader>
+                  <div className="flex items-center gap-3">
+                    <Camera className="w-5 h-5 text-primary" />
+                    <CardTitle className="text-sm font-bold uppercase tracking-widest text-primary">Field Operations</CardTitle>
+                  </div>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <p className="text-[10px] text-muted-foreground leading-relaxed">
+                    Schedule and conduct the site visit. Mandatory geo-tagged photos and physical condition assessment are required for technical integrity.
+                  </p>
+                  <Button 
+                    className="w-full bg-primary text-primary-foreground font-bold h-11 shadow-lg shadow-primary/20"
+                    onClick={() => router.push(`/assignments/${assignment.id}/site-visit`)}
+                    disabled={userRole !== 'engineer' && userRole !== 'admin'}
+                  >
+                    Launch Field SOP Mode
+                  </Button>
+                </CardContent>
+              </Card>
+              <Card className="border-none shadow-sm bg-white border border-border">
+                <CardHeader>
+                  <CardTitle className="text-sm font-bold uppercase tracking-widest text-muted-foreground">Collection Progress</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="flex justify-between items-center text-xs">
+                    <span className="font-medium">Site Data:</span>
+                    <Badge variant="outline" className="text-[10px]">{assignment.siteVisit ? "Captured" : "Pending"}</Badge>
+                  </div>
+                  <div className="flex justify-between items-center text-xs">
+                    <span className="font-medium">Client Documents:</span>
+                    <span className="font-bold text-blue-600">{vaultItems.filter(v => v.status === 'VERIFIED').length} / {vaultItems.length} Verified</span>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          )}
+
+          {/* STAGE: REPORT_LIFECYCLE */}
+          {currentMacroStage === MacroStage.REPORT_LIFECYCLE && (
+            <Card className="border-none shadow-sm bg-indigo-50 border-l-4 border-l-indigo-600">
+              <CardHeader className="flex flex-row items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <Bot className="w-5 h-5 text-indigo-600" />
+                  <div>
+                    <CardTitle className="text-sm font-bold uppercase tracking-widest text-indigo-900">Technical Report Workspace</CardTitle>
+                    <CardDescription className="text-[10px] text-indigo-700">Multi-approach reconciliation and narrative drafting phase.</CardDescription>
+                  </div>
+                </div>
+                <Button 
+                  className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold uppercase text-[10px] px-8"
+                  onClick={() => router.push(`/assignments/${assignment.id}/report`)}
+                  disabled={userRole !== 'engineer' && userRole !== 'admin'}
+                >
+                  Enter Technical Workspace <ArrowRight className="ml-2 w-3 h-3" />
+                </Button>
+              </CardHeader>
+            </Card>
+          )}
+
+          {/* STAGE: TECHNICAL_REVIEW */}
           {currentMacroStage === MacroStage.TECHNICAL_REVIEW && (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               <Card className="border-none shadow-sm bg-primary/10 border-l-4 border-l-primary">
@@ -391,7 +463,7 @@ export default function AssignmentDetailPage() {
                         checked={chiefChecklist.methodology} 
                         onCheckedChange={(c) => setChiefChecklist({...chiefChecklist, methodology: !!c})} 
                       />
-                      <label htmlFor="meth" className="text-[10px] font-bold uppercase">Methodology Verified</label>
+                      <label htmlFor="meth" className="text-[10px] font-bold uppercase cursor-pointer">Methodology Verified</label>
                     </div>
                     <div className="flex items-center space-x-2 p-3 bg-white rounded border">
                       <Checkbox 
@@ -400,26 +472,26 @@ export default function AssignmentDetailPage() {
                         checked={chiefChecklist.calculations} 
                         onCheckedChange={(c) => setChiefChecklist({...chiefChecklist, calculations: !!c})} 
                       />
-                      <label htmlFor="calc" className="text-[10px] font-bold uppercase">Math Correctness</label>
+                      <label htmlFor="calc" className="text-[10px] font-bold uppercase cursor-pointer">Math Correctness</label>
                     </div>
                   </div>
-                  <div className="flex gap-3">
+                  <div className="grid grid-cols-2 gap-3">
                     <Button 
-                      className="flex-1 bg-green-600 hover:bg-green-700 text-white font-bold" 
+                      className="bg-green-600 hover:bg-green-700 text-white font-bold uppercase text-[10px]" 
                       onClick={handleApproveDraft} 
                       disabled={isApproving || !isAuthorizedForCurrentStage || subStatus === SubStatus.DIRECTOR_REVIEW || isLocked}
                     >
                       {isApproving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <FileCheck className="w-4 h-4 mr-2" />}
-                      INTERNAL APPROVAL
+                      Internal Approval
                     </Button>
                     <Button 
                       variant="outline" 
-                      className="flex-1 border-primary text-primary hover:bg-primary/10" 
+                      className="border-primary text-primary hover:bg-primary/10 font-bold uppercase text-[10px]" 
                       onClick={handleEscalateToDirector}
                       disabled={isEscalating || !isAuthorizedForCurrentStage || subStatus === SubStatus.DIRECTOR_REVIEW || isLocked}
                     >
                       {isEscalating ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Scale className="w-4 h-4 mr-2" />}
-                      ESCALATE TO DIRECTOR
+                      Escalate to Director
                     </Button>
                   </div>
                 </CardContent>
@@ -457,6 +529,7 @@ export default function AssignmentDetailPage() {
             </div>
           )}
 
+          {/* STAGE: POST_DELIVERY */}
           {currentMacroStage === MacroStage.POST_DELIVERY && subStatus === SubStatus.PRINT_OK_PENDING && (
             <Card className="border-none shadow-sm bg-accent/10 border-l-4 border-l-accent">
               <CardHeader>
@@ -477,10 +550,10 @@ export default function AssignmentDetailPage() {
                         onClick={handleSendToClient}
                         disabled={userRole !== 'bd' && userRole !== 'admin' || isLocked}
                       >
-                        SHARE VIA PORTAL <ExternalLink className="ml-2 w-3 h-3" />
+                        Share via Portal <ExternalLink className="ml-2 w-3 h-3" />
                       </Button>
                       <Button variant="outline" className="text-[10px] font-bold uppercase" onClick={() => router.push(`/client-portal/${assignment.id}`)}>
-                        PREVIEW PORTAL
+                        Preview Client View
                       </Button>
                     </div>
                   </div>
