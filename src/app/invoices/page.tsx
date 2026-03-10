@@ -25,7 +25,8 @@ import {
   MoreVertical,
   Ban,
   ShieldAlert,
-  Search
+  Search,
+  ExternalLink
 } from "lucide-react"
 import { 
   DropdownMenu, 
@@ -40,9 +41,11 @@ import { useToast } from "@/hooks/use-toast"
 import { useState, useEffect } from "react"
 import { PaymentStatus } from "../lib/types"
 import { Input } from "@/components/ui/input"
+import { useRouter } from "next/navigation"
 
 interface Invoice {
   id: string;
+  assignmentId?: string;
   client: string;
   amount: number;
   type: string;
@@ -54,15 +57,16 @@ interface Invoice {
 }
 
 const initialInvoices: Invoice[] = [
-  { id: 'inv-101', client: 'Global Tech Corp', amount: 15000, type: 'Tax Invoice', status: 'Received', date: '2024-03-01', age: 10, held: false },
-  { id: 'inv-102', client: 'Skyline Infrastructure', amount: 8500, type: 'Proforma Invoice', status: 'Pending', date: '2024-02-15', age: 34, held: true },
-  { id: 'inv-103', client: 'Greenfield Real Estate', amount: 25000, type: 'Tax Invoice', status: 'Pending', date: '2024-03-10', age: 2, held: false },
+  { id: 'inv-101', assignmentId: 'a1', client: 'Global Tech Corp', amount: 15000, type: 'Tax Invoice', status: 'Received', date: '2024-03-01', age: 10, held: false },
+  { id: 'inv-102', assignmentId: 'a2', client: 'Skyline Infrastructure', amount: 8500, type: 'Proforma Invoice', status: 'Pending', date: '2024-02-15', age: 34, held: true },
+  { id: 'inv-103', assignmentId: 'a3', client: 'Greenfield Real Estate', amount: 25000, type: 'Tax Invoice', status: 'Pending', date: '2024-03-10', age: 2, held: false },
   { id: 'inv-104', client: 'Nexus Retail', amount: 12000, type: 'Tax Invoice', status: 'Bad Debt', date: '2023-12-01', age: 110, held: false },
   { id: 'inv-105', client: 'Metro Finance Group', amount: 45000, type: 'Tax Invoice', status: 'Pending', date: '2024-01-20', age: 58, held: false },
 ];
 
 export default function InvoicesPage() {
   const { toast } = useToast()
+  const router = useRouter()
   const [mounted, setMounted] = useState(false)
   const [invoices, setInvoices] = useState<Invoice[]>(initialInvoices)
   const [searchTerm, setSearchTerm] = useState("")
@@ -87,10 +91,24 @@ export default function InvoicesPage() {
 
   const handleUpdateStatus = (id: string, newStatus: PaymentStatus) => {
     setInvoices(invoices.map(inv => inv.id === id ? { ...inv, status: newStatus } : inv))
-    toast({
-      title: "Payment Status Updated",
-      description: `Invoice ${id.toUpperCase()} marked as ${newStatus}.`,
-    })
+    
+    if (newStatus === 'Received') {
+      const inv = invoices.find(i => i.id === id)
+      toast({
+        title: "Payment Confirmed",
+        description: `Invoice ${id.toUpperCase()} marked as Received. Reconciling with Assignment records.`,
+        action: inv?.assignmentId ? (
+          <Button variant="outline" size="sm" onClick={() => router.push(`/assignments/${inv.assignmentId}`)}>
+            Go to Assignment <ExternalLink className="w-3 h-3 ml-2" />
+          </Button>
+        ) : undefined
+      })
+    } else {
+      toast({
+        title: "Payment Status Updated",
+        description: `Invoice ${id.toUpperCase()} marked as ${newStatus}.`,
+      })
+    }
   }
 
   const handleToggleHold = (id: string) => {

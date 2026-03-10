@@ -48,7 +48,9 @@ import {
   MailCheck,
   UserRound,
   RotateCcw,
-  LifeBuoy
+  LifeBuoy,
+  Archive,
+  Ban
 } from "lucide-react"
 import { 
   Dialog, 
@@ -71,7 +73,7 @@ import { useParams, useRouter } from "next/navigation"
 import { cn } from "@/lib/utils"
 import Link from "next/link"
 import { useToast } from "@/hooks/use-toast"
-import { MacroStage, StatusDisplayLabels, SubStatus, VaultItem, UserRole } from "@/app/lib/types"
+import { MacroStage, StatusDisplayLabels, SubStatus, VaultItem, UserRole, PaymentStatus } from "@/app/lib/types"
 import { prepareReopen } from "@/lib/workflow-engine"
 
 const stages = Object.values(MacroStage);
@@ -84,7 +86,7 @@ const stageLabels: Record<MacroStage, string> = {
   [MacroStage.TECHNICAL_REVIEW]: 'Review',
   [MacroStage.FINANCIAL_DISPATCH]: 'Billing & Dispatch',
   [MacroStage.POST_DELIVERY]: 'Feedback Loop',
-  [MacroStage.TERMINAL]: 'Closed'
+  [MacroStage.TERMINAL]: 'Closed & Archived'
 }
 
 const isRoleAuthorizedForStage = (role: UserRole, stage: MacroStage, subStatus: SubStatus): boolean => {
@@ -107,7 +109,7 @@ const isRoleAuthorizedForStage = (role: UserRole, stage: MacroStage, subStatus: 
       if (subStatus === SubStatus.PRINT_OK_PENDING) return role === 'bd';
       return ['engineer', 'chief'].includes(role);
     case MacroStage.TERMINAL:
-      return ['engineer', 'admin', 'director'].includes(role);
+      return ['admin', 'accounts'].includes(role);
     default:
       return false;
   }
@@ -124,6 +126,7 @@ export default function AssignmentDetailPage() {
   const [currentMacroStage, setCurrentMacroStage] = useState<MacroStage>(assignment.macroStage)
   const [subStatus, setSubStatus] = useState<SubStatus>(assignment.subStatus)
   const [isLocked, setIsLocked] = useState(assignment.isLocked)
+  const [paymentStatus, setPaymentStatus] = useState<PaymentStatus>(assignment.paymentStatus || 'Pending')
   
   // Action Workspace States
   const [isApproving, setIsApproving] = useState(false)
@@ -132,6 +135,7 @@ export default function AssignmentDetailPage() {
   const [isDispatching, setIsDispatching] = useState(false)
   const [isDispatchDialogOpen, setIsDispatchDialogOpen] = useState(false)
   const [isAddendumStarting, setIsAddendumStarting] = useState(false)
+  const [isArchiving, setIsArchiving] = useState(false)
   const [dispatchMode, setDispatchMode] = useState("Portal")
   const [recipientDetails, setRecipientDetails] = useState(assignment.clientName)
   const [directorResolution, setDirectorResolution] = useState("")
@@ -200,6 +204,33 @@ export default function AssignmentDetailPage() {
       });
       router.push(`/assignments/${assignment.id}/report`);
     }, 1500);
+  }
+
+  const handleConfirmFinalPayment = () => {
+    if (userRole !== 'accounts' && userRole !== 'admin') return
+    setPaymentStatus('Received')
+    setSubStatus(SubStatus.CLOSED)
+    toast({
+      title: "Final Payment Received",
+      description: "Assignment has been reconciled and marked as CLOSED.",
+    })
+  }
+
+  const handleExecuteArchival = () => {
+    if (userRole !== 'admin') {
+      toast({ variant: "destructive", title: "Admin Action Required", description: "Only the Firm Admin can trigger the final archival protocol." })
+      return
+    }
+    setIsArchiving(true)
+    setTimeout(() => {
+      setIsArchiving(false)
+      setSubStatus(SubStatus.ARCHIVED)
+      handleAdvanceStage(MacroStage.TERMINAL)
+      toast({
+        title: "Assignment Archived",
+        description: "All records have been cryptographically sealed and moved to permanent storage.",
+      })
+    }, 2000)
   }
 
   const handleEscalateToDirector = () => {
@@ -294,6 +325,8 @@ export default function AssignmentDetailPage() {
     { id: 4, task: "Comparable Sales Survey Validation", reviewer: "Peer Analyst", status: "REJECTED", timestamp: "1 day ago", icon: ShieldAlert },
   ]
 
+  const isArchived = subStatus === SubStatus.ARCHIVED;
+
   return (
     <div className="flex h-screen overflow-hidden bg-background">
       <SidebarNav />
@@ -306,6 +339,7 @@ export default function AssignmentDetailPage() {
               </span>
               <span className="text-muted-foreground font-bold text-[10px] uppercase tracking-widest">{assignment.assetType} • V{assignment.versionNumber}.0</span>
               {isLocked && <Badge className="bg-slate-900 text-white gap-1 ml-2 px-3 py-1"><Lock className="w-3 h-3" /> Report Locked</Badge>}
+              {isArchived && <Badge className="bg-blue-600 text-white gap-1 ml-2 px-3 py-1"><Archive className="w-3 h-3" /> Permanent Archive</Badge>}
             </div>
             <h1 className="text-3xl font-bold font-headline text-foreground">{assignment.title}</h1>
             <p className="text-muted-foreground font-medium">Client: {assignment.clientName}</p>
@@ -317,6 +351,7 @@ export default function AssignmentDetailPage() {
             <Button 
               className="gap-2 bg-accent text-white font-bold h-10 px-6 shadow-lg shadow-accent/20"
               onClick={() => router.push(`/client-portal/${assignment.id}`)}
+              disabled={isArchived}
             >
               <Eye className="w-4 h-4" /> Preview Client Portal
             </Button>
@@ -343,9 +378,9 @@ export default function AssignmentDetailPage() {
                     isPast ? "bg-primary border-primary text-primary-foreground" :
                     isCurrent ? "bg-card border-primary text-primary shadow-md scale-110" :
                     "bg-card border-border text-muted-foreground",
-                    userRole === 'admin' ? "cursor-pointer hover:scale-110" : "cursor-default"
+                    userRole === 'admin' && !isArchived ? "cursor-pointer hover:scale-110" : "cursor-default"
                   )} onClick={() => {
-                    if (userRole === 'admin') setCurrentMacroStage(stage as MacroStage)
+                    if (userRole === 'admin' && !isArchived) setCurrentMacroStage(stage as MacroStage)
                   }}>
                     {isPast ? <CheckCircle2 className="w-3.5 h-3.5" /> : idx + 1}
                   </div>
@@ -372,7 +407,21 @@ export default function AssignmentDetailPage() {
             </div>
           </div>
 
-          {isLocked && currentMacroStage !== MacroStage.FINANCIAL_DISPATCH && currentMacroStage !== MacroStage.TERMINAL && (
+          {isArchived && (
+            <div className="bg-blue-50 border-l-4 border-blue-600 p-6 mb-6 flex items-center gap-4 rounded-r-xl">
+              <div className="w-12 h-12 rounded-full bg-blue-600 flex items-center justify-center text-white shrink-0 shadow-lg shadow-blue-200">
+                <ShieldCheck className="w-7 h-7" />
+              </div>
+              <div>
+                <h4 className="font-bold text-blue-900 uppercase tracking-tight text-sm">Permanent Archival Complete</h4>
+                <p className="text-xs text-blue-700 font-medium">
+                  This assignment has been fully reconciled, billed, and closed. All professional documents and communications are now sealed for long-term regulatory audit (IBBI/RICS).
+                </p>
+              </div>
+            </div>
+          )}
+
+          {!isArchived && isLocked && currentMacroStage !== MacroStage.FINANCIAL_DISPATCH && currentMacroStage !== MacroStage.TERMINAL && (
             <div className="bg-slate-100 border-l-4 border-slate-900 p-4 mb-6 flex items-center gap-3">
               <Lock className="w-5 h-5 text-slate-900" />
               <p className="text-xs text-slate-700 font-medium">
@@ -381,7 +430,7 @@ export default function AssignmentDetailPage() {
             </div>
           )}
 
-          {!isAuthorizedForCurrentStage && (
+          {!isArchived && !isAuthorizedForCurrentStage && (
             <div className="bg-amber-50 border-l-4 border-amber-400 p-4 mb-6 flex items-center gap-3">
               <ShieldAlert className="w-5 h-5 text-amber-600" />
               <p className="text-xs text-amber-800 font-medium">
@@ -390,14 +439,14 @@ export default function AssignmentDetailPage() {
                   currentMacroStage === MacroStage.POST_DELIVERY ? 'BD Team / Client' : 
                   currentMacroStage === MacroStage.FINANCIAL_DISPATCH ? 'Accounts Team' :
                   currentMacroStage === MacroStage.COMPLIANCE ? 'Accounts Team' : 
-                  currentMacroStage === MacroStage.TERMINAL ? 'Lead Engineer / Admin' : 'Assigned Engineer'
+                  currentMacroStage === MacroStage.TERMINAL ? 'Accounts / Admin' : 'Assigned Engineer'
                 }</strong>.
               </p>
             </div>
           )}
 
           {/* STAGE: COMPLIANCE */}
-          {currentMacroStage === MacroStage.COMPLIANCE && (
+          {!isArchived && currentMacroStage === MacroStage.COMPLIANCE && (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               <Card className="border-none shadow-sm bg-blue-50 border-l-4 border-l-blue-500">
                 <CardHeader>
@@ -445,7 +494,7 @@ export default function AssignmentDetailPage() {
           )}
 
           {/* STAGE: EXECUTION */}
-          {currentMacroStage === MacroStage.EXECUTION && (
+          {!isArchived && currentMacroStage === MacroStage.EXECUTION && (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               <Card className="border-none shadow-sm bg-primary/5 border-l-4 border-l-primary">
                 <CardHeader>
@@ -486,7 +535,7 @@ export default function AssignmentDetailPage() {
           )}
 
           {/* STAGE: REPORT_LIFECYCLE */}
-          {currentMacroStage === MacroStage.REPORT_LIFECYCLE && (
+          {!isArchived && currentMacroStage === MacroStage.REPORT_LIFECYCLE && (
             <Card className="border-none shadow-sm bg-indigo-50 border-l-4 border-l-indigo-600">
               <CardHeader className="flex flex-row items-center justify-between">
                 <div className="flex items-center gap-3">
@@ -508,7 +557,7 @@ export default function AssignmentDetailPage() {
           )}
 
           {/* STAGE: TECHNICAL_REVIEW */}
-          {currentMacroStage === MacroStage.TECHNICAL_REVIEW && (
+          {!isArchived && currentMacroStage === MacroStage.TECHNICAL_REVIEW && (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               <Card className="border-none shadow-sm bg-primary/10 border-l-4 border-l-primary">
                 <CardHeader className="pb-3 flex flex-row items-center justify-between">
@@ -593,7 +642,7 @@ export default function AssignmentDetailPage() {
           )}
 
           {/* STAGE: POST_DELIVERY */}
-          {currentMacroStage === MacroStage.POST_DELIVERY && (
+          {!isArchived && currentMacroStage === MacroStage.POST_DELIVERY && (
             <Card className="border-none shadow-sm bg-accent/10 border-l-4 border-l-accent">
               <CardHeader>
                 <div className="flex items-center gap-3">
@@ -650,7 +699,7 @@ export default function AssignmentDetailPage() {
           )}
 
           {/* STAGE: FINANCIAL_DISPATCH */}
-          {currentMacroStage === MacroStage.FINANCIAL_DISPATCH && (
+          {!isArchived && currentMacroStage === MacroStage.FINANCIAL_DISPATCH && (
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               <Card className="lg:col-span-2 border-none shadow-sm bg-blue-50 border-l-4 border-l-blue-600">
                 <CardHeader>
@@ -773,52 +822,86 @@ export default function AssignmentDetailPage() {
           {/* STAGE: TERMINAL / POST-DISPATCH */}
           {currentMacroStage === MacroStage.TERMINAL && (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <Card className="border-none shadow-sm bg-slate-50 border-l-4 border-l-slate-900">
-                <CardHeader>
-                  <div className="flex items-center gap-3">
-                    <LifeBuoy className="w-5 h-5 text-slate-900" />
-                    <CardTitle className="text-sm font-bold uppercase tracking-widest text-slate-900">Post-Dispatch Technical Support</CardTitle>
-                  </div>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <p className="text-[10px] text-muted-foreground leading-relaxed">
-                    Technical queries from clients, banks, or regulatory bodies (NCLT) are tracked here. 
-                    Standard response SLA is **48 Business Hours**.
-                  </p>
-                  <div className="flex items-center justify-between p-3 bg-white rounded border">
-                    <div>
-                      <p className="text-[10px] font-bold uppercase text-muted-foreground tracking-widest">Active Tickets</p>
-                      <p className="text-sm font-bold">{assignment.comments?.filter((c: any) => !c.isResolved).length || 0} Open Query</p>
-                    </div>
-                    <Badge variant="outline" className="text-[8px] border-amber-300 text-amber-700 bg-amber-50">SLA ACTIVE</Badge>
-                  </div>
-                </CardContent>
-              </Card>
+              {!isArchived && (
+                <>
+                  <Card className="border-none shadow-sm bg-slate-50 border-l-4 border-l-slate-900">
+                    <CardHeader>
+                      <div className="flex items-center gap-3">
+                        <LifeBuoy className="w-5 h-5 text-slate-900" />
+                        <CardTitle className="text-sm font-bold uppercase tracking-widest text-slate-900">Post-Dispatch Support</CardTitle>
+                      </div>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      <p className="text-[10px] text-muted-foreground leading-relaxed">
+                        Technical queries from clients, banks, or regulatory bodies (NCLT) are tracked here. 
+                        Standard response SLA is **48 Business Hours**.
+                      </p>
+                      <div className="flex items-center justify-between p-3 bg-white rounded border">
+                        <div>
+                          <p className="text-[10px] font-bold uppercase text-muted-foreground tracking-widest">Active Tickets</p>
+                          <p className="text-sm font-bold">{assignment.comments?.filter((c: any) => !c.isResolved).length || 0} Open Query</p>
+                        </div>
+                        <Badge variant="outline" className="text-[8px] border-amber-300 text-amber-700 bg-amber-50">SLA ACTIVE</Badge>
+                      </div>
+                      <Button 
+                        variant="outline"
+                        className="w-full border-slate-900 text-slate-900 font-bold h-11 uppercase text-[10px] gap-2"
+                        onClick={handleTriggerAddendum}
+                        disabled={isAddendumStarting || !['engineer', 'admin'].includes(userRole)}
+                      >
+                        {isAddendumStarting ? <Loader2 className="w-4 h-4 animate-spin" /> : <RotateCcw className="w-4 h-4" />}
+                        Trigger Addendum Workflow
+                      </Button>
+                    </CardContent>
+                  </Card>
 
-              <Card className="border-none shadow-sm bg-indigo-50 border-l-4 border-l-indigo-600">
-                <CardHeader>
-                  <div className="flex items-center gap-3">
-                    <RotateCcw className="w-5 h-5 text-indigo-600" />
-                    <CardTitle className="text-sm font-bold uppercase tracking-widest text-indigo-900">Addendum Workflow</CardTitle>
-                  </div>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <p className="text-[10px] text-indigo-700 leading-relaxed font-medium">
-                    If a technical query requires a factual amendment to the finalized report, an **Addendum Report** must be triggered.
-                  </p>
-                  <Button 
-                    className="w-full bg-indigo-600 text-white font-bold h-11 uppercase text-[10px] gap-2 shadow-lg shadow-indigo-200"
-                    onClick={handleTriggerAddendum}
-                    disabled={isAddendumStarting || !isAuthorizedForCurrentStage}
-                  >
-                    {isAddendumStarting ? <Loader2 className="w-4 h-4 animate-spin" /> : <RotateCcw className="w-4 h-4" />}
-                    Trigger Addendum Workflow
-                  </Button>
-                  <p className="text-[8px] text-center text-indigo-400 uppercase font-bold tracking-tighter">
-                    Creates Version {assignment.versionNumber + 1}.0 • Logged in Audit Trail
-                  </p>
-                </CardContent>
-              </Card>
+                  <Card className="border-none shadow-sm bg-green-50 border-l-4 border-l-green-600">
+                    <CardHeader>
+                      <div className="flex items-center gap-3">
+                        <IndianRupee className="w-5 h-5 text-green-600" />
+                        <CardTitle className="text-sm font-bold uppercase tracking-widest text-green-900">Final Settlement & Archival</CardTitle>
+                      </div>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      <div className="p-4 bg-white rounded-xl border border-green-200 space-y-3">
+                        <div className="flex justify-between items-center">
+                          <span className="text-[10px] font-bold uppercase text-muted-foreground">Payment Status</span>
+                          <Badge className={cn(
+                            "px-3 py-1 font-bold",
+                            paymentStatus === 'Received' ? "bg-green-600" : "bg-amber-500"
+                          )}>{paymentStatus.toUpperCase()}</Badge>
+                        </div>
+                        {paymentStatus !== 'Received' ? (
+                          <Button 
+                            className="w-full bg-green-600 hover:bg-green-700 text-white font-bold h-10 uppercase text-[10px]"
+                            disabled={userRole !== 'accounts' && userRole !== 'admin'}
+                            onClick={handleConfirmFinalPayment}
+                          >
+                            Confirm Payment Receipt
+                          </Button>
+                        ) : (
+                          <div className="pt-2">
+                            <p className="text-[10px] text-green-700 font-medium leading-relaxed mb-4">
+                              Financial reconciliation complete. All professional fees and taxes have been cleared.
+                            </p>
+                            <Button 
+                              className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold h-11 uppercase text-[10px] gap-2 shadow-lg shadow-blue-200"
+                              onClick={handleExecuteArchival}
+                              disabled={isArchiving || userRole !== 'admin'}
+                            >
+                              {isArchiving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Archive className="w-4 h-4" />}
+                              Execute Archival Protocol
+                            </Button>
+                            <p className="text-[8px] text-center text-blue-400 uppercase font-bold tracking-tighter mt-2">
+                              Seals Record • Logged in Cryptographic Audit
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    </CardContent>
+                  </Card>
+                </>
+              )}
             </div>
           )}
         </div>
@@ -835,7 +918,7 @@ export default function AssignmentDetailPage() {
                 <Card className="md:col-span-2 border shadow-sm">
                   <CardHeader><CardTitle className="text-lg font-headline">Integrity Anchor Log</CardTitle></CardHeader>
                   <CardContent className="space-y-4">
-                    {subStatus === SubStatus.DISPATCHED || currentMacroStage === MacroStage.TERMINAL ? (
+                    {subStatus === SubStatus.DISPATCHED || subStatus === SubStatus.CLOSED || isArchived ? (
                       <div className="p-6 rounded-xl bg-green-50 text-green-900 space-y-4 border border-green-200">
                         <div className="flex items-center gap-3">
                           <PackageCheck className="w-6 h-6 text-green-600" />
@@ -844,7 +927,7 @@ export default function AssignmentDetailPage() {
                         <div className="grid grid-cols-2 gap-4 text-[10px] font-medium uppercase text-green-700">
                           <div><span className="opacity-60">Mode:</span> {dispatchMode}</div>
                           <div><span className="opacity-60">Recipient:</span> {recipientDetails}</div>
-                          <div><span className="opacity-60">Status:</span> DISPATCHED</div>
+                          <div><span className="opacity-60">Status:</span> {subStatus.toUpperCase()}</div>
                           <div><span className="opacity-60">Date:</span> {new Date().toLocaleDateString()}</div>
                         </div>
                       </div>
@@ -887,7 +970,7 @@ export default function AssignmentDetailPage() {
               <CardHeader className="flex flex-row items-center justify-between">
                 <div><CardTitle className="text-lg font-headline">Compliance Repository</CardTitle><CardDescription>Immutable document storage with cryptographic verification.</CardDescription></div>
                 <Button 
-                  disabled={!['engineer', 'admin', 'accounts'].includes(userRole) || isLocked}
+                  disabled={!['engineer', 'admin', 'accounts'].includes(userRole) || isLocked || isArchived}
                   className="bg-primary text-primary-foreground text-xs font-bold uppercase tracking-widest gap-2"
                 >
                   <Upload className="w-3 h-3" /> Batch Upload
@@ -910,7 +993,7 @@ export default function AssignmentDetailPage() {
                       <Button 
                         variant="ghost" 
                         size="icon" 
-                        disabled={!['engineer', 'admin', 'accounts'].includes(userRole) || isLocked}
+                        disabled={!['engineer', 'admin', 'accounts'].includes(userRole) || isLocked || isArchived}
                         className="text-muted-foreground group-hover:text-primary"
                       >
                         <Upload className="w-4 h-4" />
