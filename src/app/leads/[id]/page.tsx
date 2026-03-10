@@ -597,63 +597,65 @@ export default function LeadDetailPage() {
 
                     {advanceRequired && !advancePaid && (
                       <div className="space-y-6 animate-in fade-in slide-in-from-top-2">
-                        <div className="space-y-3">
-                          <Label className="text-[10px] font-bold uppercase text-muted-foreground tracking-widest">Share Payment Details with Client</Label>
-                          <div className="grid grid-cols-3 gap-3">
-                            <Button 
-                              variant="outline" 
-                              className="h-12 gap-2 bg-white" 
-                              onClick={() => handleSharePaymentDetails('WhatsApp')}
-                              disabled={isSharingDetails !== null}
-                            >
-                              {isSharingDetails === 'WhatsApp' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Share2 className="w-4 h-4 text-green-600" />}
-                              WhatsApp
-                            </Button>
-                            <Button 
-                              variant="outline" 
-                              className="h-12 gap-2 bg-white" 
-                              onClick={() => handleSharePaymentDetails('SMS')}
-                              disabled={isSharingDetails !== null}
-                            >
-                              {isSharingDetails === 'SMS' ? <Loader2 className="w-4 h-4 animate-spin" /> : <MessageSquare className="w-4 h-4 text-blue-600" />}
-                              SMS
-                            </Button>
-                            <Button 
-                              variant="outline" 
-                              className="h-12 gap-2 bg-white" 
-                              onClick={() => handleSharePaymentDetails('Email')}
-                              disabled={isSharingDetails !== null}
-                            >
-                              {isSharingDetails === 'Email' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Mail className="w-4 h-4 text-red-600" />}
-                              Email
-                            </Button>
-                          </div>
-                        </div>
-
                         {isAccounts ? (
-                          <div className="p-6 bg-amber-50 rounded-xl border border-amber-200 space-y-4">
-                            <div className="flex items-center gap-3">
-                              <CreditCard className="w-6 h-6 text-amber-600" />
-                              <h4 className="text-sm font-bold text-amber-800 uppercase tracking-tight">Accounts Team Action</h4>
+                          <div className="space-y-6">
+                            <div className="space-y-3">
+                              <Label className="text-[10px] font-bold uppercase text-muted-foreground tracking-widest">Share Payment Details with Client</Label>
+                              <div className="grid grid-cols-3 gap-3">
+                                <Button 
+                                  variant="outline" 
+                                  className="h-12 gap-2 bg-white" 
+                                  onClick={() => handleSharePaymentDetails('WhatsApp')}
+                                  disabled={isSharingDetails !== null}
+                                >
+                                  {isSharingDetails === 'WhatsApp' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Share2 className="w-4 h-4 text-green-600" />}
+                                  WhatsApp
+                                </Button>
+                                <Button 
+                                  variant="outline" 
+                                  className="h-12 gap-2 bg-white" 
+                                  onClick={() => handleSharePaymentDetails('SMS')}
+                                  disabled={isSharingDetails !== null}
+                                >
+                                  {isSharingDetails === 'SMS' ? <Loader2 className="w-4 h-4 animate-spin" /> : <MessageSquare className="w-4 h-4 text-blue-600" />}
+                                  SMS
+                                </Button>
+                                <Button 
+                                  variant="outline" 
+                                  className="h-12 gap-2 bg-white" 
+                                  onClick={() => handleSharePaymentDetails('Email')}
+                                  disabled={isSharingDetails !== null}
+                                >
+                                  {isSharingDetails === 'Email' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Mail className="w-4 h-4 text-red-600" />}
+                                  Email
+                                </Button>
+                              </div>
                             </div>
-                            <p className="text-xs text-amber-700 leading-relaxed font-medium">
-                              Verify receipt of the advance fee against the Proforma Invoice before authorizing work initiation.
-                            </p>
-                            <Button 
-                              className="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold h-11 uppercase text-xs" 
-                              onClick={handleConfirmAdvance} 
-                              disabled={isConfirmingAdvance}
-                            >
-                              {isConfirmingAdvance ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <CheckCircle className="w-4 h-4 mr-2" />}
-                              Confirm Receipt of Advance Receipt
-                            </Button>
+
+                            <div className="p-6 bg-amber-50 rounded-xl border border-amber-200 space-y-4">
+                              <div className="flex items-center gap-3">
+                                <CreditCard className="w-6 h-6 text-amber-600" />
+                                <h4 className="text-sm font-bold text-amber-800 uppercase tracking-tight">Accounts Team Action</h4>
+                              </div>
+                              <p className="text-xs text-amber-700 leading-relaxed font-medium">
+                                Verify receipt of the advance fee against the Proforma Invoice before authorizing work initiation.
+                              </p>
+                              <Button 
+                                className="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold h-11 uppercase text-xs" 
+                                onClick={handleConfirmAdvance} 
+                                disabled={isConfirmingAdvance}
+                              >
+                                {isConfirmingAdvance ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <CheckCircle className="w-4 h-4 mr-2" />}
+                                Confirm Receipt of Advance Receipt
+                              </Button>
+                            </div>
                           </div>
                         ) : (
                           <div className="p-6 bg-amber-50/50 rounded-xl border border-amber-200 border-dashed flex gap-4">
                             <Lock className="w-6 h-6 text-amber-400 shrink-0" />
                             <div className="space-y-1">
-                              <p className="text-sm font-bold text-amber-800">Waiting for Accounts Verification</p>
-                              <p className="text-xs text-amber-600 font-medium">Only the Accounts team can mark the advance as received in the system.</p>
+                              <p className="text-sm font-bold text-amber-800">Waiting for Accounts Action</p>
+                              <p className="text-xs text-amber-600 font-medium">The Accounts team is responsible for sharing bank details and verifying receipt of the advance payment.</p>
                             </div>
                           </div>
                         )}
@@ -722,7 +724,10 @@ export default function LeadDetailPage() {
                         <span className={cn("text-xs", isComplianceCleared ? "text-white font-medium" : "text-slate-500")}>Advance Received (if req)</span>
                       </div>
                       <div className="flex items-center gap-3">
-                        <div className="w-6 h-6 rounded-full bg-slate-800 flex items-center justify-center text-slate-500 text-[10px] font-bold">4</div>
+                        <div className={cn(
+                          "w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold",
+                          false ? "bg-green-600 text-white" : "bg-slate-800 text-slate-500"
+                        )}>4</div>
                         <span className="text-xs text-slate-500">Job Card Initialized</span>
                       </div>
                     </div>
