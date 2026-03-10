@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useEffect } from "react"
@@ -32,14 +33,15 @@ import {
   Building2,
   Lock,
   Search,
-  Check
+  Check,
+  ShieldAlert
 } from "lucide-react"
 import { mockAssignments } from "../../lib/mock-data"
 import { useParams, useRouter } from "next/navigation"
 import { cn } from "@/lib/utils"
 import Link from "next/link"
 import { useToast } from "@/hooks/use-toast"
-import { MacroStage, StatusDisplayLabels, SubStatus, VaultItem } from "@/app/lib/types"
+import { MacroStage, StatusDisplayLabels, SubStatus, VaultItem, UserRole } from "@/app/lib/types"
 import { validateReportForSigning } from "@/ai/flows/ai-esign-validation-flow"
 
 const stages = Object.values(MacroStage);
@@ -53,6 +55,31 @@ const stageLabels: Record<MacroStage, string> = {
   [MacroStage.FINANCIAL_DISPATCH]: 'Financial',
   [MacroStage.POST_DELIVERY]: 'Post-Delivery',
   [MacroStage.TERMINAL]: 'Closed'
+}
+
+/**
+ * HELPER: Determines if a role is authorized to interact with/advance a specific stage.
+ */
+const isRoleAuthorizedForStage = (role: UserRole, stage: MacroStage): boolean => {
+  if (role === 'admin') return true;
+  
+  switch(stage) {
+    case MacroStage.PRE_ENGAGEMENT:
+      return role === 'bd';
+    case MacroStage.COMPLIANCE:
+      return role === 'accounts';
+    case MacroStage.EXECUTION:
+    case MacroStage.REPORT_LIFECYCLE:
+      return role === 'engineer';
+    case MacroStage.TECHNICAL_REVIEW:
+      return role === 'chief';
+    case MacroStage.FINANCIAL_DISPATCH:
+      return role === 'accounts';
+    case MacroStage.POST_DELIVERY:
+      return ['engineer', 'chief', 'accounts'].includes(role);
+    default:
+      return false;
+  }
 }
 
 export default function AssignmentDetailPage() {
@@ -117,7 +144,19 @@ export default function AssignmentDetailPage() {
     }
   }, [])
 
+  const userRole = currentUser?.role as UserRole;
+  const isAuthorizedForCurrentStage = isRoleAuthorizedForStage(userRole, currentMacroStage);
+
   const handleAdvanceStage = () => {
+    if (!isAuthorizedForCurrentStage) {
+      toast({ 
+        variant: "destructive", 
+        title: "Authorization Required", 
+        description: `Only authorized personnel for the ${stageLabels[currentMacroStage]} stage can advance the workflow.` 
+      })
+      return
+    }
+
     const currentIndex = stages.indexOf(currentMacroStage);
     if (currentIndex < stages.length - 1) {
       const nextStage = stages[currentIndex + 1] as MacroStage;
@@ -127,6 +166,10 @@ export default function AssignmentDetailPage() {
   }
 
   const handleReportScopeVariation = () => {
+    if (userRole !== 'engineer' && userRole !== 'admin') {
+      toast({ variant: "destructive", title: "Access Restricted", description: "Only technical lead engineers can flag scope variations." })
+      return
+    }
     toast({
       variant: "destructive",
       title: "Scope Variation Flagged",
@@ -136,6 +179,11 @@ export default function AssignmentDetailPage() {
   }
 
   const handleInitiateEsign = async () => {
+    if (userRole !== 'chief' && userRole !== 'admin' && userRole !== 'engineer') {
+      toast({ variant: "destructive", title: "Access Restricted", description: "Only technical lead engineers or chief engineers can initiate e-Sign." })
+      return
+    }
+
     setIsESigning(true)
     try {
       const compliantContent = `
@@ -197,39 +245,12 @@ export default function AssignmentDetailPage() {
     }
   }
 
-  const handleCheckKyc = () => {
-    setIsCheckingKyc(true)
-    setTimeout(() => {
-      setIsCheckingKyc(false)
-      toast({ 
-        title: "KYC Verified", 
-        description: `Identity & background verification cleared for ${assignment.clientName}.` 
-      })
-    }, 1500)
-  }
-
-  const handleConfirmAdvance = () => {
-    if (currentUser?.role !== 'accounts' && currentUser?.role !== 'admin') {
-      toast({ 
-        variant: "destructive", 
-        title: "Role Restriction", 
-        description: "Only Accounts personnel can confirm receipt of advance payment." 
-      })
+  const handleApproveDraft = () => {
+    if (userRole !== 'chief' && userRole !== 'admin') {
+      toast({ variant: "destructive", title: "Access Restricted", description: "Only Chief Engineers can provide technical sign-off." })
       return
     }
 
-    setIsConfirmingAdvance(true)
-    setTimeout(() => {
-      setIsConfirmingAdvance(false)
-      setAdvancePaid(true)
-      toast({ 
-        title: "Advance Confirmed", 
-        description: "Advance professional fee receipt has been logged. Compliance clearance complete." 
-      })
-    }, 1200)
-  }
-
-  const handleApproveDraft = () => {
     const allChecked = Object.values(chiefChecklist).every(val => val)
     if (!allChecked) {
       toast({
@@ -253,10 +274,12 @@ export default function AssignmentDetailPage() {
   }
 
   const toggleDraftingItem = (id: string) => {
+    if (userRole !== 'engineer' && userRole !== 'admin') return;
     setDraftingChecklist(prev => prev.map(item => item.id === id ? { ...item, checked: !item.checked } : item))
   }
 
   const toggleVaultStatus = (id: string) => {
+    if (userRole !== 'engineer' && userRole !== 'admin' && userRole !== 'accounts') return;
     setVaultItems(prev => prev.map(item => {
       if (item.id === id) {
         const nextStatus = item.status === 'PENDING' ? 'UPLOADED' : item.status === 'UPLOADED' ? 'VERIFIED' : 'PENDING';
@@ -267,8 +290,6 @@ export default function AssignmentDetailPage() {
   }
 
   if (!mounted) return null
-
-  const isAccounts = currentUser?.role === 'accounts' || currentUser?.role === 'admin'
 
   const teamMembers = [
     { role: 'BD', name: 'Amit Gupta', id: assignment.assignees.bdId },
@@ -300,7 +321,7 @@ export default function AssignmentDetailPage() {
               <Button 
                 className="gap-2 bg-indigo-600 text-white font-bold uppercase tracking-widest text-xs h-10 px-6 shadow-lg shadow-indigo-600/20"
                 onClick={handleInitiateEsign}
-                disabled={isESigning}
+                disabled={isESigning || (userRole !== 'chief' && userRole !== 'admin' && userRole !== 'engineer')}
               >
                 {isESigning ? <Loader2 className="w-4 h-4 animate-spin" /> : <Fingerprint className="w-4 h-4" />}
                 e-Sign via e-Mudhra
@@ -309,7 +330,7 @@ export default function AssignmentDetailPage() {
               <Button 
                 className="gap-2 bg-primary text-primary-foreground font-bold uppercase tracking-widest text-xs h-10 px-6 shadow-lg shadow-primary/20"
                 onClick={() => setSubStatus(SubStatus.CLOSED)}
-                disabled={isSigningOff || subStatus === SubStatus.CLOSED}
+                disabled={isSigningOff || subStatus === SubStatus.CLOSED || userRole !== 'admin'}
               >
                 {isSigningOff ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileCheck className="w-4 h-4" />}
                 {subStatus === SubStatus.CLOSED ? "Job Closed" : "Final Closure"}
@@ -334,11 +355,14 @@ export default function AssignmentDetailPage() {
                     )} />
                   )}
                   <div className={cn(
-                    "w-6 h-6 rounded-full flex items-center justify-center z-10 border-2 transition-all duration-300 text-[10px] font-bold cursor-pointer hover:scale-110",
+                    "w-6 h-6 rounded-full flex items-center justify-center z-10 border-2 transition-all duration-300 text-[10px] font-bold z-10",
                     isPast ? "bg-primary border-primary text-primary-foreground" :
                     isCurrent ? "bg-card border-primary text-primary shadow-md scale-110" :
-                    "bg-card border-border text-muted-foreground"
-                  )} onClick={() => setCurrentMacroStage(stage as MacroStage)}>
+                    "bg-card border-border text-muted-foreground",
+                    userRole === 'admin' ? "cursor-pointer hover:scale-110" : "cursor-default"
+                  )} onClick={() => {
+                    if (userRole === 'admin') setCurrentMacroStage(stage as MacroStage)
+                  }}>
                     {isPast ? <CheckCircle2 className="w-3.5 h-3.5" /> : idx + 1}
                   </div>
                   <span className={cn(
@@ -363,16 +387,46 @@ export default function AssignmentDetailPage() {
               </h3>
             </div>
             <div className="flex gap-2">
-              <Button variant="ghost" size="sm" className="text-destructive font-bold text-[10px] uppercase tracking-widest gap-1" onClick={handleReportScopeVariation}>
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                className={cn(
+                  "text-destructive font-bold text-[10px] uppercase tracking-widest gap-1",
+                  (userRole !== 'engineer' && userRole !== 'admin') && "opacity-50 grayscale cursor-not-allowed"
+                )} 
+                onClick={handleReportScopeVariation}
+              >
                 Report Scope Variation <AlertTriangle className="w-3 h-3" />
               </Button>
               {currentMacroStage !== MacroStage.TERMINAL && (
-                <Button variant="ghost" size="sm" className="text-primary font-bold text-[10px] uppercase tracking-widest gap-1" onClick={handleAdvanceStage}>
-                  Advance Workflow <Zap className="w-3 h-3 fill-primary" />
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  className={cn(
+                    "text-primary font-bold text-[10px] uppercase tracking-widest gap-1",
+                    !isAuthorizedForCurrentStage && "opacity-50 cursor-not-allowed"
+                  )} 
+                  onClick={handleAdvanceStage}
+                  disabled={!isAuthorizedForCurrentStage}
+                >
+                  Advance Workflow <Zap className={cn("w-3 h-3", isAuthorizedForCurrentStage ? "fill-primary" : "")} />
                 </Button>
               )}
             </div>
           </div>
+
+          {!isAuthorizedForCurrentStage && (
+            <div className="bg-amber-50 border-l-4 border-amber-400 p-4 mb-6 flex items-center gap-3">
+              <ShieldAlert className="w-5 h-5 text-amber-600" />
+              <p className="text-xs text-amber-800 font-medium">
+                Interaction restricted. This stage is handled by the <strong>{
+                  currentMacroStage === MacroStage.COMPLIANCE ? 'Accounts' :
+                  currentMacroStage === MacroStage.EXECUTION || currentMacroStage === MacroStage.REPORT_LIFECYCLE ? 'Lead Engineer' :
+                  currentMacroStage === MacroStage.TECHNICAL_REVIEW ? 'Chief Engineer' : 'System Admin'
+                }</strong>.
+              </p>
+            </div>
+          )}
 
           {currentMacroStage === MacroStage.EXECUTION && (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -383,11 +437,17 @@ export default function AssignmentDetailPage() {
                       <p className="text-sm font-bold text-accent uppercase tracking-tight">On-Site Engagement</p>
                       <p className="text-xs text-muted-foreground">Schedule and conduct physical inspection.</p>
                     </div>
-                    <Link href={`/assignments/${assignment.id}/site-visit`}>
-                      <Button size="sm" className="bg-accent text-white font-bold uppercase text-[10px]">
-                        Open Site visit Mode <Camera className="ml-2 w-3 h-3" />
+                    {isAuthorizedForCurrentStage ? (
+                      <Link href={`/assignments/${assignment.id}/site-visit`}>
+                        <Button size="sm" className="bg-accent text-white font-bold uppercase text-[10px]">
+                          Open Site visit Mode <Camera className="ml-2 w-3 h-3" />
+                        </Button>
+                      </Link>
+                    ) : (
+                      <Button size="sm" disabled className="bg-accent/50 text-white font-bold uppercase text-[10px]">
+                        Restricted Mode <Lock className="ml-2 w-3 h-3" />
                       </Button>
-                    </Link>
+                    )}
                   </div>
                   <div className="p-4 bg-white/50 rounded-lg border border-accent/20 space-y-3">
                     <div className="flex items-center justify-between text-xs">
@@ -417,8 +477,9 @@ export default function AssignmentDetailPage() {
                       <div key={item.id} className="flex items-center justify-between p-2 rounded bg-white border border-blue-100 group transition-all hover:shadow-sm">
                         <div className="flex items-center gap-2">
                           <div onClick={() => toggleVaultStatus(item.id)} className={cn(
-                            "w-4 h-4 rounded-full border flex items-center justify-center cursor-pointer",
-                            item.status === 'VERIFIED' ? "bg-blue-500 border-blue-500 text-white" : "border-slate-300"
+                            "w-4 h-4 rounded-full border flex items-center justify-center transition-colors",
+                            item.status === 'VERIFIED' ? "bg-blue-500 border-blue-500 text-white" : "border-slate-300",
+                            isAuthorizedForCurrentStage ? "cursor-pointer" : "cursor-not-allowed opacity-50"
                           )}>
                             {item.status === 'VERIFIED' && <Check className="w-3 h-3" />}
                           </div>
@@ -445,11 +506,17 @@ export default function AssignmentDetailPage() {
                   <CardTitle className="text-sm font-bold uppercase tracking-widest">Technical Workflow (Drafting)</CardTitle>
                   <CardDescription className="text-[10px]">Granular milestones for technical capture and value calculation.</CardDescription>
                 </div>
-                <Link href={`/assignments/${assignment.id}/report`}>
-                  <Button size="sm" className="bg-primary text-primary-foreground font-bold uppercase text-[10px] tracking-widest gap-2 shadow-lg shadow-primary/20">
-                    Open Technical Workspace <ExternalLink className="w-3 h-3" />
+                {isAuthorizedForCurrentStage ? (
+                  <Link href={`/assignments/${assignment.id}/report`}>
+                    <Button size="sm" className="bg-primary text-primary-foreground font-bold uppercase text-[10px] tracking-widest gap-2 shadow-lg shadow-primary/20">
+                      Open Technical Workspace <ExternalLink className="w-3 h-3" />
+                    </Button>
+                  </Link>
+                ) : (
+                  <Button size="sm" disabled className="bg-primary/50 text-primary-foreground font-bold uppercase text-[10px] tracking-widest gap-2">
+                    Restricted Mode <Lock className="w-3 h-3" />
                   </Button>
-                </Link>
+                )}
               </CardHeader>
               <CardContent>
                 <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-3">
@@ -458,8 +525,9 @@ export default function AssignmentDetailPage() {
                       key={item.id} 
                       onClick={() => toggleDraftingItem(item.id)}
                       className={cn(
-                        "flex items-center gap-2 p-3 rounded-lg border transition-all cursor-pointer",
-                        item.checked ? "bg-white border-amber-200 shadow-sm" : "bg-muted/50 border-transparent opacity-60"
+                        "flex items-center gap-2 p-3 rounded-lg border transition-all",
+                        item.checked ? "bg-white border-amber-200 shadow-sm" : "bg-muted/50 border-transparent opacity-60",
+                        isAuthorizedForCurrentStage ? "cursor-pointer" : "cursor-not-allowed"
                       )}
                     >
                       <div className={cn(
@@ -487,28 +555,57 @@ export default function AssignmentDetailPage() {
               <CardContent className="space-y-6">
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                   <div className="flex items-center space-x-2 p-3 bg-muted rounded border">
-                    <Checkbox id="meth" checked={chiefChecklist.methodology} onCheckedChange={(c) => setChiefChecklist({...chiefChecklist, methodology: !!c})} />
+                    <Checkbox 
+                      id="meth" 
+                      disabled={!isAuthorizedForCurrentStage}
+                      checked={chiefChecklist.methodology} 
+                      onCheckedChange={(c) => setChiefChecklist({...chiefChecklist, methodology: !!c})} 
+                    />
                     <label htmlFor="meth" className="text-xs font-medium">Methodology OK</label>
                   </div>
                   <div className="flex items-center space-x-2 p-3 bg-muted rounded border">
-                    <Checkbox id="comp" checked={chiefChecklist.comparables} onCheckedChange={(c) => setChiefChecklist({...chiefChecklist, comparables: !!c})} />
+                    <Checkbox 
+                      id="comp" 
+                      disabled={!isAuthorizedForCurrentStage}
+                      checked={chiefChecklist.comparables} 
+                      onCheckedChange={(c) => setChiefChecklist({...chiefChecklist, comparables: !!c})} 
+                    />
                     <label htmlFor="comp" className="text-xs font-medium">Comparables OK</label>
                   </div>
                   <div className="flex items-center space-x-2 p-3 bg-muted rounded border">
-                    <Checkbox id="calc" checked={chiefChecklist.calculations} onCheckedChange={(c) => setChiefChecklist({...chiefChecklist, calculations: !!c})} />
+                    <Checkbox 
+                      id="calc" 
+                      disabled={!isAuthorizedForCurrentStage}
+                      checked={chiefChecklist.calculations} 
+                      onCheckedChange={(c) => setChiefChecklist({...chiefChecklist, calculations: !!c})} 
+                    />
                     <label htmlFor="calc" className="text-xs font-medium">Calculations OK</label>
                   </div>
                   <div className="flex items-center space-x-2 p-3 bg-muted rounded border">
-                    <Checkbox id="disc" checked={chiefChecklist.disclosures} onCheckedChange={(c) => setChiefChecklist({...chiefChecklist, disclosures: !!c})} />
+                    <Checkbox 
+                      id="disc" 
+                      disabled={!isAuthorizedForCurrentStage}
+                      checked={chiefChecklist.disclosures} 
+                      onCheckedChange={(c) => setChiefChecklist({...chiefChecklist, disclosures: !!c})} 
+                    />
                     <label htmlFor="disc" className="text-xs font-medium">Disclosures OK</label>
                   </div>
                 </div>
                 <div className="flex gap-3">
-                  <Button className="flex-1 bg-green-600 hover:bg-green-700 text-white font-bold" onClick={handleApproveDraft} disabled={isApproving}>
+                  <Button 
+                    className="flex-1 bg-green-600 hover:bg-green-700 text-white font-bold" 
+                    onClick={handleApproveDraft} 
+                    disabled={isApproving || !isAuthorizedForCurrentStage}
+                  >
                     {isApproving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <FileCheck className="w-4 h-4 mr-2" />}
                     APPROVE FOR E-SIGN
                   </Button>
-                  <Button variant="outline" className="flex-1 border-destructive text-destructive hover:bg-destructive/10" onClick={() => toast({ title: "Sent Back", description: "Report returned to Engineer." })} disabled={isSendingBack}>
+                  <Button 
+                    variant="outline" 
+                    className="flex-1 border-destructive text-destructive hover:bg-destructive/10" 
+                    onClick={() => toast({ title: "Sent Back", description: "Report returned to Engineer." })} 
+                    disabled={isSendingBack || !isAuthorizedForCurrentStage}
+                  >
                     {isSendingBack ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <History className="w-4 h-4 mr-2" />}
                     REVISION REQUESTED
                   </Button>
@@ -559,7 +656,12 @@ export default function AssignmentDetailPage() {
             <Card className="border shadow-sm">
               <CardHeader className="flex flex-row items-center justify-between">
                 <div><CardTitle className="text-lg font-headline">Compliance Repository</CardTitle><CardDescription>Immutable document storage with cryptographic verification.</CardDescription></div>
-                <Button className="bg-primary text-primary-foreground text-xs font-bold uppercase tracking-widest gap-2"><Upload className="w-3 h-3" /> Batch Upload</Button>
+                <Button 
+                  disabled={!['engineer', 'admin', 'accounts'].includes(userRole)}
+                  className="bg-primary text-primary-foreground text-xs font-bold uppercase tracking-widest gap-2"
+                >
+                  <Upload className="w-3 h-3" /> Batch Upload
+                </Button>
               </CardHeader>
               <CardContent>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -575,7 +677,14 @@ export default function AssignmentDetailPage() {
                           </div>
                         </div>
                       </div>
-                      <Button variant="ghost" size="icon" className="text-muted-foreground group-hover:text-primary"><Upload className="w-4 h-4" /></Button>
+                      <Button 
+                        variant="ghost" 
+                        size="icon" 
+                        disabled={!['engineer', 'admin', 'accounts'].includes(userRole)}
+                        className="text-muted-foreground group-hover:text-primary"
+                      >
+                        <Upload className="w-4 h-4" />
+                      </Button>
                     </div>
                   ))}
                 </div>
