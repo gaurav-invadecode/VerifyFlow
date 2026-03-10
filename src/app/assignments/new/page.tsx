@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useEffect } from "react"
@@ -27,7 +26,9 @@ import {
   Building2,
   MapPin,
   TrendingUp,
-  Cpu
+  Cpu,
+  Lock,
+  ShieldAlert
 } from "lucide-react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
@@ -45,6 +46,7 @@ export default function NewAssignmentPage() {
   const router = useRouter()
   const { toast } = useToast()
   const [mounted, setMounted] = useState(false)
+  const [currentUser, setCurrentUser] = useState<any>(null)
   const [assetType, setAssetType] = useState<ServiceLine | "">("")
   const [isAllocating, setIsAllocating] = useState(false)
   const [aiRecommendation, setAiRecommendation] = useState<AiResourceAllocationOutput | null>(null)
@@ -54,9 +56,22 @@ export default function NewAssignmentPage() {
 
   useEffect(() => {
     setMounted(true)
+    const storedUser = localStorage.getItem('verifyflow_user')
+    if (storedUser) {
+      setCurrentUser(JSON.parse(storedUser))
+    }
   }, [])
 
   const handleCreate = () => {
+    if (currentUser?.role !== 'admin') {
+      toast({ 
+        variant: "destructive", 
+        title: "Access Denied", 
+        description: "Only the Administrator can officially initialize a Job Card." 
+      })
+      return
+    }
+
     if (!title || !assetType || !selectedEngineerId) {
       toast({ variant: "destructive", title: "Missing Information", description: "Title, Service Line, and Engineer are mandatory." })
       return
@@ -98,6 +113,33 @@ export default function NewAssignmentPage() {
   }
 
   if (!mounted) return null
+
+  const isAdmin = currentUser?.role === 'admin'
+
+  if (mounted && !isAdmin) {
+    return (
+      <div className="flex h-screen overflow-hidden bg-background">
+        <SidebarNav />
+        <main className="flex-1 flex flex-col items-center justify-center p-8 bg-slate-50">
+          <div className="max-w-md w-full text-center space-y-6">
+            <div className="w-20 h-20 bg-red-100 rounded-full flex items-center justify-center mx-auto">
+              <ShieldAlert className="w-10 h-10 text-red-600" />
+            </div>
+            <div className="space-y-2">
+              <h1 className="text-2xl font-bold font-headline text-slate-900">Restricted Action</h1>
+              <p className="text-slate-500 text-sm leading-relaxed">
+                As per firm protocols, **Job Cards** can only be initialized by the **Operations Admin**. 
+                Your role ({currentUser?.role?.toUpperCase()}) does not have permission to finalize new assignments.
+              </p>
+            </div>
+            <Button variant="outline" className="w-full gap-2" onClick={() => router.back()}>
+              <ArrowLeft className="w-4 h-4" /> Go Back
+            </Button>
+          </div>
+        </main>
+      </div>
+    )
+  }
 
   return (
     <div className="flex h-screen overflow-hidden bg-background">

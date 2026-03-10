@@ -24,7 +24,9 @@ import {
   History,
   Trash2,
   RefreshCw,
-  Printer
+  Printer,
+  ShieldCheck,
+  UserCheck
 } from "lucide-react"
 import { mockLeads, mockQuotations, mockClients } from "../../lib/mock-data"
 import { useParams, useRouter } from "next/navigation"
@@ -54,8 +56,10 @@ export default function LeadDetailPage() {
   const lead = mockLeads.find(l => l.id === params.id) || mockLeads[0]
   
   const [mounted, setMounted] = useState(false)
+  const [currentUser, setCurrentUser] = useState<any>(null)
   const [isGenerating, setIsGenerating] = useState(false)
   const [isDraftingLetter, setIsDraftingLetter] = useState(false)
+  const [isNotifyingAdmin, setIsNotifyingAdmin] = useState(false)
   const [engagementLetter, setEngagementLetter] = useState<AiEngagementLetterOutput | null>(null)
   const [editableLetterContent, setEditableLetterContent] = useState<string>("")
   const [quoteStatus, setQuoteStatus] = useState<string>(lead.status === 'Won' ? 'Accepted' : 'Sent')
@@ -68,6 +72,10 @@ export default function LeadDetailPage() {
 
   useEffect(() => {
     setMounted(true)
+    const storedUser = localStorage.getItem('verifyflow_user')
+    if (storedUser) {
+      setCurrentUser(JSON.parse(storedUser))
+    }
   }, [])
 
   const activeQuote = quotes[activeQuoteIndex]
@@ -165,6 +173,17 @@ export default function LeadDetailPage() {
     }
   }
 
+  const handleNotifyAdmin = () => {
+    setIsNotifyingAdmin(true)
+    setTimeout(() => {
+      setIsNotifyingAdmin(false)
+      toast({
+        title: "Admin Notified",
+        description: "Request to initialize Job Card has been sent to the Operations Admin.",
+      })
+    }, 1500)
+  }
+
   const handleExportPdf = () => {
     toast({ 
       title: "Exporting Document", 
@@ -184,6 +203,8 @@ export default function LeadDetailPage() {
   }
 
   if (!mounted) return null
+
+  const isAdmin = currentUser?.role === 'admin'
 
   return (
     <div className="flex h-screen overflow-hidden bg-background">
@@ -259,7 +280,7 @@ export default function LeadDetailPage() {
         </header>
 
         <Tabs defaultValue="overview" className="space-y-6">
-          <TabsList className="bg-muted/50 border shadow-sm w-full justify-start h-auto p-1.5 gap-2 rounded-xl">
+          <TabsList className="bg-muted/50 border shadow-sm w-fit justify-start h-auto p-1.5 gap-2 rounded-xl">
             <TabsTrigger 
               value="overview" 
               className="px-6 py-2.5 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md transition-all text-[10px] font-bold uppercase tracking-widest border border-transparent data-[state=active]:border-primary/20"
@@ -482,9 +503,27 @@ export default function LeadDetailPage() {
                       {isDraftingLetter ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
                       Re-draft with AI
                     </Button>
-                    <Button size="sm" className="bg-green-600 hover:bg-green-700 gap-2 text-[10px] font-bold uppercase h-9 px-4 shadow-lg shadow-green-600/20" onClick={() => router.push('/assignments/new')}>
-                      Initialize Live Job Card
-                    </Button>
+                    
+                    {isAdmin ? (
+                      <Button 
+                        size="sm" 
+                        className="bg-primary hover:opacity-90 gap-2 text-[10px] font-bold uppercase h-9 px-4 shadow-lg shadow-primary/20" 
+                        onClick={() => router.push('/assignments/new')}
+                      >
+                        <ShieldCheck className="w-3.5 h-3.5" />
+                        Initialize Live Job Card
+                      </Button>
+                    ) : (
+                      <Button 
+                        size="sm" 
+                        className="bg-indigo-600 hover:bg-indigo-700 gap-2 text-[10px] font-bold uppercase h-9 px-4 shadow-lg shadow-indigo-600/20" 
+                        onClick={handleNotifyAdmin}
+                        disabled={isNotifyingAdmin}
+                      >
+                        {isNotifyingAdmin ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <UserCheck className="w-3.5 h-3.5" />}
+                        Notify Admin for Onboarding
+                      </Button>
+                    )}
                   </div>
                 </CardHeader>
                 <CardContent className="p-0">

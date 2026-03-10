@@ -143,6 +143,7 @@ export interface Assignment {
   isLocked: boolean;
   financialHold: boolean;
   
+  advanceRequired: boolean;
   advancePaid: boolean;
   printOkStatus: PrintOkStatus;
   dispatchStatus: DispatchStatus;

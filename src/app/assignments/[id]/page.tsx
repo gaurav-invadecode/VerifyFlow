@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useEffect } from "react"
@@ -35,7 +34,11 @@ import {
   Loader2,
   Lock,
   Fingerprint,
-  ExternalLink
+  ExternalLink,
+  Mail,
+  MessageSquare,
+  Share2,
+  CreditCard
 } from "lucide-react"
 import { mockAssignments } from "../../lib/mock-data"
 import { useParams, useRouter } from "next/navigation"
@@ -63,6 +66,7 @@ export default function AssignmentDetailPage() {
   const router = useRouter()
   const { toast } = useToast()
   const [mounted, setMounted] = useState(false)
+  const [currentUser, setCurrentUser] = useState<any>(null)
   const assignment = mockAssignments.find(a => a.id === params.id) || mockAssignments[0]
   const [currentMacroStage, setCurrentMacroStage] = useState<MacroStage>(assignment.macroStage)
   const [subStatus, setSubStatus] = useState<SubStatus>(assignment.subStatus)
@@ -74,6 +78,9 @@ export default function AssignmentDetailPage() {
   // Compliance Workspace States
   const [isCheckingKyc, setIsCheckingKyc] = useState(false)
   const [isConfirmingAdvance, setIsConfirmingAdvance] = useState(false)
+  const [advanceRequired, setAdvanceRequired] = useState(true)
+  const [advancePaid, setAdvancePaid] = useState(assignment.advancePaid)
+  const [isSharingDetails, setIsSharingDetails] = useState<string | null>(null)
 
   // Technical Workflow Checklist
   const [draftingChecklist, setDraftingChecklist] = useState([
@@ -102,6 +109,10 @@ export default function AssignmentDetailPage() {
 
   useEffect(() => {
     setMounted(true)
+    const storedUser = localStorage.getItem('verifyflow_user')
+    if (storedUser) {
+      setCurrentUser(JSON.parse(storedUser))
+    }
   }, [])
 
   const handleAdvanceStage = () => {
@@ -187,14 +198,35 @@ export default function AssignmentDetailPage() {
   }
 
   const handleConfirmAdvance = () => {
+    if (currentUser?.role !== 'accounts' && currentUser?.role !== 'admin') {
+      toast({ 
+        variant: "destructive", 
+        title: "Role Restriction", 
+        description: "Only Accounts personnel can confirm receipt of advance payment." 
+      })
+      return
+    }
+
     setIsConfirmingAdvance(true)
     setTimeout(() => {
       setIsConfirmingAdvance(false)
+      setAdvancePaid(true)
       toast({ 
         title: "Advance Confirmed", 
         description: "Advance professional fee receipt has been logged. Compliance clearance complete." 
       })
     }, 1200)
+  }
+
+  const handleSharePaymentDetails = (channel: string) => {
+    setIsSharingDetails(channel)
+    setTimeout(() => {
+      setIsSharingDetails(null)
+      toast({
+        title: `Shared via ${channel}`,
+        description: `Payment bank details sent to ${assignment.clientName}.`,
+      })
+    }, 1000)
   }
 
   const handleApproveDraft = () => {
@@ -249,6 +281,8 @@ export default function AssignmentDetailPage() {
   }
 
   if (!mounted) return null
+
+  const isAccounts = currentUser?.role === 'accounts' || currentUser?.role === 'admin'
 
   const teamMembers = [
     { role: 'BD', name: 'Amit Gupta', id: assignment.assignees.bdId },
@@ -350,24 +384,110 @@ export default function AssignmentDetailPage() {
           </div>
 
           {currentMacroStage === MacroStage.COMPLIANCE && (
-            <Card className="border-none shadow-sm bg-blue-500/10 border-l-4 border-l-blue-500">
-              <CardContent className="p-6 flex justify-between items-center">
-                <div className="space-y-1">
-                  <p className="text-sm font-bold text-blue-500">Compliance & KYC Clearance</p>
-                  <p className="text-xs text-muted-foreground">Verify mandatory documents and confirm advance receipt.</p>
-                </div>
-                <div className="flex gap-2">
-                  <Button size="sm" variant="outline" onClick={handleCheckKyc} disabled={isCheckingKyc}>
-                    {isCheckingKyc ? <Loader2 className="w-3 h-3 animate-spin mr-2" /> : null}
-                    Check KYC
-                  </Button>
-                  <Button size="sm" className="bg-blue-600 hover:bg-blue-700 text-white" onClick={handleConfirmAdvance} disabled={isConfirmingAdvance}>
-                    {isConfirmingAdvance ? <Loader2 className="w-3 h-3 animate-spin mr-2" /> : null}
-                    Confirm Advance
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <Card className="border-none shadow-sm bg-blue-500/10 border-l-4 border-l-blue-500">
+                <CardContent className="p-6 space-y-6">
+                  <div className="flex justify-between items-start">
+                    <div className="space-y-1">
+                      <p className="text-sm font-bold text-blue-500 uppercase tracking-tight">Compliance & KYC Clearance</p>
+                      <p className="text-xs text-muted-foreground">Verify mandatory documents and client identity.</p>
+                    </div>
+                    <Button size="sm" variant="outline" onClick={handleCheckKyc} disabled={isCheckingKyc} className="bg-white">
+                      {isCheckingKyc ? <Loader2 className="w-3 h-3 animate-spin mr-2" /> : null}
+                      Check KYC
+                    </Button>
+                  </div>
+                  <div className="p-4 bg-white/50 rounded-lg border border-blue-200">
+                    <div className="flex items-center justify-between text-xs mb-3">
+                      <span className="font-bold">KYC Status:</span>
+                      <Badge className="bg-blue-600">VERIFIED</Badge>
+                    </div>
+                    <p className="text-[10px] text-muted-foreground leading-relaxed italic">
+                      "Aadhaar & PAN verification for ${assignment.clientName} successfully pulled from master database."
+                    </p>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card className={cn(
+                "border-none shadow-sm border-l-4",
+                advancePaid ? "bg-green-500/10 border-l-green-500" : "bg-amber-500/10 border-l-amber-500"
+              )}>
+                <CardContent className="p-6 space-y-6">
+                  <div className="flex justify-between items-center">
+                    <div className="space-y-1">
+                      <p className={cn("text-sm font-bold uppercase tracking-tight", advancePaid ? "text-green-600" : "text-amber-600")}>
+                        Advance Payment Management
+                      </p>
+                      <p className="text-xs text-muted-foreground">Receipt verification before execution commencement.</p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Label htmlFor="adv-req" className="text-[10px] font-bold uppercase">Required?</Label>
+                      <Switch id="adv-req" checked={advanceRequired} onCheckedChange={setAdvanceRequired} />
+                    </div>
+                  </div>
+
+                  {advanceRequired && !advancePaid && (
+                    <div className="space-y-4">
+                      <div className="grid grid-cols-3 gap-2">
+                        <Button 
+                          variant="outline" 
+                          size="sm" 
+                          className="h-9 gap-2 text-[10px] font-bold uppercase bg-white"
+                          onClick={() => handleSharePaymentDetails('WhatsApp')}
+                          disabled={isSharingDetails !== null}
+                        >
+                          {isSharingDetails === 'WhatsApp' ? <Loader2 className="w-3 h-3 animate-spin" /> : <Share2 className="w-3 h-3 text-green-600" />}
+                          WhatsApp
+                        </Button>
+                        <Button 
+                          variant="outline" 
+                          size="sm" 
+                          className="h-9 gap-2 text-[10px] font-bold uppercase bg-white"
+                          onClick={() => handleSharePaymentDetails('SMS')}
+                          disabled={isSharingDetails !== null}
+                        >
+                          {isSharingDetails === 'SMS' ? <Loader2 className="w-3 h-3 animate-spin" /> : <MessageSquare className="w-3 h-3 text-blue-600" />}
+                          Text/SMS
+                        </Button>
+                        <Button 
+                          variant="outline" 
+                          size="sm" 
+                          className="h-9 gap-2 text-[10px] font-bold uppercase bg-white"
+                          onClick={() => handleSharePaymentDetails('Email')}
+                          disabled={isSharingDetails !== null}
+                        >
+                          {isSharingDetails === 'Email' ? <Loader2 className="w-3 h-3 animate-spin" /> : <Mail className="w-3 h-3 text-red-600" />}
+                          Email
+                        </Button>
+                      </div>
+                      
+                      {isAccounts ? (
+                        <Button className="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold h-10 uppercase text-xs" onClick={handleConfirmAdvance} disabled={isConfirmingAdvance}>
+                          {isConfirmingAdvance ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <CreditCard className="w-4 h-4 mr-2" />}
+                          Confirm Receipt of Advance
+                        </Button>
+                      ) : (
+                        <div className="bg-amber-100/50 p-3 rounded border border-amber-200 flex gap-2">
+                          <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
+                          <p className="text-[10px] text-amber-800 font-medium">Waiting for Accounts team to verify receipt of advance payment.</p>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {advancePaid && (
+                    <div className="flex items-center gap-3 p-4 bg-green-600/10 rounded-lg border border-green-600/20">
+                      <CheckCircle2 className="w-6 h-6 text-green-600" />
+                      <div>
+                        <p className="text-xs font-bold text-green-700">Financial Clearance Received</p>
+                        <p className="text-[10px] text-green-600/80">Payment verified by Priya Verma (Accounts) on {new Date().toLocaleDateString()}.</p>
+                      </div>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
           )}
 
           {currentMacroStage === MacroStage.REPORT_LIFECYCLE && (
