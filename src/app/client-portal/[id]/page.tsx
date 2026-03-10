@@ -27,7 +27,8 @@ import {
   Download,
   Info,
   Clock,
-  AlertCircle
+  AlertCircle,
+  FileCheck
 } from "lucide-react"
 import { mockAssignments } from "@/app/lib/mock-data"
 import { cn } from "@/lib/utils"
@@ -40,7 +41,7 @@ export default function ClientPortalPage() {
   const assignment = mockAssignments.find(a => a.id === params.id) || mockAssignments[0]
   
   const [mounted, setMounted] = useState(false)
-  const [printOk, setPrintOk] = useState(false)
+  const [printOk, setPrintOk] = useState(assignment.printOkStatus === 'Received')
   const [newComment, setNewComment] = useState("")
   const [queryCategory, setQueryCategory] = useState("Clarification")
 
@@ -52,18 +53,20 @@ export default function ClientPortalPage() {
     setPrintOk(true)
     toast({
       title: "Print-OK Received",
-      description: "Report has been locked for final digital signature and dispatch.",
+      description: "Report has been locked for final digital signature and dispatch. No further queries can be raised.",
     })
   }
 
   const handlePostComment = () => {
-    if (!newComment) return
+    if (!newComment || printOk) return
     toast({
       title: "Technical Ticket Raised",
       description: "Your query has been assigned to the lead valuer. Response expected within 48 hours.",
     })
     setNewComment("")
   }
+
+  if (!mounted) return null
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col">
@@ -73,17 +76,23 @@ export default function ClientPortalPage() {
           <div className="w-10 h-10 bg-primary rounded-lg flex items-center justify-center text-white font-bold text-xl shadow-sm">V</div>
           <div>
             <h1 className="text-lg font-bold text-primary font-headline">VerifyFlow Client Portal</h1>
-            <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">Assignment Security Integrity Verified</p>
+            <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">
+              {printOk ? "Final Report Finalized" : "Assignment Security Integrity Verified"}
+            </p>
           </div>
         </div>
         <div className="flex gap-2">
           <Button variant="ghost" size="sm" onClick={() => router.back()}>
             <ArrowLeft className="w-4 h-4 mr-2" /> Exit Portal
           </Button>
-          {!printOk && (
-            <Button size="sm" className="bg-green-600 hover:bg-green-700 font-bold uppercase text-xs" onClick={handlePrintOk}>
+          {!printOk ? (
+            <Button size="sm" className="bg-green-600 hover:bg-green-700 font-bold uppercase text-xs px-6" onClick={handlePrintOk}>
               <CheckCircle2 className="w-4 h-4 mr-2" /> Submit Print-OK
             </Button>
+          ) : (
+            <Badge className="bg-green-100 text-green-700 border-green-200 gap-1 px-4 py-2">
+              <FileCheck className="w-4 h-4" /> Final Approval Received
+            </Badge>
           )}
         </div>
       </header>
@@ -92,14 +101,19 @@ export default function ClientPortalPage() {
         <div className="mb-8 flex justify-between items-end">
           <div>
             <div className="flex items-center gap-2 mb-2">
-              <Badge variant="outline" className="text-[10px] font-mono border-primary/30 text-primary uppercase">Draft Stage / Print-OK Required</Badge>
-              <span className="text-muted-foreground text-[10px] font-bold uppercase tracking-widest">{assignment.assetType} Valuation</span>
+              <Badge variant="outline" className={cn(
+                "text-[10px] font-mono uppercase",
+                printOk ? "border-green-300 text-green-700 bg-green-50" : "border-primary/30 text-primary"
+              )}>
+                {printOk ? "LOCKED: READY FOR DISPATCH" : "Draft Stage / Print-OK Required"}
+              </Badge>
+              <span className="text-muted-foreground text-[10px] font-bold uppercase tracking-widest">{assignment.assetType} Valuation • V{assignment.versionNumber}.0</span>
             </div>
             <h2 className="text-3xl font-bold font-headline text-slate-900">{assignment.title}</h2>
           </div>
           <div className="flex gap-3">
              <div className="flex items-center gap-2 text-slate-600 bg-white px-4 py-2 rounded-full border shadow-sm">
-                <ShieldCheck className="w-5 h-5 text-green-600" />
+                <ShieldCheck className={cn("w-5 h-5", printOk ? "text-primary" : "text-green-600")} />
                 <span className="text-[10px] font-bold uppercase tracking-widest">Factual Integrity Verified</span>
               </div>
           </div>
@@ -108,40 +122,55 @@ export default function ClientPortalPage() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           <div className="lg:col-span-2 space-y-6">
             <Tabs defaultValue="report">
-              <TabsList className="w-full justify-start h-12 bg-white border rounded-xl p-1 shadow-sm">
-                <TabsTrigger value="report" className="flex-1 rounded-lg">Draft Review</TabsTrigger>
-                <TabsTrigger value="queries" className="flex-1 rounded-lg">Query History</TabsTrigger>
+              <TabsList className="w-fit justify-start h-12 bg-white border rounded-xl p-1 shadow-sm">
+                <TabsTrigger value="report" className="px-8 rounded-lg">Draft Review</TabsTrigger>
+                <TabsTrigger value="queries" className="px-8 rounded-lg">Query History</TabsTrigger>
               </TabsList>
               
               <TabsContent value="report" className="mt-6">
                 <Card className="border-none shadow-xl">
                   <CardHeader className="bg-slate-50 border-b p-6">
                     <CardTitle className="text-sm font-bold uppercase tracking-wider flex items-center gap-2">
-                      <FileText className="w-4 h-4 text-primary" /> Technical Narrative (Review Version)
+                      <FileText className="w-4 h-4 text-primary" /> Technical Narrative {printOk ? "(Approved Version)" : "(Review Version)"}
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="p-12">
                     <div className="prose prose-sm max-w-none text-slate-700 leading-relaxed font-serif">
+                      {printOk && (
+                        <div className="mb-10 p-6 bg-green-50 border border-green-200 rounded-xl flex items-center gap-4 text-green-800">
+                          <ShieldCheck className="w-8 h-8 shrink-0" />
+                          <div>
+                            <p className="font-bold text-sm">Draft Finalized</p>
+                            <p className="text-xs opacity-80">This draft was approved on {new Date().toLocaleDateString()}. It is now locked for digital signature injection.</p>
+                          </div>
+                        </div>
+                      )}
+                      
                       <h3 className="font-bold text-xl mb-6 border-b pb-4">Executive Technical Summary</h3>
                       <p className="mb-6">
-                        This report serves as the preliminary determination of value for the subject asset. Please review all technical data points, area measurements, and ownership details carefully.
+                        This report serves as the {printOk ? "final determination" : "preliminary determination"} of value for the subject asset. All technical data points, area measurements, and ownership details have been reviewed.
                       </p>
                       
                       <div className="p-8 bg-slate-50 rounded-xl border-2 border-dashed border-slate-200 mb-8">
                         <h4 className="text-sm font-bold uppercase mb-4 text-slate-500 tracking-widest">Site Observations</h4>
                         <ul className="space-y-3 list-disc pl-5 text-sm font-medium">
-                          <li>Asset verified as per physical boundaries observed on 24th March.</li>
+                          <li>Asset verified as per physical boundaries observed.</li>
                           <li>Infrastructure availability confirmed (Industrial Power Grid + Wide Access Road).</li>
                           <li>Occupancy confirmed as "Owner Occupied" during inspection.</li>
                         </ul>
                       </div>
 
-                      <div className="p-12 bg-amber-50 rounded-lg border-2 border-dashed border-amber-200 text-center flex flex-col items-center">
-                        <Lock className="w-8 h-8 text-amber-400 mb-4" />
-                        <p className="font-bold text-amber-900 uppercase text-xs tracking-widest">Watermarked Draft</p>
-                        <p className="text-[10px] text-amber-700 mt-2 font-medium">Factual verification required. Download the secure PDF for multi-approach calculations.</p>
-                        <Button variant="outline" size="sm" className="mt-6 bg-white border-amber-300 text-amber-800 font-bold uppercase text-[10px]">
-                          <Download className="w-3 h-3 mr-2" /> Download Draft PDF
+                      <div className={cn(
+                        "p-12 rounded-lg border-2 border-dashed text-center flex flex-col items-center",
+                        printOk ? "bg-slate-50 border-slate-200" : "bg-amber-50 border-amber-200"
+                      )}>
+                        {printOk ? <CheckCircle2 className="w-8 h-8 text-green-600 mb-4" /> : <Lock className="w-8 h-8 text-amber-400 mb-4" />}
+                        <p className="font-bold uppercase text-xs tracking-widest">{printOk ? "APPROVED DOCUMENT" : "Watermarked Draft"}</p>
+                        <p className="text-[10px] text-muted-foreground mt-2 font-medium">
+                          {printOk ? "This version is ready for official release." : "Factual verification required. Download the secure PDF for multi-approach calculations."}
+                        </p>
+                        <Button variant="outline" size="sm" className="mt-6 bg-white border-slate-300 font-bold uppercase text-[10px]">
+                          <Download className="w-3 h-3 mr-2" /> Download {printOk ? "Final" : "Draft"} PDF
                         </Button>
                       </div>
                     </div>
@@ -187,55 +216,76 @@ export default function ClientPortalPage() {
               </TabsContent>
             </Tabs>
 
-            <Alert className="bg-blue-50 border-blue-200 text-blue-800 rounded-xl">
-              <Info className="h-4 w-4 text-blue-600" />
-              <AlertTitle className="font-bold uppercase text-[10px] tracking-widest">Technical Support Notice</AlertTitle>
+            <Alert className={cn(
+              "rounded-xl",
+              printOk ? "bg-slate-100 border-slate-200 text-slate-600" : "bg-blue-50 border-blue-200 text-blue-800"
+            )}>
+              <Info className="h-4 w-4" />
+              <AlertTitle className="font-bold uppercase text-[10px] tracking-widest">
+                {printOk ? "Report Amendment Lock Active" : "Technical Support Notice"}
+              </AlertTitle>
               <AlertDescription className="text-[10px] font-medium leading-relaxed">
-                Factual errors (area, address, owner name) must be reported now. Changes requested after the Print-OK and digital signature injection may incur addendum charges.
+                {printOk 
+                  ? "As Print-OK has been provided, this report is now locked. Any further factual changes will require a formal addendum process and may incur additional service fees."
+                  : "Factual errors (area, address, owner name) must be reported now. Changes requested after the Print-OK and digital signature injection may incur addendum charges."
+                }
               </AlertDescription>
             </Alert>
           </div>
 
           <div className="space-y-6">
             <Card className="sticky top-24 border-accent/20 shadow-lg shadow-accent/5 overflow-hidden rounded-2xl">
-              <CardHeader className="bg-accent/5 border-b py-6">
-                <CardTitle className="text-sm font-headline text-accent uppercase tracking-widest font-bold">Raise Technical Query</CardTitle>
-                <CardDescription className="text-[10px] font-medium">Direct communication with the technical lead.</CardDescription>
+              <CardHeader className={cn("border-b py-6", printOk ? "bg-slate-50" : "bg-accent/5")}>
+                <CardTitle className={cn("text-sm font-headline uppercase tracking-widest font-bold", printOk ? "text-slate-400" : "text-accent")}>
+                  {printOk ? "Queries Closed" : "Raise Technical Query"}
+                </CardTitle>
+                <CardDescription className="text-[10px] font-medium">
+                  {printOk ? "Report locked for amendments." : "Direct communication with the technical lead."}
+                </CardDescription>
               </CardHeader>
               <CardContent className="p-6 space-y-6">
-                <div className="space-y-3">
-                  <label className="text-[10px] font-bold uppercase text-slate-500 tracking-widest">Query Category</label>
-                  <Select value={queryCategory} onValueChange={setQueryCategory}>
-                    <SelectTrigger className="text-xs font-bold rounded-lg border-slate-200 h-11">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="Clarification">Technical Clarification</SelectItem>
-                      <SelectItem value="DataCorrection">Factual Data Correction</SelectItem>
-                      <SelectItem value="Regulatory">Regulatory Compliance Concern</SelectItem>
-                      <SelectItem value="Addendum">Request Scope Addendum</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="space-y-3">
-                  <label className="text-[10px] font-bold uppercase text-slate-500 tracking-widest">Details</label>
-                  <Textarea 
-                    placeholder="Reference specific report sections or site observations..." 
-                    className="text-xs min-h-[150px] rounded-xl border-slate-200"
-                    value={newComment}
-                    onChange={(e) => setNewComment(e.target.value)}
-                  />
-                  <div className="bg-amber-50 p-4 rounded-xl flex gap-3 border border-amber-200">
-                    <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
-                    <p className="text-[10px] text-amber-800 font-medium leading-relaxed">
-                      Raising a formal query pauses the "Print-OK" window until the valuer provides a technical resolution.
-                    </p>
+                {printOk ? (
+                  <div className="py-10 flex flex-col items-center justify-center text-center space-y-4">
+                    <Lock className="w-12 h-12 text-slate-200" />
+                    <p className="text-xs text-slate-400 font-medium">No further queries can be raised against this approved version.</p>
                   </div>
-                  <Button className="w-full gap-2 text-[10px] font-bold uppercase bg-accent hover:bg-amber-600 h-11 shadow-lg shadow-accent/20" onClick={handlePostComment}>
-                    <Send className="w-3.5 h-3.5" /> Submit Official Ticket
-                  </Button>
-                </div>
+                ) : (
+                  <>
+                    <div className="space-y-3">
+                      <label className="text-[10px] font-bold uppercase text-slate-500 tracking-widest">Query Category</label>
+                      <Select value={queryCategory} onValueChange={setQueryCategory}>
+                        <SelectTrigger className="text-xs font-bold rounded-lg border-slate-200 h-11">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="Clarification">Technical Clarification</SelectItem>
+                          <SelectItem value="DataCorrection">Factual Data Correction</SelectItem>
+                          <SelectItem value="Regulatory">Regulatory Compliance Concern</SelectItem>
+                          <SelectItem value="Addendum">Request Scope Addendum</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    <div className="space-y-3">
+                      <label className="text-[10px] font-bold uppercase text-slate-500 tracking-widest">Details</label>
+                      <Textarea 
+                        placeholder="Reference specific report sections or site observations..." 
+                        className="text-xs min-h-[150px] rounded-xl border-slate-200"
+                        value={newComment}
+                        onChange={(e) => setNewComment(e.target.value)}
+                      />
+                      <div className="bg-amber-50 p-4 rounded-xl flex gap-3 border border-amber-200">
+                        <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                        <p className="text-[10px] text-amber-800 font-medium leading-relaxed">
+                          Raising a formal query pauses the "Print-OK" window until the valuer provides a technical resolution.
+                        </p>
+                      </div>
+                      <Button className="w-full gap-2 text-[10px] font-bold uppercase bg-accent hover:bg-amber-600 h-11 shadow-lg shadow-accent/20" onClick={handlePostComment}>
+                        <Send className="w-3.5 h-3.5" /> Submit Official Ticket
+                      </Button>
+                    </div>
+                  </>
+                )}
               </CardContent>
             </Card>
 

@@ -96,8 +96,10 @@ export default function AssignmentDetailPage() {
   const [mounted, setMounted] = useState(false)
   const [currentUser, setCurrentUser] = useState<any>(null)
   const assignment = mockAssignments.find(a => a.id === params.id) || mockAssignments[0]
+  
   const [currentMacroStage, setCurrentMacroStage] = useState<MacroStage>(assignment.macroStage)
   const [subStatus, setSubStatus] = useState<SubStatus>(assignment.subStatus)
+  const [isLocked, setIsLocked] = useState(assignment.isLocked)
   
   // Header Actions States
   const [isSigningOff, setIsSigningOff] = useState(false)
@@ -236,12 +238,12 @@ export default function AssignmentDetailPage() {
   }
 
   const toggleDraftingItem = (id: string) => {
-    if (userRole !== 'engineer' && userRole !== 'admin') return;
+    if (userRole !== 'engineer' && userRole !== 'admin' || isLocked) return;
     setDraftingChecklist(prev => prev.map(item => item.id === id ? { ...item, checked: !item.checked } : item))
   }
 
   const toggleVaultStatus = (id: string) => {
-    if (!isAuthorizedForCurrentStage) return;
+    if (!isAuthorizedForCurrentStage || isLocked) return;
     setVaultItems(prev => prev.map(item => {
       if (item.id === id) {
         const nextStatus = item.status === 'PENDING' ? 'UPLOADED' : item.status === 'UPLOADED' ? 'VERIFIED' : 'PENDING';
@@ -277,7 +279,8 @@ export default function AssignmentDetailPage() {
               <span className="px-2 py-0.5 rounded bg-primary text-primary-foreground text-[10px] font-bold uppercase tracking-widest">
                 JOB ID: {assignment.jobNumber}
               </span>
-              <span className="text-muted-foreground font-bold text-[10px] uppercase tracking-widest">{assignment.assetType} • V{assignment.versionNumber}</span>
+              <span className="text-muted-foreground font-bold text-[10px] uppercase tracking-widest">{assignment.assetType} • V{assignment.versionNumber}.0</span>
+              {isLocked && <Badge className="bg-slate-900 text-white gap-1 ml-2 px-3 py-1"><Lock className="w-3 h-3" /> Report Locked</Badge>}
             </div>
             <h1 className="text-3xl font-bold font-headline text-foreground">{assignment.title}</h1>
             <p className="text-muted-foreground font-medium">Client: {assignment.clientName}</p>
@@ -290,7 +293,7 @@ export default function AssignmentDetailPage() {
               <Button 
                 className="gap-2 bg-accent text-white font-bold h-10 px-6"
                 onClick={handleSendToClient}
-                disabled={isSendingToClient}
+                disabled={isSendingToClient || isLocked}
               >
                 {isSendingToClient ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
                 Share Draft with Client
@@ -348,7 +351,16 @@ export default function AssignmentDetailPage() {
             </div>
           </div>
 
-          {!isAuthorizedForCurrentStage && (
+          {isLocked && (
+            <div className="bg-slate-100 border-l-4 border-slate-900 p-4 mb-6 flex items-center gap-3">
+              <Lock className="w-5 h-5 text-slate-900" />
+              <p className="text-xs text-slate-700 font-medium">
+                <strong>Technical Lock Active:</strong> Client Print-OK has been received. This report is locked for further technical amendments to preserve audit integrity.
+              </p>
+            </div>
+          )}
+
+          {!isAuthorizedForCurrentStage && !isLocked && (
             <div className="bg-amber-50 border-l-4 border-amber-400 p-4 mb-6 flex items-center gap-3">
               <ShieldAlert className="w-5 h-5 text-amber-600" />
               <p className="text-xs text-amber-800 font-medium">
@@ -374,7 +386,7 @@ export default function AssignmentDetailPage() {
                     <div className="flex items-center space-x-2 p-3 bg-white rounded border">
                       <Checkbox 
                         id="meth" 
-                        disabled={!isAuthorizedForCurrentStage || subStatus === SubStatus.DIRECTOR_REVIEW}
+                        disabled={!isAuthorizedForCurrentStage || subStatus === SubStatus.DIRECTOR_REVIEW || isLocked}
                         checked={chiefChecklist.methodology} 
                         onCheckedChange={(c) => setChiefChecklist({...chiefChecklist, methodology: !!c})} 
                       />
@@ -383,7 +395,7 @@ export default function AssignmentDetailPage() {
                     <div className="flex items-center space-x-2 p-3 bg-white rounded border">
                       <Checkbox 
                         id="calc" 
-                        disabled={!isAuthorizedForCurrentStage || subStatus === SubStatus.DIRECTOR_REVIEW}
+                        disabled={!isAuthorizedForCurrentStage || subStatus === SubStatus.DIRECTOR_REVIEW || isLocked}
                         checked={chiefChecklist.calculations} 
                         onCheckedChange={(c) => setChiefChecklist({...chiefChecklist, calculations: !!c})} 
                       />
@@ -394,7 +406,7 @@ export default function AssignmentDetailPage() {
                     <Button 
                       className="flex-1 bg-green-600 hover:bg-green-700 text-white font-bold" 
                       onClick={handleApproveDraft} 
-                      disabled={isApproving || !isAuthorizedForCurrentStage || subStatus === SubStatus.DIRECTOR_REVIEW}
+                      disabled={isApproving || !isAuthorizedForCurrentStage || subStatus === SubStatus.DIRECTOR_REVIEW || isLocked}
                     >
                       {isApproving ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <FileCheck className="w-4 h-4 mr-2" />}
                       INTERNAL APPROVAL
@@ -403,7 +415,7 @@ export default function AssignmentDetailPage() {
                       variant="outline" 
                       className="flex-1 border-primary text-primary hover:bg-primary/10" 
                       onClick={handleEscalateToDirector}
-                      disabled={isEscalating || !isAuthorizedForCurrentStage || subStatus === SubStatus.DIRECTOR_REVIEW}
+                      disabled={isEscalating || !isAuthorizedForCurrentStage || subStatus === SubStatus.DIRECTOR_REVIEW || isLocked}
                     >
                       {isEscalating ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Scale className="w-4 h-4 mr-2" />}
                       ESCALATE TO DIRECTOR
@@ -429,12 +441,12 @@ export default function AssignmentDetailPage() {
                       className="text-xs bg-white min-h-[100px]"
                       value={directorResolution}
                       onChange={(e) => setDirectorResolution(e.target.value)}
-                      disabled={userRole !== 'director' && userRole !== 'admin'}
+                      disabled={userRole !== 'director' && userRole !== 'admin' || isLocked}
                     />
                     <Button 
                       className="w-full bg-indigo-600 text-white font-bold uppercase text-[10px]"
                       onClick={handleResolveEscalation}
-                      disabled={userRole !== 'director' && userRole !== 'admin'}
+                      disabled={userRole !== 'director' && userRole !== 'admin' || isLocked}
                     >
                       Confirm Resolution & Approve
                     </Button>
@@ -462,7 +474,7 @@ export default function AssignmentDetailPage() {
                       <Button 
                         className="bg-accent text-white font-bold uppercase text-[10px] px-6"
                         onClick={handleSendToClient}
-                        disabled={userRole !== 'bd' && userRole !== 'admin'}
+                        disabled={userRole !== 'bd' && userRole !== 'admin' || isLocked}
                       >
                         SHARE VIA PORTAL <ExternalLink className="ml-2 w-3 h-3" />
                       </Button>
@@ -484,7 +496,10 @@ export default function AssignmentDetailPage() {
                       </div>
                       <div className="flex justify-between items-center text-xs">
                         <span className="font-medium">Print-OK:</span>
-                        <Badge className="bg-slate-200 text-slate-600">Pending</Badge>
+                        <Badge className={cn(
+                          "px-3",
+                          isLocked ? "bg-green-600 text-white" : "bg-slate-200 text-slate-600"
+                        )}>{isLocked ? "RECEIVED" : "Pending"}</Badge>
                       </div>
                     </div>
                   </div>
@@ -507,10 +522,17 @@ export default function AssignmentDetailPage() {
                   <CardHeader><CardTitle className="text-lg font-headline">Audit Readiness Summary</CardTitle></CardHeader>
                   <CardContent className="space-y-4">
                     <div className="p-6 rounded-xl bg-muted text-foreground space-y-4 border border-primary/10">
-                      <div className="flex items-center gap-3"><Bot className="w-6 h-6 text-primary" /><h4 className="font-bold uppercase tracking-widest text-sm">System Compliance Engine</h4></div>
+                      <div className="flex items-center gap-3">
+                        {isLocked ? <ShieldCheck className="w-6 h-6 text-green-600" /> : <Bot className="w-6 h-6 text-primary" />}
+                        <h4 className="font-bold uppercase tracking-widest text-sm">
+                          {isLocked ? "Final Factual Integrity Anchor" : "System Compliance Engine"}
+                        </h4>
+                      </div>
                       <p className="text-xs text-muted-foreground leading-relaxed font-medium italic">
-                        "The report is currently in <strong>{StatusDisplayLabels[subStatus]}</strong>. 
-                        {subStatus === SubStatus.PRINT_OK_PENDING ? " The client is reviewing the draft narrative for factual correctness." : " Internal verification in progress."}"
+                        {isLocked 
+                          ? "\"The client has submitted final approval (Print-OK). The report is now legally anchored and cannot be amended. Proceed to Aadhaar e-Sign gateway.\""
+                          : `"The report is currently in ${StatusDisplayLabels[subStatus]}. ${subStatus === SubStatus.PRINT_OK_PENDING ? " The client is reviewing the draft narrative for factual correctness." : " Internal verification in progress."}"`
+                        }
                       </p>
                     </div>
                   </CardContent>
@@ -536,7 +558,7 @@ export default function AssignmentDetailPage() {
               <CardHeader className="flex flex-row items-center justify-between">
                 <div><CardTitle className="text-lg font-headline">Compliance Repository</CardTitle><CardDescription>Immutable document storage with cryptographic verification.</CardDescription></div>
                 <Button 
-                  disabled={!['engineer', 'admin', 'accounts'].includes(userRole)}
+                  disabled={!['engineer', 'admin', 'accounts'].includes(userRole) || isLocked}
                   className="bg-primary text-primary-foreground text-xs font-bold uppercase tracking-widest gap-2"
                 >
                   <Upload className="w-3 h-3" /> Batch Upload
@@ -559,7 +581,7 @@ export default function AssignmentDetailPage() {
                       <Button 
                         variant="ghost" 
                         size="icon" 
-                        disabled={!['engineer', 'admin', 'accounts'].includes(userRole)}
+                        disabled={!['engineer', 'admin', 'accounts'].includes(userRole) || isLocked}
                         className="text-muted-foreground group-hover:text-primary"
                       >
                         <Upload className="w-4 h-4" />

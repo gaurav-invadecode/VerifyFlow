@@ -26,7 +26,8 @@ import {
   CheckCircle2,
   TrendingUp,
   FileSpreadsheet,
-  RotateCcw
+  RotateCcw,
+  Lock
 } from "lucide-react"
 import { mockAssignments } from "@/app/lib/mock-data"
 import { cn } from "@/lib/utils"
@@ -39,6 +40,7 @@ export default function ReportPreparationPage() {
   const router = useRouter()
   const { toast } = useToast()
   const assignment = mockAssignments.find(a => a.id === params.id) || mockAssignments[0]
+  const [isLocked, setIsLocked] = useState(assignment.isLocked)
   
   const [isDrafting, setIsDrafting] = useState<string | null>(null)
   const [isReviewing, setIsReviewing] = useState(false)
@@ -57,10 +59,10 @@ export default function ReportPreparationPage() {
   })
 
   const [narratives, setNarratives] = useState([
-    { title: 'Asset Description', content: '', status: 'Draft' },
-    { title: 'Market Analysis', content: '', status: 'Draft' },
-    { title: 'Valuation Methodology', content: '', status: 'Draft' },
-    { title: 'Documents Referred', content: '', status: 'Draft' },
+    { title: 'Asset Description', content: 'Detailed technical description of the subject asset.', status: 'Draft' },
+    { title: 'Market Analysis', content: 'Comprehensive review of Sector 45 land indices and neighboring commercial transactions.', status: 'Draft' },
+    { title: 'Valuation Methodology', content: 'Multi-approach reconciliation leveraging Comparative and Cost methods.', status: 'Draft' },
+    { title: 'Documents Referred', content: 'Ownership deeds dated Jan 2024, Land Tax receipts, and Sanctioned plans.', status: 'Draft' },
   ])
 
   const finalValue = (valuationValues.market * (valuationValues.marketWeight / 100)) + 
@@ -75,6 +77,7 @@ export default function ReportPreparationPage() {
   }
 
   const handleAiDraft = async (title: string, index: number) => {
+    if (isLocked) return
     setIsDrafting(title)
     try {
       const result = await aiNarrativeDrafting({
@@ -120,6 +123,7 @@ export default function ReportPreparationPage() {
   }
 
   const handleInitializeModel = () => {
+    if (isLocked) return
     setIsModelLoading(true)
     setTimeout(() => {
       setIsModelInitialized(true)
@@ -132,6 +136,7 @@ export default function ReportPreparationPage() {
   }
 
   const handlePushToNarrative = () => {
+    if (isLocked) return
     const summaryText = `
 VALUATION CONCLUSION & DETERMINATION
 ------------------------------------
@@ -168,6 +173,7 @@ FINAL OPINION OF VALUE: ${formatCurrency(finalValue)}
   }
 
   const handleResetModel = () => {
+    if (isLocked) return
     setValuationValues({
       market: 42000000,
       cost: 38500000,
@@ -183,6 +189,7 @@ FINAL OPINION OF VALUE: ${formatCurrency(finalValue)}
   }
 
   const handleRelinkSource = () => {
+    if (isLocked) return
     setIsModelLoading(true)
     setTimeout(() => {
       setIsModelLoading(false)
@@ -194,6 +201,7 @@ FINAL OPINION OF VALUE: ${formatCurrency(finalValue)}
   }
 
   const handleSaveDraft = () => {
+    if (isLocked) return
     setIsSubmitting(true)
     setTimeout(() => {
       setIsSubmitting(false)
@@ -205,6 +213,7 @@ FINAL OPINION OF VALUE: ${formatCurrency(finalValue)}
   }
 
   const handleReadyForReview = () => {
+    if (isLocked) return
     const isAnyEmpty = narratives.some(n => !n.content.trim())
     if (isAnyEmpty) {
       toast({
@@ -241,6 +250,7 @@ FINAL OPINION OF VALUE: ${formatCurrency(finalValue)}
                 REPORT MODE
               </span>
               <span className="text-muted-foreground text-xs uppercase font-mono">/ Job ID: {assignment.id}</span>
+              {isLocked && <Badge className="bg-slate-900 text-white gap-1 ml-2"><Lock className="w-3 h-3" /> Locked</Badge>}
             </div>
             <h1 className="text-3xl font-bold font-headline text-primary">Technical Report Workspace</h1>
             <p className="text-muted-foreground font-medium">Drafting for: {assignment.title}</p>
@@ -250,11 +260,21 @@ FINAL OPINION OF VALUE: ${formatCurrency(finalValue)}
               {isReviewing ? <Loader2 className="w-4 h-4 animate-spin" /> : <ShieldCheck className="w-4 h-4" />}
               Compliance Check
             </Button>
-            <Button className="gap-2 bg-accent hover:opacity-90" onClick={handleSaveDraft} disabled={isSubmitting}>
-              <Save className="w-4 h-4" /> Save Final Draft
+            <Button className="gap-2 bg-accent hover:opacity-90" onClick={handleSaveDraft} disabled={isSubmitting || isLocked}>
+              <Save className="w-4 h-4" /> {isLocked ? "Draft Locked" : "Save Final Draft"}
             </Button>
           </div>
         </header>
+
+        {isLocked && (
+          <Alert className="mb-8 border-slate-900 bg-slate-50">
+            <Lock className="w-5 h-5 text-slate-900" />
+            <AlertTitle className="font-bold text-slate-900">Amendment Lock Active</AlertTitle>
+            <AlertDescription className="text-xs text-slate-600">
+              The client has provided Print-OK for Version {assignment.versionNumber}.0. To maintain the factual integrity of the signed report, further edits to the narrative or valuation model are disabled.
+            </AlertDescription>
+          </Alert>
+        )}
 
         {complianceResults && (
           <Alert className={cn(
@@ -295,10 +315,10 @@ FINAL OPINION OF VALUE: ${formatCurrency(finalValue)}
         )}
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <TabsList className="bg-white border w-full justify-start h-12 p-1 gap-2">
-            <TabsTrigger value="narrative" className="gap-2"><Bot className="w-4 h-4" /> Narrative Drafting</TabsTrigger>
-            <TabsTrigger value="valuation" className="gap-2"><Calculator className="w-4 h-4" /> Valuation Modeling</TabsTrigger>
-            <TabsTrigger value="audit" className="gap-2"><History className="w-4 h-4" /> Revision History</TabsTrigger>
+          <TabsList className="bg-white border w-fit justify-start h-12 p-1 gap-2 rounded-xl">
+            <TabsTrigger value="narrative" className="gap-2 px-6"><Bot className="w-4 h-4" /> Narrative Drafting</TabsTrigger>
+            <TabsTrigger value="valuation" className="gap-2 px-6"><Calculator className="w-4 h-4" /> Valuation Modeling</TabsTrigger>
+            <TabsTrigger value="audit" className="gap-2 px-6"><History className="w-4 h-4" /> Revision History</TabsTrigger>
           </TabsList>
 
           <TabsContent value="narrative">
@@ -321,7 +341,7 @@ FINAL OPINION OF VALUE: ${formatCurrency(finalValue)}
                         size="sm" 
                         className="gap-2 bg-white" 
                         onClick={() => handleAiDraft(section.title, idx)}
-                        disabled={isDrafting === section.title || isSubmitting}
+                        disabled={isDrafting === section.title || isSubmitting || isLocked}
                       >
                         {isDrafting === section.title ? <Loader2 className="w-4 h-4 animate-spin" /> : <Zap className="w-3 h-3 text-accent" />}
                         AI Draft
@@ -338,7 +358,7 @@ FINAL OPINION OF VALUE: ${formatCurrency(finalValue)}
                         }}
                         className="min-h-[200px] border-none focus-visible:ring-0 rounded-none p-6 text-sm leading-relaxed"
                         placeholder={`Start drafting the ${section.title}...`}
-                        disabled={isSubmitting}
+                        disabled={isSubmitting || isLocked}
                       />
                     </CardContent>
                   </Card>
@@ -367,27 +387,35 @@ FINAL OPINION OF VALUE: ${formatCurrency(finalValue)}
                   </CardContent>
                 </Card>
 
-                <Card className="bg-primary text-white">
+                <Card className={cn(
+                  "text-white",
+                  isLocked ? "bg-slate-800" : "bg-primary"
+                )}>
                   <CardHeader>
-                    <CardTitle className="text-sm">Human Review Sign-off</CardTitle>
+                    <CardTitle className="text-sm">
+                      {isLocked ? "Approved Version Locked" : "Human Review Sign-off"}
+                    </CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-4">
                     <p className="text-[10px] text-primary-foreground/80 leading-relaxed">
-                      AI suggestions are provided for efficiency. Final professional judgment and factual accuracy reside with the signing engineer.
+                      {isLocked 
+                        ? "This report has received final Print-OK and is currently locked for dispatch. Amendments are disabled."
+                        : "AI suggestions are provided for efficiency. Final professional judgment and factual accuracy reside with the signing engineer."
+                      }
                     </p>
                     <Button 
                       variant="secondary" 
                       size="sm" 
                       className="w-full gap-2 font-bold text-primary hover:bg-secondary/90 transition-all"
                       onClick={handleReadyForReview}
-                      disabled={isSubmitting}
+                      disabled={isSubmitting || isLocked}
                     >
                       {isSubmitting ? (
                         <Loader2 className="w-4 h-4 animate-spin" />
                       ) : (
                         <FileCheck className="w-4 h-4" />
                       )}
-                      {isSubmitting ? "Submitting..." : "Ready for Review"}
+                      {isLocked ? "Workflow Complete" : isSubmitting ? "Submitting..." : "Ready for Review"}
                     </Button>
                   </CardContent>
                 </Card>
@@ -408,7 +436,7 @@ FINAL OPINION OF VALUE: ${formatCurrency(finalValue)}
                     size="sm" 
                     className="gap-2 border-primary text-primary font-bold uppercase text-[10px]"
                     onClick={handleRelinkSource}
-                    disabled={isModelLoading}
+                    disabled={isModelLoading || isLocked}
                   >
                     {isModelLoading ? <Loader2 className="w-3 h-3 animate-spin" /> : <FileSpreadsheet className="w-3 h-3" />}
                     Re-link Excel Source
@@ -416,7 +444,7 @@ FINAL OPINION OF VALUE: ${formatCurrency(finalValue)}
                 )}
               </CardHeader>
               <CardContent>
-                {!isModelInitialized ? (
+                {!isModelInitialized && !isLocked ? (
                   <div className="bg-slate-50 dark:bg-slate-900/20 p-12 rounded-lg border-2 border-dashed flex flex-col items-center justify-center text-center">
                     <Calculator className="w-12 h-12 text-muted-foreground mb-4" />
                     <h4 className="text-lg font-bold mb-2">Valuation Model Not Configured</h4>
@@ -450,6 +478,7 @@ FINAL OPINION OF VALUE: ${formatCurrency(finalValue)}
                                 value={valuationValues.market} 
                                 onChange={(e) => setValuationValues({...valuationValues, market: Number(e.target.value)})}
                                 className="pl-8 font-mono font-bold" 
+                                disabled={isLocked}
                               />
                             </div>
                           </div>
@@ -462,6 +491,7 @@ FINAL OPINION OF VALUE: ${formatCurrency(finalValue)}
                                 value={valuationValues.cost} 
                                 onChange={(e) => setValuationValues({...valuationValues, cost: Number(e.target.value)})}
                                 className="pl-8 font-mono font-bold" 
+                                disabled={isLocked}
                               />
                             </div>
                           </div>
@@ -474,6 +504,7 @@ FINAL OPINION OF VALUE: ${formatCurrency(finalValue)}
                                 value={valuationValues.income} 
                                 onChange={(e) => setValuationValues({...valuationValues, income: Number(e.target.value)})}
                                 className="pl-8 font-mono font-bold" 
+                                disabled={isLocked}
                               />
                             </div>
                           </div>
@@ -511,14 +542,15 @@ FINAL OPINION OF VALUE: ${formatCurrency(finalValue)}
                     </div>
                     
                     <div className="mt-8 pt-6 border-t flex justify-end gap-3">
-                      <Button variant="outline" className="text-xs font-bold uppercase h-10 px-6 gap-2" onClick={handleResetModel}>
+                      <Button variant="outline" className="text-xs font-bold uppercase h-10 px-6 gap-2" onClick={handleResetModel} disabled={isLocked}>
                         <RotateCcw className="w-3 h-3" /> Discard & Reset
                       </Button>
                       <Button 
                         className="bg-primary hover:opacity-90 font-bold uppercase text-xs h-10 px-8 shadow-lg shadow-primary/20"
                         onClick={handlePushToNarrative}
+                        disabled={isLocked}
                       >
-                        Confirm & Push to Narrative
+                        {isLocked ? "Calculation Locked" : "Confirm & Push to Narrative"}
                       </Button>
                     </div>
                   </div>
