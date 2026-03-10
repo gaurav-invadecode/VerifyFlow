@@ -110,7 +110,7 @@ export default function Dashboard() {
         ]
       case 'accounts':
         return [
-          { title: "Outstanding", value: "₹142,500", icon: IndianRupee, color: "text-red-500" },
+          { title: "Outstanding", value: "₹1,42,500", icon: IndianRupee, color: "text-red-500" },
           { title: "Paid this Month", value: "₹85,200", icon: CheckCircle2, color: "text-green-500" },
           { title: "Overdue (90+)", value: "₹12,400", icon: AlertCircle, color: "text-red-600" },
           { title: "Pending Invoices", value: "8", icon: Clock, color: "text-amber-500" },
@@ -217,9 +217,9 @@ export default function Dashboard() {
             <CardContent className="flex-1 space-y-4">
               <div className="h-[200px] w-full">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={utilizationData} layout="vertical" margin={{ left: -20, right: 20 }}>
+                  <BarChart data={utilizationData} layout="vertical" margin={{ left: 0, right: 20 }}>
                     <XAxis type="number" hide />
-                    <YAxis dataKey="name" type="category" width={80} fontSize={12} axisLine={false} tickLine={false} />
+                    <YAxis dataKey="name" type="category" width={100} fontSize={12} axisLine={false} tickLine={false} />
                     <Tooltip 
                       contentStyle={{ backgroundColor: 'hsl(var(--card))', border: '1px solid hsl(var(--border))', borderRadius: '8px', fontSize: '10px' }}
                       itemStyle={{ color: 'hsl(var(--foreground))' }}
