@@ -228,6 +228,9 @@ export interface Lead {
   assignedToName?: string;
   createdAt: string;
   updatedAt: string;
+  advanceRequired?: boolean;
+  advancePaid?: boolean;
+  complianceCleared?: boolean;
 }
 
 export interface Quotation {

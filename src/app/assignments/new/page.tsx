@@ -76,7 +76,7 @@ export default function NewAssignmentPage() {
       toast({ variant: "destructive", title: "Missing Information", description: "Title, Service Line, and Engineer are mandatory." })
       return
     }
-    toast({ title: "Job Card Initialized", description: `Job ID assigned. Audit trail started.` })
+    toast({ title: "Job Card Initialized", description: `Job ID assigned. Technical work initiation triggered.` })
     router.push('/assignments')
   }
 
@@ -104,7 +104,7 @@ export default function NewAssignmentPage() {
       })
       setAiRecommendation(result)
       setSelectedEngineerId(result.recommendedEngineerId)
-      toast({ title: "Resource Optimized", description: "AI has identified the best engineer for this job." })
+      toast({ title: "Resource Optimized", description: "AI has identified the best engineer for this job based on workload and expertise." })
     } catch (error) {
       toast({ variant: "destructive", title: "Allocation Failed", description: "Manual assignment required." })
     } finally {
@@ -153,9 +153,9 @@ export default function NewAssignmentPage() {
             <div className="w-10 h-10 bg-primary/10 rounded-xl flex items-center justify-center text-primary border border-primary/20">
               <Briefcase className="w-6 h-6" />
             </div>
-            <h1 className="text-3xl font-bold font-headline text-primary">Initialize Job Card</h1>
+            <h1 className="text-3xl font-bold font-headline text-primary">Initialize Job Card & Assign Team</h1>
           </div>
-          <p className="text-muted-foreground">Convert a won lead or create a standalone assignment with compliance-first metadata.</p>
+          <p className="text-muted-foreground">Work initiation is triggered once advance (if required) is confirmed. Assign the technical lead below.</p>
         </header>
 
         <div className="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-8 pb-20">
@@ -205,20 +205,6 @@ export default function NewAssignmentPage() {
                   </Select>
                 </div>
 
-                {/* Service Line Specific Fields */}
-                {assetType === 'Land' && (
-                  <div className="lg:col-span-2 grid grid-cols-2 gap-4 p-4 bg-muted/30 rounded-lg border border-dashed border-primary/20">
-                    <div className="space-y-2"><Label>Survey Number</Label><Input placeholder="e.g. 45/1/A" /></div>
-                    <div className="space-y-2"><Label>Taluka / Village</Label><Input placeholder="e.g. Haveli" /></div>
-                  </div>
-                )}
-                {assetType === 'Business' && (
-                  <div className="lg:col-span-2 grid grid-cols-2 gap-4 p-4 bg-muted/30 rounded-lg border border-dashed border-primary/20">
-                    <div className="space-y-2"><Label>Methodology Preference</Label><Select><SelectTrigger><SelectValue placeholder="e.g. DCF" /></SelectTrigger><SelectContent><SelectItem value="dcf">DCF</SelectItem><SelectItem value="multiples">Market Multiples</SelectItem></SelectContent></Select></div>
-                    <div className="space-y-2"><Label>Valuation Date</Label><Input type="date" /></div>
-                  </div>
-                )}
-
                 <div className="space-y-2 lg:col-span-2">
                   <Label htmlFor="description">Detailed Scope Description</Label>
                   <Textarea id="description" placeholder="Specify asset location, capacity, and valuation purpose..." className="min-h-[100px]" />
@@ -229,8 +215,8 @@ export default function NewAssignmentPage() {
             <Card className="border-none shadow-sm shadow-accent/5 border-l-4 border-l-accent bg-card">
               <CardHeader className="flex flex-row items-center justify-between">
                 <div>
-                  <CardTitle className="text-lg font-headline">Resource Allocation</CardTitle>
-                  <CardDescription>Assign the technical lead based on availability and expertise.</CardDescription>
+                  <CardTitle className="text-lg font-headline">Technical Lead Allocation</CardTitle>
+                  <CardDescription>Assign the lead valuer based on workload and service line expertise.</CardDescription>
                 </div>
                 <Button 
                   variant="outline" 
@@ -247,21 +233,21 @@ export default function NewAssignmentPage() {
                 {aiRecommendation && (
                   <div className="p-4 bg-accent/5 rounded-lg border border-accent/20 space-y-3 animate-in fade-in slide-in-from-top-2">
                     <div className="flex items-center gap-2 text-accent font-bold text-xs uppercase tracking-widest">
-                      <Zap className="w-3 h-3 fill-accent" /> AI Recommendation Engine
+                      <Zap className="w-3 h-3 fill-accent" /> AI Allocation Recommendation
                     </div>
                     <p className="text-xs text-slate-600 leading-relaxed font-medium">
                       {aiRecommendation.recommendationReason}
                     </p>
                     <div className="flex items-center gap-3 pt-2">
                       <div className="flex items-center gap-1.5 px-2 py-1 bg-white rounded border text-[10px] font-bold text-muted-foreground uppercase">
-                        <TrendingUp className="w-3 h-3" /> Risk: {aiRecommendation.riskAssessment}
+                        <TrendingUp className="w-3 h-3" /> Risk Index: {aiRecommendation.riskAssessment}
                       </div>
                     </div>
                   </div>
                 )}
 
                 <div className="space-y-4">
-                  <Label className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Select Technical Lead</Label>
+                  <Label className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Select Technical Lead (Signing Engineer)</Label>
                   <div className="grid grid-cols-1 gap-3">
                     {mockUsers.filter(u => u.role === 'engineer' || u.role === 'chief').map(engineer => (
                       <div 
@@ -311,30 +297,30 @@ export default function NewAssignmentPage() {
           <div className="space-y-6">
             <Card className="border-none shadow-sm bg-primary text-primary-foreground">
               <CardHeader>
-                <CardTitle className="text-sm uppercase tracking-widest font-bold">Initialization Status</CardTitle>
+                <CardTitle className="text-sm uppercase tracking-widest font-bold">Initialization Anchor</CardTitle>
               </CardHeader>
               <CardContent className="space-y-6">
                 <div className="space-y-4">
                   <div className="flex items-center gap-3">
                     <div className="w-6 h-6 rounded-full bg-primary-foreground/20 flex items-center justify-center text-[10px] font-bold">1</div>
-                    <span className="text-xs font-medium">Verify Compliance Thresholds</span>
+                    <span className="text-xs font-medium">Verify Financial Clearance</span>
                   </div>
                   <div className="flex items-center gap-3">
                     <div className="w-6 h-6 rounded-full bg-primary-foreground/20 flex items-center justify-center text-[10px] font-bold">2</div>
-                    <span className="text-xs font-medium">Spawn Unique Document Vault</span>
+                    <span className="text-xs font-medium">Link Engineer to Asset Vault</span>
                   </div>
                   <div className="flex items-center gap-3">
                     <div className="w-6 h-6 rounded-full bg-primary-foreground/20 flex items-center justify-center text-[10px] font-bold">3</div>
-                    <span className="text-xs font-medium">Lock Immutable Audit Anchor</span>
+                    <span className="text-xs font-medium">Trigger Site Visit Notification</span>
                   </div>
                 </div>
                 <div className="pt-4 border-t border-primary-foreground/20">
                   <p className="text-[10px] opacity-80 leading-relaxed font-medium italic">
-                    "Initial allocation creates a permanent link between the asset and the technical lead for regulatory accountability."
+                    "Official work initiation is logged in the audit trail. The assigned engineer will be notified immediately."
                   </p>
                 </div>
                 <Button onClick={handleCreate} className="w-full bg-white text-primary hover:bg-white/90 gap-2 font-bold uppercase text-[10px] h-11 tracking-widest">
-                  <Save className="w-4 h-4" /> Finalize & Start Audit
+                  <Save className="w-4 h-4" /> Finalize & Start Work
                 </Button>
               </CardContent>
             </Card>
@@ -342,17 +328,14 @@ export default function NewAssignmentPage() {
             <Card className="border shadow-sm border-l-4 border-l-blue-500">
               <CardHeader className="pb-3">
                 <div className="flex items-center gap-2">
-                  <Info className="w-4 h-4 text-blue-500" />
-                  <CardTitle className="text-xs font-bold uppercase tracking-wider text-blue-500">Intake Intelligence</CardTitle>
+                  <Building2 className="w-4 h-4 text-blue-500" />
+                  <CardTitle className="text-xs font-bold uppercase tracking-wider text-blue-500">Protocol Check</CardTitle>
                 </div>
               </CardHeader>
               <CardContent className="space-y-4">
                 <p className="text-[10px] text-muted-foreground leading-relaxed">
-                  The system will auto-generate a **Document Checklist** specific to <strong>{assetType || 'the selected service line'}</strong>.
+                  The system confirms that all **Pre-Engagement** compliance (Engagement Letter & Advance) has been satisfied.
                 </p>
-                <div className="p-3 bg-muted rounded border text-[10px] font-mono text-muted-foreground">
-                  Expected SLA: 5 Business Days
-                </div>
               </CardContent>
             </Card>
           </div>

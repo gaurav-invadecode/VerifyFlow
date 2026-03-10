@@ -26,7 +26,13 @@ import {
   RefreshCw,
   Printer,
   ShieldCheck,
-  UserCheck
+  UserCheck,
+  Mail,
+  Share2,
+  CreditCard,
+  Building2,
+  Lock,
+  ArrowRight
 } from "lucide-react"
 import { mockLeads, mockQuotations, mockClients } from "../../lib/mock-data"
 import { useParams, useRouter } from "next/navigation"
@@ -48,6 +54,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Switch } from "@/components/ui/switch"
 
 export default function LeadDetailPage() {
   const params = useParams()
@@ -65,6 +72,12 @@ export default function LeadDetailPage() {
   const [quoteStatus, setQuoteStatus] = useState<string>(lead.status === 'Won' ? 'Accepted' : 'Sent')
   const [isLossDialogOpen, setIsLossDialogOpen] = useState(false)
   const [lossReason, setLossReason] = useState("")
+
+  // Compliance & Onboarding State
+  const [advanceRequired, setAdvanceRequired] = useState(lead.advanceRequired ?? true)
+  const [advancePaid, setAdvancePaid] = useState(lead.advancePaid ?? false)
+  const [isSharingDetails, setIsSharingDetails] = useState<string | null>(null)
+  const [isConfirmingAdvance, setIsConfirmingAdvance] = useState(false)
 
   // Quotation Builder State
   const [quotes, setQuotes] = useState(mockQuotations.filter(q => q.leadId === lead.id))
@@ -173,6 +186,38 @@ export default function LeadDetailPage() {
     }
   }
 
+  const handleSharePaymentDetails = (channel: string) => {
+    setIsSharingDetails(channel)
+    setTimeout(() => {
+      setIsSharingDetails(null)
+      toast({
+        title: `Shared via ${channel}`,
+        description: `Payment bank details sent to ${lead.clientName}.`,
+      })
+    }, 1000)
+  }
+
+  const handleConfirmAdvance = () => {
+    if (currentUser?.role !== 'accounts' && currentUser?.role !== 'admin') {
+      toast({ 
+        variant: "destructive", 
+        title: "Role Restriction", 
+        description: "Only Accounts personnel can confirm receipt of advance payment." 
+      })
+      return
+    }
+
+    setIsConfirmingAdvance(true)
+    setTimeout(() => {
+      setIsConfirmingAdvance(false)
+      setAdvancePaid(true)
+      toast({ 
+        title: "Advance Confirmed", 
+        description: "Advance professional fee receipt has been logged. Lead is now ready for onboarding." 
+      })
+    }, 1200)
+  }
+
   const handleNotifyAdmin = () => {
     setIsNotifyingAdmin(true)
     setTimeout(() => {
@@ -205,6 +250,8 @@ export default function LeadDetailPage() {
   if (!mounted) return null
 
   const isAdmin = currentUser?.role === 'admin'
+  const isAccounts = currentUser?.role === 'accounts' || isAdmin
+  const isComplianceCleared = !advanceRequired || advancePaid
 
   return (
     <div className="flex h-screen overflow-hidden bg-background">
@@ -283,21 +330,28 @@ export default function LeadDetailPage() {
           <TabsList className="bg-muted/50 border shadow-sm w-fit justify-start h-auto p-1.5 gap-2 rounded-xl">
             <TabsTrigger 
               value="overview" 
-              className="px-6 py-2.5 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md transition-all text-[10px] font-bold uppercase tracking-widest border border-transparent data-[state=active]:border-primary/20"
+              className="px-6 py-2.5 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md transition-all text-[10px] font-bold uppercase tracking-widest"
             >
               Lead Overview
             </TabsTrigger>
             <TabsTrigger 
               value="quotations" 
-              className="px-6 py-2.5 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md transition-all text-[10px] font-bold uppercase tracking-widest border border-transparent data-[state=active]:border-primary/20"
+              className="px-6 py-2.5 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md transition-all text-[10px] font-bold uppercase tracking-widest"
             >
               Quotation Builder
             </TabsTrigger>
             <TabsTrigger 
               value="engagement" 
-              className="px-6 py-2.5 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md transition-all text-[10px] font-bold uppercase tracking-widest border border-transparent data-[state=active]:border-primary/20"
+              className="px-6 py-2.5 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md transition-all text-[10px] font-bold uppercase tracking-widest"
             >
               Engagement Letter
+            </TabsTrigger>
+            <TabsTrigger 
+              value="compliance" 
+              disabled={quoteStatus !== 'Accepted'}
+              className="px-6 py-2.5 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-md transition-all text-[10px] font-bold uppercase tracking-widest disabled:opacity-50"
+            >
+              Onboarding & Compliance
             </TabsTrigger>
           </TabsList>
 
@@ -349,7 +403,6 @@ export default function LeadDetailPage() {
 
           <TabsContent value="quotations">
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              {/* Quote History Sidebar */}
               <div className="space-y-4">
                 <Button 
                   onClick={runAiProposalDrafting} 
@@ -386,7 +439,6 @@ export default function LeadDetailPage() {
                 </div>
               </div>
 
-              {/* Active Quotation Builder */}
               <div className="lg:col-span-2">
                 {activeQuote ? (
                   <Card className="border-accent/40 shadow-xl overflow-hidden bg-card">
@@ -459,12 +511,11 @@ export default function LeadDetailPage() {
                     </CardContent>
                   </Card>
                 ) : (
-                  <div className="h-full flex flex-col items-center justify-center p-20 text-center bg-slate-50 dark:bg-slate-900/20 rounded-2xl border-2 border-dashed border-slate-200 dark:border-slate-800">
+                  <div className="h-full flex flex-col items-center justify-center p-20 text-center bg-slate-50 dark:bg-slate-900/20 rounded-2xl border-2 border-dashed border-slate-200">
                     <Bot className="w-16 h-16 text-slate-300 mb-6" />
-                    <h3 className="text-xl font-bold text-slate-900 dark:text-white">No Active Quotation</h3>
-                    <p className="text-sm text-slate-500 mb-8 max-w-xs mx-auto">Use the AI engine to generate a professional fee proposal based on the lead requirements.</p>
+                    <h3 className="text-xl font-bold text-slate-900">No Active Quotation</h3>
+                    <p className="text-sm text-slate-500 mb-8 max-w-xs mx-auto">Use the AI engine to generate a professional fee proposal.</p>
                     <Button onClick={runAiProposalDrafting} disabled={isGenerating} className="bg-primary px-8 h-11 font-bold uppercase text-xs tracking-widest">
-                      {isGenerating ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Bot className="w-4 h-4 mr-2" />}
                       Start AI Proposal Engine
                     </Button>
                   </div>
@@ -476,7 +527,7 @@ export default function LeadDetailPage() {
           <TabsContent value="engagement">
             {engagementLetter ? (
               <Card className="border-green-200 bg-white dark:bg-slate-950 shadow-2xl overflow-hidden print:shadow-none print:border-none">
-                <CardHeader className="flex flex-row items-center justify-between border-b bg-green-50/30 dark:bg-green-950/10 py-6 px-8 print:hidden">
+                <CardHeader className="flex flex-row items-center justify-between border-b bg-green-50/30 py-6 px-8 print:hidden">
                   <div>
                     <CardTitle className="text-xl font-headline flex items-center gap-2 text-green-700">
                       <FileCheck className="w-6 h-6" /> Engagement Letter Draft
@@ -484,91 +535,215 @@ export default function LeadDetailPage() {
                     <CardDescription className="text-xs font-medium">Fully editable. AI-generated content based on {lead.regulatoryBody || 'IBBI'} standards.</CardDescription>
                   </div>
                   <div className="flex gap-2">
-                    <Button 
-                      variant="outline" 
-                      size="sm" 
-                      className="gap-2 text-[10px] font-bold uppercase h-9 px-4 border-primary text-primary hover:bg-primary/10"
-                      onClick={handleExportPdf}
-                    >
-                      <Download className="w-3.5 h-3.5" />
-                      Export PDF
+                    <Button variant="outline" size="sm" className="gap-2 text-[10px] font-bold uppercase h-9 border-primary text-primary hover:bg-primary/10" onClick={handleExportPdf}>
+                      <Download className="w-3.5 h-3.5" /> Export PDF
                     </Button>
                     <Button 
                       variant="outline" 
                       size="sm" 
-                      className="gap-2 text-[10px] font-bold uppercase h-9 px-4 border-green-600/30 text-green-600 hover:bg-green-600/10"
+                      className="gap-2 text-[10px] font-bold uppercase h-9 border-green-600/30 text-green-600 hover:bg-green-600/10"
                       onClick={runEngagementLetterDrafting}
                       disabled={isDraftingLetter}
                     >
                       {isDraftingLetter ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
-                      Re-draft with AI
+                      Re-draft
                     </Button>
-                    
-                    {isAdmin ? (
-                      <Button 
-                        size="sm" 
-                        className="bg-primary hover:opacity-90 gap-2 text-[10px] font-bold uppercase h-9 px-4 shadow-lg shadow-primary/20" 
-                        onClick={() => router.push('/assignments/new')}
-                      >
-                        <ShieldCheck className="w-3.5 h-3.5" />
-                        Initialize Live Job Card
-                      </Button>
-                    ) : (
-                      <Button 
-                        size="sm" 
-                        className="bg-indigo-600 hover:bg-indigo-700 gap-2 text-[10px] font-bold uppercase h-9 px-4 shadow-lg shadow-indigo-600/20" 
-                        onClick={handleNotifyAdmin}
-                        disabled={isNotifyingAdmin}
-                      >
-                        {isNotifyingAdmin ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <UserCheck className="w-3.5 h-3.5" />}
-                        Notify Admin for Onboarding
-                      </Button>
-                    )}
                   </div>
                 </CardHeader>
                 <CardContent className="p-0">
-                  <div className="max-h-[700px] overflow-y-auto p-12 bg-slate-50/50 dark:bg-slate-900/30 print:max-h-none print:p-0 print:bg-white">
+                  <div className="max-h-[700px] overflow-y-auto p-12 bg-slate-50/50 print:max-h-none print:p-0 print:bg-white">
                     <div className="max-w-3xl mx-auto bg-white dark:bg-slate-900 border shadow-sm print:shadow-none print:border-none">
                       <Textarea 
                         value={editableLetterContent}
                         onChange={(e) => setEditableLetterContent(e.target.value)}
-                        className="w-full p-12 font-serif text-[15px] leading-relaxed min-h-[1000px] text-slate-800 dark:text-slate-200 focus-visible:ring-0 resize-none border-none outline-none bg-transparent"
-                        placeholder="Drafting engagement letter content..."
+                        className="w-full p-12 font-serif text-[15px] leading-relaxed min-h-[1000px] text-slate-800 focus-visible:ring-0 resize-none border-none outline-none bg-transparent"
                       />
-                    </div>
-                  </div>
-                  <div className="p-8 border-t bg-card print:hidden">
-                    <h5 className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-4 border-l-2 border-green-600 pl-2">Mandatory Compliance Clauses (Auto-Included)</h5>
-                    <div className="flex flex-wrap gap-2">
-                      {engagementLetter.mandatoryClausesIncluded.map((clause, idx) => (
-                        <Badge key={idx} variant="secondary" className="text-[9px] uppercase font-bold py-1.5 px-3 bg-green-50 text-green-700 border border-green-100 hover:bg-green-100">{clause}</Badge>
-                      ))}
                     </div>
                   </div>
                 </CardContent>
               </Card>
             ) : (
-              <div className="p-20 text-center bg-slate-50 dark:bg-slate-900/20 rounded-2xl border-2 border-dashed border-slate-200 dark:border-slate-800 shadow-inner">
-                <div className="w-20 h-20 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-8">
-                  <FileText className="w-10 h-10 text-primary" />
-                </div>
-                <h3 className="text-2xl font-bold text-slate-900 dark:text-white mb-3">Engagement Letter Generator</h3>
-                <p className="text-sm text-slate-500 max-w-sm mx-auto mb-10 leading-relaxed font-medium">
-                  Formal engagement letters are auto-generated once a quotation reaches the "Accepted" stage. The AI ensures all {lead.regulatoryBody || 'IBBI'} standards are met.
+              <div className="p-20 text-center bg-slate-50 rounded-2xl border-2 border-dashed border-slate-200">
+                <FileText className="w-16 h-16 text-slate-300 mx-auto mb-6" />
+                <h3 className="text-xl font-bold text-slate-900">Engagement Letter Generator</h3>
+                <p className="text-sm text-slate-500 max-w-sm mx-auto mb-8 leading-relaxed">
+                  Formal engagement letters are auto-generated once a quotation reaches the "Accepted" stage.
                 </p>
-                {quoteStatus === 'Accepted' ? (
-                  <Button onClick={runEngagementLetterDrafting} disabled={isDraftingLetter} className="bg-primary hover:bg-primary/90 gap-2 uppercase text-xs font-bold tracking-widest h-12 px-10 shadow-xl shadow-primary/20 transition-all hover:scale-105">
-                    {isDraftingLetter ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Zap className="w-4 h-4 mr-2" />}
-                    Generate Formal Engagement Letter
-                  </Button>
-                ) : (
-                  <div className="bg-amber-50 dark:bg-amber-950/20 p-4 rounded-xl border border-amber-200 dark:border-amber-900 max-w-md mx-auto inline-flex items-center gap-3">
-                    <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0" />
-                    <p className="text-xs text-amber-800 dark:text-amber-400 font-bold uppercase tracking-tight">Lead must be "Accepted" before drafting EL</p>
-                  </div>
-                )}
+                <Button onClick={runEngagementLetterDrafting} disabled={isDraftingLetter} className="bg-primary px-8 h-11 font-bold uppercase text-xs tracking-widest">
+                  Generate Formal Engagement Letter
+                </Button>
               </div>
             )}
+          </TabsContent>
+
+          <TabsContent value="compliance">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+              <div className="lg:col-span-2 space-y-6">
+                <Card className="border-none shadow-sm shadow-blue-500/10 border-l-4 border-l-blue-500 bg-card">
+                  <CardHeader>
+                    <CardTitle className="text-lg font-headline flex items-center gap-2">
+                      <ShieldCheck className="w-5 h-5 text-blue-500" /> Compliance & Financial Clearance
+                    </CardTitle>
+                    <CardDescription>System checks for mandatory advance professional fees before initialization.</CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-8">
+                    <div className="flex items-center justify-between p-4 bg-muted/30 rounded-xl border">
+                      <div className="space-y-1">
+                        <Label className="text-sm font-bold uppercase">Is Advance Professional Fee Required?</Label>
+                        <p className="text-[10px] text-muted-foreground">Toggle "No" if the client is a pre-approved institution or PSU.</p>
+                      </div>
+                      <Switch checked={advanceRequired} onCheckedChange={setAdvanceRequired} />
+                    </div>
+
+                    {advanceRequired && !advancePaid && (
+                      <div className="space-y-6 animate-in fade-in slide-in-from-top-2">
+                        <div className="space-y-3">
+                          <Label className="text-[10px] font-bold uppercase text-muted-foreground tracking-widest">Share Payment Details with Client</Label>
+                          <div className="grid grid-cols-3 gap-3">
+                            <Button 
+                              variant="outline" 
+                              className="h-12 gap-2 bg-white" 
+                              onClick={() => handleSharePaymentDetails('WhatsApp')}
+                              disabled={isSharingDetails !== null}
+                            >
+                              {isSharingDetails === 'WhatsApp' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Share2 className="w-4 h-4 text-green-600" />}
+                              WhatsApp
+                            </Button>
+                            <Button 
+                              variant="outline" 
+                              className="h-12 gap-2 bg-white" 
+                              onClick={() => handleSharePaymentDetails('SMS')}
+                              disabled={isSharingDetails !== null}
+                            >
+                              {isSharingDetails === 'SMS' ? <Loader2 className="w-4 h-4 animate-spin" /> : <MessageSquare className="w-4 h-4 text-blue-600" />}
+                              SMS
+                            </Button>
+                            <Button 
+                              variant="outline" 
+                              className="h-12 gap-2 bg-white" 
+                              onClick={() => handleSharePaymentDetails('Email')}
+                              disabled={isSharingDetails !== null}
+                            >
+                              {isSharingDetails === 'Email' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Mail className="w-4 h-4 text-red-600" />}
+                              Email
+                            </Button>
+                          </div>
+                        </div>
+
+                        {isAccounts ? (
+                          <div className="p-6 bg-amber-50 rounded-xl border border-amber-200 space-y-4">
+                            <div className="flex items-center gap-3">
+                              <CreditCard className="w-6 h-6 text-amber-600" />
+                              <h4 className="text-sm font-bold text-amber-800 uppercase tracking-tight">Accounts Team Action</h4>
+                            </div>
+                            <p className="text-xs text-amber-700 leading-relaxed font-medium">
+                              Verify receipt of the advance fee against the Proforma Invoice before authorizing work initiation.
+                            </p>
+                            <Button 
+                              className="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold h-11 uppercase text-xs" 
+                              onClick={handleConfirmAdvance} 
+                              disabled={isConfirmingAdvance}
+                            >
+                              {isConfirmingAdvance ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <CheckCircle className="w-4 h-4 mr-2" />}
+                              Confirm Receipt of Advance Receipt
+                            </Button>
+                          </div>
+                        ) : (
+                          <div className="p-6 bg-amber-50/50 rounded-xl border border-amber-200 border-dashed flex gap-4">
+                            <Lock className="w-6 h-6 text-amber-400 shrink-0" />
+                            <div className="space-y-1">
+                              <p className="text-sm font-bold text-amber-800">Waiting for Accounts Verification</p>
+                              <p className="text-xs text-amber-600 font-medium">Only the Accounts team can mark the advance as received in the system.</p>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {isComplianceCleared && (
+                      <div className="p-6 bg-green-50 rounded-xl border border-green-200 flex items-center justify-between animate-in zoom-in-95">
+                        <div className="flex items-center gap-4">
+                          <div className="w-12 h-12 rounded-full bg-green-600 flex items-center justify-center text-white">
+                            <CheckCircle2 className="w-7 h-7" />
+                          </div>
+                          <div>
+                            <p className="text-sm font-bold text-green-800 uppercase tracking-tight">Compliance Clearance Cleared</p>
+                            <p className="text-xs text-green-600 font-medium">Financial prerequisites met. Ready for Job Card initialization.</p>
+                          </div>
+                        </div>
+                        {isAdmin ? (
+                          <Link href="/assignments/new">
+                            <Button className="bg-primary hover:bg-amber-600 text-black font-bold uppercase text-xs px-8 h-11 shadow-lg shadow-primary/20">
+                              Initialize Job Card <ArrowRight className="w-4 h-4 ml-2" />
+                            </Button>
+                          </Link>
+                        ) : (
+                          <Button 
+                            className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold uppercase text-xs px-8 h-11"
+                            onClick={handleNotifyAdmin}
+                            disabled={isNotifyingAdmin}
+                          >
+                            {isNotifyingAdmin ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <UserCheck className="w-4 h-4 mr-2" />}
+                            Notify Admin for Onboarding
+                          </Button>
+                        )}
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+              </div>
+
+              <div className="space-y-6">
+                <Card className="bg-slate-900 text-white border-none shadow-xl">
+                  <CardHeader>
+                    <CardTitle className="text-sm font-bold uppercase tracking-widest text-slate-400">Onboarding Status</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-6">
+                    <div className="space-y-4">
+                      <div className="flex items-center gap-3">
+                        <div className={cn(
+                          "w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold",
+                          quoteStatus === 'Accepted' ? "bg-green-600 text-white" : "bg-slate-800 text-slate-500"
+                        )}>1</div>
+                        <span className={cn("text-xs", quoteStatus === 'Accepted' ? "text-white font-medium" : "text-slate-500")}>Quote Accepted</span>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <div className={cn(
+                          "w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold",
+                          engagementLetter ? "bg-green-600 text-white" : "bg-slate-800 text-slate-500"
+                        )}>2</div>
+                        <span className={cn("text-xs", engagementLetter ? "text-white font-medium" : "text-slate-500")}>Engagement Letter Drafted</span>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <div className={cn(
+                          "w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold",
+                          isComplianceCleared ? "bg-green-600 text-white" : "bg-slate-800 text-slate-500"
+                        )}>3</div>
+                        <span className={cn("text-xs", isComplianceCleared ? "text-white font-medium" : "text-slate-500")}>Advance Received (if req)</span>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <div className="w-6 h-6 rounded-full bg-slate-800 flex items-center justify-center text-slate-500 text-[10px] font-bold">4</div>
+                        <span className="text-xs text-slate-500">Job Card Initialized</span>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <Card className="border shadow-sm border-l-4 border-l-primary/50">
+                  <CardHeader className="pb-3">
+                    <div className="flex items-center gap-2">
+                      <Building2 className="w-4 h-4 text-primary" />
+                      <CardTitle className="text-xs font-bold uppercase tracking-wider text-primary">Onboarding Protocol</CardTitle>
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-[10px] text-muted-foreground leading-relaxed italic">
+                      "Per regulatory standards, work cannot commence without a signed Engagement Letter and clear financial receipt."
+                    </p>
+                  </CardContent>
+                </Card>
+              </div>
+            </div>
           </TabsContent>
         </Tabs>
       </main>
