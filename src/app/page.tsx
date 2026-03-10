@@ -10,7 +10,7 @@ import {
   CheckCircle2, 
   AlertCircle,
   TrendingUp,
-  DollarSign,
+  IndianRupee,
   BarChart3,
   ArrowRight,
   Zap,
@@ -110,7 +110,7 @@ export default function Dashboard() {
         ]
       case 'accounts':
         return [
-          { title: "Outstanding", value: "₹142,500", icon: DollarSign, color: "text-red-500" },
+          { title: "Outstanding", value: "₹142,500", icon: IndianRupee, color: "text-red-500" },
           { title: "Paid this Month", value: "₹85,200", icon: CheckCircle2, color: "text-green-500" },
           { title: "Overdue (90+)", value: "₹12,400", icon: AlertCircle, color: "text-red-600" },
           { title: "Pending Invoices", value: "8", icon: Clock, color: "text-amber-500" },
@@ -118,7 +118,7 @@ export default function Dashboard() {
       default:
         return [
           { title: "Total Pipeline", value: "₹420,500", icon: TrendingUp, color: "text-amber-500" },
-          { title: "Overdue Payments", value: "₹12,400", icon: DollarSign, color: "text-red-500" },
+          { title: "Overdue Payments", value: "₹12,400", icon: IndianRupee, color: "text-red-500" },
           { title: "Pending Review", value: "8 Jobs", icon: Clock, color: "text-purple-500" },
           { title: "Active Utilization", value: "78%", icon: BarChart3, color: "text-green-500" },
         ]

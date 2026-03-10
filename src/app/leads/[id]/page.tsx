@@ -1,4 +1,3 @@
-
 "use client"
 
 import { useState, useEffect } from "react"
@@ -132,7 +131,7 @@ export default function LeadDetailPage() {
         createdAt: new Date().toISOString(),
         feeBreakdown: result.serviceBreakdown.map(s => ({ 
           service: s.serviceName, 
-          amount: s.estimatedCharge.includes('₹') ? s.estimatedCharge : `₹${s.estimatedCharge}` 
+          amount: s.estimatedCharge.includes('₹') ? s.estimatedCharge : `₹${s.estimatedCharge.replace('$', '')}` 
         }))
       }
       
@@ -171,8 +170,6 @@ export default function LeadDetailPage() {
       title: "Exporting Document", 
       description: "Converting your edited engagement letter to PDF format." 
     })
-    // For prototype purposes, we trigger the system print dialog 
-    // which allows users to 'Save as PDF'.
     window.print()
   }
 
