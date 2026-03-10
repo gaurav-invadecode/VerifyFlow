@@ -40,7 +40,7 @@ export default function ClientPortalPage() {
   const assignment = mockAssignments.find(a => a.id === params.id) || mockAssignments[0]
   
   const [mounted, setMounted] = useState(false)
-  const [printOk, setPrintOk] = useState(assignment.clientPrintOk)
+  const [printOk, setPrintOk] = useState(false)
   const [newComment, setNewComment] = useState("")
   const [queryCategory, setQueryCategory] = useState("Clarification")
 
@@ -52,15 +52,15 @@ export default function ClientPortalPage() {
     setPrintOk(true)
     toast({
       title: "Print-OK Received",
-      description: "Report has been locked for final dispatch.",
+      description: "Report has been locked for final digital signature and dispatch.",
     })
   }
 
   const handlePostComment = () => {
     if (!newComment) return
     toast({
-      title: "Ticket Raised",
-      description: "A formal query ticket has been created and assigned to the Lead Engineer.",
+      title: "Technical Ticket Raised",
+      description: "Your query has been assigned to the lead valuer. Response expected within 48 hours.",
     })
     setNewComment("")
   }
@@ -70,19 +70,21 @@ export default function ClientPortalPage() {
       {/* Client Header */}
       <header className="bg-white border-b p-4 flex items-center justify-between sticky top-0 z-50">
         <div className="flex items-center gap-4">
-          <div className="w-10 h-10 bg-primary rounded-lg flex items-center justify-center text-white font-bold text-xl">V</div>
+          <div className="w-10 h-10 bg-primary rounded-lg flex items-center justify-center text-white font-bold text-xl shadow-sm">V</div>
           <div>
             <h1 className="text-lg font-bold text-primary font-headline">VerifyFlow Client Portal</h1>
-            <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">Regulatory Grade Assignment Portal</p>
+            <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-widest">Assignment Security Integrity Verified</p>
           </div>
         </div>
         <div className="flex gap-2">
           <Button variant="ghost" size="sm" onClick={() => router.back()}>
-            <ArrowLeft className="w-4 h-4 mr-2" /> Return
+            <ArrowLeft className="w-4 h-4 mr-2" /> Exit Portal
           </Button>
-          <Button size="sm" className="bg-primary">
-            <Download className="w-4 h-4 mr-2" /> Download Dispatched Report
-          </Button>
+          {!printOk && (
+            <Button size="sm" className="bg-green-600 hover:bg-green-700 font-bold uppercase text-xs" onClick={handlePrintOk}>
+              <CheckCircle2 className="w-4 h-4 mr-2" /> Submit Print-OK
+            </Button>
+          )}
         </div>
       </header>
 
@@ -90,15 +92,15 @@ export default function ClientPortalPage() {
         <div className="mb-8 flex justify-between items-end">
           <div>
             <div className="flex items-center gap-2 mb-2">
-              <Badge variant="outline" className="text-[10px] font-mono">JOB ID: {assignment.id.toUpperCase()}</Badge>
-              <span className="text-muted-foreground text-xs font-medium">{assignment.assetType}</span>
+              <Badge variant="outline" className="text-[10px] font-mono border-primary/30 text-primary uppercase">Draft Stage / Print-OK Required</Badge>
+              <span className="text-muted-foreground text-[10px] font-bold uppercase tracking-widest">{assignment.assetType} Valuation</span>
             </div>
             <h2 className="text-3xl font-bold font-headline text-slate-900">{assignment.title}</h2>
           </div>
           <div className="flex gap-3">
-             <div className="flex items-center gap-2 text-slate-600 bg-white px-4 py-2 rounded-full border">
+             <div className="flex items-center gap-2 text-slate-600 bg-white px-4 py-2 rounded-full border shadow-sm">
                 <ShieldCheck className="w-5 h-5 text-green-600" />
-                <span className="text-sm font-bold uppercase tracking-wider">SHA-256 Verified</span>
+                <span className="text-[10px] font-bold uppercase tracking-widest">Factual Integrity Verified</span>
               </div>
           </div>
         </div>
@@ -106,29 +108,41 @@ export default function ClientPortalPage() {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           <div className="lg:col-span-2 space-y-6">
             <Tabs defaultValue="report">
-              <TabsList className="w-full justify-start h-12 bg-white border">
-                <TabsTrigger value="report">Report Access</TabsTrigger>
-                <TabsTrigger value="queries">Query Dashboard</TabsTrigger>
+              <TabsList className="w-full justify-start h-12 bg-white border rounded-xl p-1 shadow-sm">
+                <TabsTrigger value="report" className="flex-1 rounded-lg">Draft Review</TabsTrigger>
+                <TabsTrigger value="queries" className="flex-1 rounded-lg">Query History</TabsTrigger>
               </TabsList>
               
               <TabsContent value="report" className="mt-6">
-                <Card>
-                  <CardHeader className="bg-slate-50 border-b">
+                <Card className="border-none shadow-xl">
+                  <CardHeader className="bg-slate-50 border-b p-6">
                     <CardTitle className="text-sm font-bold uppercase tracking-wider flex items-center gap-2">
-                      <FileText className="w-4 h-4 text-primary" /> Final Technical Report
+                      <FileText className="w-4 h-4 text-primary" /> Technical Narrative (Review Version)
                     </CardTitle>
                   </CardHeader>
-                  <CardContent className="p-8">
-                    <div className="prose prose-sm max-w-none text-slate-700 leading-relaxed">
-                      <h3 className="font-bold text-lg mb-4">Executive Summary</h3>
+                  <CardContent className="p-12">
+                    <div className="prose prose-sm max-w-none text-slate-700 leading-relaxed font-serif">
+                      <h3 className="font-bold text-xl mb-6 border-b pb-4">Executive Technical Summary</h3>
                       <p className="mb-6">
-                        This report serves as the final determination of value for the subject asset. All methodologies
-                        applied are in strict compliance with the IVS (International Valuation Standards).
+                        This report serves as the preliminary determination of value for the subject asset. Please review all technical data points, area measurements, and ownership details carefully.
                       </p>
-                      <div className="p-12 bg-slate-100 rounded-lg border-2 border-dashed border-slate-300 text-center flex flex-col items-center">
-                        <Lock className="w-8 h-8 text-slate-400 mb-4" />
-                        <p className="font-bold text-slate-600">Report Locked & Dispatched</p>
-                        <p className="text-xs text-slate-400 mt-2">Download the secure PDF for full calculations and appendices.</p>
+                      
+                      <div className="p-8 bg-slate-50 rounded-xl border-2 border-dashed border-slate-200 mb-8">
+                        <h4 className="text-sm font-bold uppercase mb-4 text-slate-500 tracking-widest">Site Observations</h4>
+                        <ul className="space-y-3 list-disc pl-5 text-sm font-medium">
+                          <li>Asset verified as per physical boundaries observed on 24th March.</li>
+                          <li>Infrastructure availability confirmed (Industrial Power Grid + Wide Access Road).</li>
+                          <li>Occupancy confirmed as "Owner Occupied" during inspection.</li>
+                        </ul>
+                      </div>
+
+                      <div className="p-12 bg-amber-50 rounded-lg border-2 border-dashed border-amber-200 text-center flex flex-col items-center">
+                        <Lock className="w-8 h-8 text-amber-400 mb-4" />
+                        <p className="font-bold text-amber-900 uppercase text-xs tracking-widest">Watermarked Draft</p>
+                        <p className="text-[10px] text-amber-700 mt-2 font-medium">Factual verification required. Download the secure PDF for multi-approach calculations.</p>
+                        <Button variant="outline" size="sm" className="mt-6 bg-white border-amber-300 text-amber-800 font-bold uppercase text-[10px]">
+                          <Download className="w-3 h-3 mr-2" /> Download Draft PDF
+                        </Button>
                       </div>
                     </div>
                   </CardContent>
@@ -139,29 +153,31 @@ export default function ClientPortalPage() {
                  <div className="space-y-4">
                   {assignment.comments?.filter(c => c.isExternal).map(comment => (
                     <Card key={comment.id} className={cn(
-                      "transition-all",
-                      comment.isResolved ? "opacity-60 bg-slate-50" : "border-l-4 border-l-accent"
+                      "transition-all border-none shadow-sm",
+                      comment.isResolved ? "opacity-60 bg-slate-50" : "border-l-4 border-l-accent bg-white"
                     )}>
                       <CardContent className="p-6">
                         <div className="flex justify-between items-start mb-4">
                           <div>
                             <div className="flex items-center gap-2">
-                              <Badge variant="outline" className="text-[8px]">{comment.category || 'General'}</Badge>
-                              <span className="text-[10px] text-muted-foreground">{mounted ? new Date(comment.timestamp).toLocaleString() : '...'}</span>
+                              <Badge variant="outline" className="text-[8px] uppercase font-bold">{comment.category || 'General'}</Badge>
+                              <span className="text-[10px] text-muted-foreground flex items-center gap-1 font-medium">
+                                <Clock className="w-3 h-3" /> {mounted ? new Date(comment.timestamp).toLocaleString() : '...'}
+                              </span>
                             </div>
-                            <p className="text-sm font-bold mt-2">{comment.text}</p>
+                            <p className="text-sm font-bold mt-2 text-slate-800">{comment.text}</p>
                           </div>
                           <Badge variant={comment.isResolved ? "default" : "outline"} className={cn(
-                            "text-[10px]",
+                            "text-[10px] font-bold uppercase",
                             comment.isResolved ? "bg-green-600" : "text-amber-600 border-amber-200"
                           )}>
-                            {comment.isResolved ? 'Resolved' : 'In Progress'}
+                            {comment.isResolved ? 'Resolved' : 'Reviewing'}
                           </Badge>
                         </div>
                         {comment.isResolved && (
-                          <div className="bg-green-50/50 p-4 rounded border border-green-100 mt-4">
-                            <p className="text-xs font-bold text-green-800 mb-1">Valuer's Response:</p>
-                            <p className="text-xs text-green-700">The methodology has been clarified and additional property tax data was integrated into the final annexure.</p>
+                          <div className="bg-green-50/50 p-4 rounded-xl border border-green-100 mt-4">
+                            <p className="text-[10px] font-bold text-green-800 mb-1 uppercase tracking-widest">Valuer's Response:</p>
+                            <p className="text-xs text-green-700 font-medium">The technical methodology has been clarified and additional comparable site data was integrated into the final valuation reconciliation.</p>
                           </div>
                         )}
                       </CardContent>
@@ -171,75 +187,74 @@ export default function ClientPortalPage() {
               </TabsContent>
             </Tabs>
 
-            <Alert className="bg-blue-50 border-blue-200 text-blue-800">
+            <Alert className="bg-blue-50 border-blue-200 text-blue-800 rounded-xl">
               <Info className="h-4 w-4 text-blue-600" />
-              <AlertTitle className="font-bold uppercase text-[10px]">Post-Dispatch Query Support</AlertTitle>
-              <AlertDescription className="text-xs">
-                Queries raised via this portal are tracked as formal tickets. Our technical team is mandated to respond 
-                within the stipulated SLA.
+              <AlertTitle className="font-bold uppercase text-[10px] tracking-widest">Technical Support Notice</AlertTitle>
+              <AlertDescription className="text-[10px] font-medium leading-relaxed">
+                Factual errors (area, address, owner name) must be reported now. Changes requested after the Print-OK and digital signature injection may incur addendum charges.
               </AlertDescription>
             </Alert>
           </div>
 
           <div className="space-y-6">
-            <Card className="sticky top-24 border-accent/20">
-              <CardHeader className="bg-accent/5 border-b">
-                <CardTitle className="text-sm font-headline text-accent">Raise Technical Query</CardTitle>
-                <CardDescription className="text-[10px]">Linked to your formal assignment record.</CardDescription>
+            <Card className="sticky top-24 border-accent/20 shadow-lg shadow-accent/5 overflow-hidden rounded-2xl">
+              <CardHeader className="bg-accent/5 border-b py-6">
+                <CardTitle className="text-sm font-headline text-accent uppercase tracking-widest font-bold">Raise Technical Query</CardTitle>
+                <CardDescription className="text-[10px] font-medium">Direct communication with the technical lead.</CardDescription>
               </CardHeader>
               <CardContent className="p-6 space-y-6">
                 <div className="space-y-3">
-                  <label className="text-[10px] font-bold uppercase text-slate-500">Query Category</label>
+                  <label className="text-[10px] font-bold uppercase text-slate-500 tracking-widest">Query Category</label>
                   <Select value={queryCategory} onValueChange={setQueryCategory}>
-                    <SelectTrigger className="text-xs">
+                    <SelectTrigger className="text-xs font-bold rounded-lg border-slate-200 h-11">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="Clarification">Technical Clarification</SelectItem>
-                      <SelectItem value="DataCorrection">Data Correction</SelectItem>
-                      <SelectItem value="Regulatory">Regulatory Concern</SelectItem>
-                      <SelectItem value="Addendum">Request Addendum</SelectItem>
+                      <SelectItem value="DataCorrection">Factual Data Correction</SelectItem>
+                      <SelectItem value="Regulatory">Regulatory Compliance Concern</SelectItem>
+                      <SelectItem value="Addendum">Request Scope Addendum</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
 
                 <div className="space-y-3">
-                  <label className="text-[10px] font-bold uppercase text-slate-500">Query Details</label>
+                  <label className="text-[10px] font-bold uppercase text-slate-500 tracking-widest">Details</label>
                   <Textarea 
-                    placeholder="Provide specific details or section references..." 
-                    className="text-xs min-h-[150px]"
+                    placeholder="Reference specific report sections or site observations..." 
+                    className="text-xs min-h-[150px] rounded-xl border-slate-200"
                     value={newComment}
                     onChange={(e) => setNewComment(e.target.value)}
                   />
-                  <div className="bg-amber-50 p-3 rounded flex gap-2 border border-amber-200">
-                    <AlertCircle className="w-3 h-3 text-amber-600 shrink-0" />
-                    <p className="text-[10px] text-amber-800 font-medium">
-                      Formal queries may delay the final payment release and archival of the job.
+                  <div className="bg-amber-50 p-4 rounded-xl flex gap-3 border border-amber-200">
+                    <AlertCircle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                    <p className="text-[10px] text-amber-800 font-medium leading-relaxed">
+                      Raising a formal query pauses the "Print-OK" window until the valuer provides a technical resolution.
                     </p>
                   </div>
-                  <Button className="w-full gap-2 text-xs font-bold uppercase bg-accent" onClick={handlePostComment}>
-                    <Send className="w-3 h-3" /> Raise Official Ticket
+                  <Button className="w-full gap-2 text-[10px] font-bold uppercase bg-accent hover:bg-amber-600 h-11 shadow-lg shadow-accent/20" onClick={handlePostComment}>
+                    <Send className="w-3.5 h-3.5" /> Submit Official Ticket
                   </Button>
                 </div>
               </CardContent>
             </Card>
 
-            <Card className="bg-slate-900 text-white">
-              <CardHeader>
-                <CardTitle className="text-sm">Assigned Technical Support</CardTitle>
+            <Card className="bg-slate-900 text-white border-none shadow-xl rounded-2xl">
+              <CardHeader className="p-6">
+                <CardTitle className="text-xs font-bold uppercase tracking-widest text-slate-400">Assigned Technical Lead</CardTitle>
               </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-full bg-slate-700 flex items-center justify-center text-[10px] font-bold">RK</div>
+              <CardContent className="p-6 pt-0 space-y-6">
+                <div className="flex items-center gap-4">
+                  <div className="w-12 h-12 rounded-2xl bg-primary/20 border border-primary/30 flex items-center justify-center text-primary font-bold text-lg">RK</div>
                   <div>
-                    <p className="text-xs font-bold">Rajesh Kumar</p>
-                    <p className="text-[10px] text-slate-400">Lead Valuer / Signing Engineer</p>
+                    <p className="text-sm font-bold text-white">Rajesh Kumar</p>
+                    <p className="text-[10px] text-slate-400 font-medium uppercase tracking-tight">Lead Valuer / Signing Engineer</p>
                   </div>
                 </div>
-                <div className="pt-4 border-t border-slate-800">
-                   <div className="flex justify-between items-center text-[10px]">
-                      <span className="text-slate-500">SLA Response Window</span>
-                      <span className="font-bold">48 Business Hours</span>
+                <div className="pt-6 border-t border-slate-800">
+                   <div className="flex justify-between items-center text-[10px] uppercase font-bold tracking-widest">
+                      <span className="text-slate-500">Service SLA</span>
+                      <span className="text-primary">48 Business Hours</span>
                    </div>
                 </div>
               </CardContent>
