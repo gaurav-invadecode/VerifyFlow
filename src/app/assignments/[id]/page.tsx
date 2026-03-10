@@ -9,6 +9,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Badge } from "@/components/ui/badge"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Label } from "@/components/ui/label"
+import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { 
   CheckCircle2, 
@@ -40,7 +41,9 @@ import {
   Scale,
   Send,
   Eye,
-  ArrowRight
+  ArrowRight,
+  IndianRupee,
+  Truck
 } from "lucide-react"
 import { mockAssignments } from "../../lib/mock-data"
 import { useParams, useRouter } from "next/navigation"
@@ -57,8 +60,8 @@ const stageLabels: Record<MacroStage, string> = {
   [MacroStage.EXECUTION]: 'Execution',
   [MacroStage.REPORT_LIFECYCLE]: 'Reporting',
   [MacroStage.TECHNICAL_REVIEW]: 'Review',
-  [MacroStage.FINANCIAL_DISPATCH]: 'Financial',
-  [MacroStage.POST_DELIVERY]: 'Post-Delivery',
+  [MacroStage.FINANCIAL_DISPATCH]: 'Billing & Dispatch',
+  [MacroStage.POST_DELIVERY]: 'Feedback Loop',
   [MacroStage.TERMINAL]: 'Closed'
 }
 
@@ -105,7 +108,9 @@ export default function AssignmentDetailPage() {
   const [isApproving, setIsApproving] = useState(false)
   const [isEscalating, setIsEscalating] = useState(false)
   const [isSendingToClient, setIsSendingToClient] = useState(false)
+  const [isDispatching, setIsDispatching] = useState(false)
   const [directorResolution, setDirectorResolution] = useState("")
+  const [opeExpenses, setOpeExpenses] = useState(0)
   const [chiefChecklist, setChiefChecklist] = useState({
     methodology: false,
     comparables: false,
@@ -131,6 +136,13 @@ export default function AssignmentDetailPage() {
 
   const userRole = currentUser?.role as UserRole;
   const isAuthorizedForCurrentStage = isRoleAuthorizedForStage(userRole, currentMacroStage, subStatus);
+
+  // Financial Calculations
+  const profFee = assignment.estimatedFee || 0;
+  const subTotal = profFee + opeExpenses;
+  const cgst = subTotal * 0.09;
+  const sgst = subTotal * 0.09;
+  const grandTotal = subTotal + cgst + sgst;
 
   const handleAdvanceStage = (targetStage?: MacroStage) => {
     if (!isAuthorizedForCurrentStage) {
@@ -191,6 +203,20 @@ export default function AssignmentDetailPage() {
       })
       setSubStatus(SubStatus.PRINT_OK_PENDING)
     }, 1500)
+  }
+
+  const handleDispatchAndBill = () => {
+    if (userRole !== 'accounts' && userRole !== 'admin') return
+    setIsDispatching(true)
+    setTimeout(() => {
+      setIsDispatching(false)
+      setSubStatus(SubStatus.DISPATCHED)
+      toast({
+        title: "Dispatched & Billed",
+        description: "GST Tax Invoice generated. Digital report package sent to client registered email.",
+      })
+      handleAdvanceStage(MacroStage.TERMINAL)
+    }, 2000)
   }
 
   const handleApproveDraft = () => {
@@ -311,7 +337,7 @@ export default function AssignmentDetailPage() {
             </div>
           </div>
 
-          {isLocked && (
+          {isLocked && currentMacroStage !== MacroStage.FINANCIAL_DISPATCH && (
             <div className="bg-slate-100 border-l-4 border-slate-900 p-4 mb-6 flex items-center gap-3">
               <Lock className="w-5 h-5 text-slate-900" />
               <p className="text-xs text-slate-700 font-medium">
@@ -320,13 +346,14 @@ export default function AssignmentDetailPage() {
             </div>
           )}
 
-          {!isAuthorizedForCurrentStage && !isLocked && (
+          {!isAuthorizedForCurrentStage && (
             <div className="bg-amber-50 border-l-4 border-amber-400 p-4 mb-6 flex items-center gap-3">
               <ShieldAlert className="w-5 h-5 text-amber-600" />
               <p className="text-xs text-amber-800 font-medium">
                 Interaction restricted. This step requires action from the <strong>{
                   currentMacroStage === MacroStage.TECHNICAL_REVIEW ? (subStatus === SubStatus.DIRECTOR_REVIEW ? 'Director' : 'Chief Engineer') :
                   currentMacroStage === MacroStage.POST_DELIVERY ? 'BD Team / Client' : 
+                  currentMacroStage === MacroStage.FINANCIAL_DISPATCH ? 'Accounts Team' :
                   currentMacroStage === MacroStage.COMPLIANCE ? 'Accounts Team' : 'Assigned Engineer'
                 }</strong>.
               </p>
@@ -585,6 +612,91 @@ export default function AssignmentDetailPage() {
               </CardContent>
             </Card>
           )}
+
+          {/* STAGE: FINANCIAL_DISPATCH */}
+          {currentMacroStage === MacroStage.FINANCIAL_DISPATCH && (
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              <Card className="lg:col-span-2 border-none shadow-sm bg-blue-50 border-l-4 border-l-blue-600">
+                <CardHeader>
+                  <div className="flex items-center gap-3">
+                    <IndianRupee className="w-5 h-5 text-blue-600" />
+                    <CardTitle className="text-sm font-bold uppercase tracking-widest text-blue-900">Final Billing & GST Compliance</CardTitle>
+                  </div>
+                </CardHeader>
+                <CardContent className="space-y-6">
+                  <div className="grid grid-cols-2 gap-6">
+                    <div className="space-y-3">
+                      <Label className="text-[10px] font-bold uppercase text-muted-foreground">Professional Fee (Agreed)</Label>
+                      <div className="relative">
+                        <span className="absolute left-3 top-2.5 text-xs font-bold">₹</span>
+                        <Input disabled value={profFee.toLocaleString()} className="pl-7 font-mono font-bold bg-white" />
+                      </div>
+                    </div>
+                    <div className="space-y-3">
+                      <Label className="text-[10px] font-bold uppercase text-muted-foreground">Out of Pocket Expenses (OPE)</Label>
+                      <div className="relative">
+                        <span className="absolute left-3 top-2.5 text-xs font-bold">₹</span>
+                        <Input 
+                          type="number" 
+                          value={opeExpenses} 
+                          onChange={(e) => setOpeExpenses(Number(e.target.value))}
+                          placeholder="Travel, printing, etc." 
+                          className="pl-7 font-mono bg-white" 
+                          disabled={userRole !== 'accounts' && userRole !== 'admin'}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="bg-white p-6 rounded-xl border border-blue-200 space-y-3">
+                    <div className="flex justify-between items-center text-xs font-medium">
+                      <span className="text-muted-foreground">Taxable Subtotal</span>
+                      <span>₹{subTotal.toLocaleString()}</span>
+                    </div>
+                    <div className="flex justify-between items-center text-xs">
+                      <span className="text-muted-foreground">CGST (9%)</span>
+                      <span className="font-mono">₹{cgst.toLocaleString()}</span>
+                    </div>
+                    <div className="flex justify-between items-center text-xs">
+                      <span className="text-muted-foreground">SGST (9%)</span>
+                      <span className="font-mono">₹{sgst.toLocaleString()}</span>
+                    </div>
+                    <div className="border-t pt-3 flex justify-between items-center">
+                      <span className="text-sm font-bold uppercase text-blue-900">Grand Total (Inclusive of Tax)</span>
+                      <span className="text-xl font-bold text-blue-600 font-mono">₹{grandTotal.toLocaleString()}</span>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card className="border-none shadow-sm bg-slate-900 text-white">
+                <CardHeader>
+                  <div className="flex items-center gap-3">
+                    <Truck className="w-5 h-5 text-primary" />
+                    <CardTitle className="text-sm font-bold uppercase tracking-widest">Dispatch Protocol</CardTitle>
+                  </div>
+                </CardHeader>
+                <CardContent className="space-y-6">
+                  <p className="text-[10px] text-slate-400 leading-relaxed italic">
+                    "Final Tax Invoice will be generated and dispatched alongside the watermarked clean digital report. Ensure OPE receipts are indexed in the vault."
+                  </p>
+                  <div className="space-y-3">
+                    <Button 
+                      className="w-full bg-primary text-black font-bold uppercase text-xs h-12 shadow-lg shadow-primary/20"
+                      onClick={handleDispatchAndBill}
+                      disabled={isDispatching || (userRole !== 'accounts' && userRole !== 'admin')}
+                    >
+                      {isDispatching ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <FileText className="w-4 h-4 mr-2" />}
+                      Generate Invoice & Dispatch
+                    </Button>
+                    <p className="text-[9px] text-center text-slate-500 uppercase font-bold tracking-tighter">
+                      This action will lock the financial record for GST audit.
+                    </p>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          )}
         </div>
 
         <Tabs defaultValue="overview" className="space-y-6">
@@ -608,7 +720,7 @@ export default function AssignmentDetailPage() {
                       </div>
                       <p className="text-xs text-muted-foreground leading-relaxed font-medium italic">
                         {isLocked 
-                          ? "\"The client has submitted final approval (Print-OK). The report is now legally anchored and cannot be amended. Proceed to Aadhaar e-Sign gateway.\""
+                          ? "\"The client has submitted final approval (Print-OK). The report is now legally anchored and cannot be amended. Proceed to final billing and dispatch.\""
                           : `"The report is currently in ${StatusDisplayLabels[subStatus]}. ${subStatus === SubStatus.PRINT_OK_PENDING ? " The client is reviewing the draft narrative for factual correctness." : " Internal verification in progress."}"`
                         }
                       </p>
