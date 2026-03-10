@@ -33,7 +33,7 @@ import { Branch } from "@/app/lib/types"
 
 const navItems = [
   { name: 'Dashboard', href: '/', icon: LayoutDashboard, roles: ['admin', 'bd', 'engineer', 'chief', 'director', 'accounts'] },
-  { name: 'Leads & CRM', href: '/leads', icon: TrendingUp, roles: ['admin', 'bd'] },
+  { name: 'Leads & CRM', href: '/leads', icon: TrendingUp, roles: ['admin', 'bd', 'accounts'] },
   { name: 'Assignments', href: '/assignments', icon: Briefcase, roles: ['admin', 'engineer', 'chief'] },
   { name: 'Client Master', href: '/clients', icon: Building2, roles: ['admin', 'bd'] },
   { name: 'Reports', href: '/reports', icon: FileText, roles: ['admin', 'engineer', 'chief', 'accounts'] },

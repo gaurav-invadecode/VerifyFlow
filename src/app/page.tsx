@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useEffect } from "react"
@@ -17,9 +18,10 @@ import {
   Target,
   LineChart as LineChartIcon,
   PieChart as PieChartIcon,
-  MapPin
+  MapPin,
+  ShieldCheck
 } from "lucide-react"
-import { mockAssignments } from "./lib/mock-data"
+import { mockAssignments, mockLeads } from "./lib/mock-data"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { cn } from "@/lib/utils"
@@ -84,6 +86,14 @@ export default function Dashboard() {
 
   // Filter assignments based on active branch
   const filteredAssignments = mockAssignments.filter(a => a.branch === activeBranch)
+  
+  // Leads requiring advance verification (for accounts)
+  const leadsNeedingAdvance = mockLeads.filter(l => 
+    l.status === 'Won' && 
+    l.branch === activeBranch &&
+    l.advanceRequired === true &&
+    !l.advancePaid
+  )
 
   const getStats = () => {
     switch(user.role) {
@@ -113,7 +123,7 @@ export default function Dashboard() {
           { title: "Outstanding", value: "₹1,42,500", icon: IndianRupee, color: "text-red-500" },
           { title: "Paid this Month", value: "₹85,200", icon: CheckCircle2, color: "text-green-500" },
           { title: "Overdue (90+)", value: "₹12,400", icon: AlertCircle, color: "text-red-600" },
-          { title: "Pending Invoices", value: "8", icon: Clock, color: "text-amber-500" },
+          { title: "Pending Advances", value: String(leadsNeedingAdvance.length), icon: ShieldCheck, color: "text-amber-500" },
         ]
       default:
         return [
@@ -167,12 +177,14 @@ export default function Dashboard() {
               <div>
                 <CardTitle className="text-lg font-headline">
                   {user.role === 'bd' ? 'Hot Leads Pipeline' : 
-                   user.role === 'accounts' ? 'Recent Financial Activity' :
+                   user.role === 'accounts' ? 'Pending Advance Clearance' :
                    'Critical Action Items'}
                 </CardTitle>
-                <p className="text-sm text-muted-foreground">Priority items in {activeBranch} requiring your attention.</p>
+                <p className="text-sm text-muted-foreground">
+                  {user.role === 'accounts' ? 'Leads awaiting financial receipt verification.' : `Priority items in ${activeBranch} requiring your attention.`}
+                </p>
               </div>
-              <Link href={user.role === 'bd' ? '/leads' : '/assignments'}>
+              <Link href={user.role === 'bd' || user.role === 'accounts' ? '/leads' : '/assignments'}>
                 <button className="text-xs font-bold text-amber-500 hover:underline uppercase tracking-wider">
                   View All <ArrowRight className="inline w-3 h-3 ml-1" />
                 </button>
@@ -180,29 +192,46 @@ export default function Dashboard() {
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
-                {filteredAssignments.length > 0 ? filteredAssignments.slice(0, 4).map((assignment) => (
-                  <div key={assignment.id} className="flex items-center justify-between p-4 rounded-lg border border-border bg-background hover:bg-secondary/20 transition-colors">
-                    <div className="flex flex-col">
-                      <div className="flex items-center gap-2 mb-1">
-                        <span className="text-[10px] font-mono font-bold text-muted-foreground">{assignment.jobNumber || assignment.id.toUpperCase()}</span>
-                        <span className="font-bold text-sm text-foreground">{assignment.title}</span>
+                {user.role === 'accounts' && leadsNeedingAdvance.length > 0 ? (
+                  leadsNeedingAdvance.map((lead) => (
+                    <Link key={lead.id} href={`/leads/${lead.id}`}>
+                      <div className="flex items-center justify-between p-4 rounded-lg border border-amber-200 bg-amber-50/30 hover:bg-amber-100/50 transition-colors mb-2">
+                        <div className="flex flex-col">
+                          <div className="flex items-center gap-2 mb-1">
+                            <span className="text-[10px] font-mono font-bold text-amber-600">LEAD ID: {lead.id.toUpperCase()}</span>
+                            <span className="font-bold text-sm text-foreground">{lead.clientName}</span>
+                          </div>
+                          <span className="text-xs text-muted-foreground">Asset: {lead.assetType} • Needs Advance Clearance</span>
+                        </div>
+                        <Badge variant="outline" className="text-[10px] font-bold uppercase border-amber-300 text-amber-700 bg-white">Verify Payment</Badge>
                       </div>
-                      <span className="text-xs text-muted-foreground">{assignment.clientName} • {assignment.assetType}</span>
+                    </Link>
+                  ))
+                ) : filteredAssignments.length > 0 ? (
+                  filteredAssignments.slice(0, 4).map((assignment) => (
+                    <div key={assignment.id} className="flex items-center justify-between p-4 rounded-lg border border-border bg-background hover:bg-secondary/20 transition-colors">
+                      <div className="flex flex-col">
+                        <div className="flex items-center gap-2 mb-1">
+                          <span className="text-[10px] font-mono font-bold text-muted-foreground">{assignment.jobNumber || assignment.id.toUpperCase()}</span>
+                          <span className="font-bold text-sm text-foreground">{assignment.title}</span>
+                        </div>
+                        <span className="text-xs text-muted-foreground">{assignment.clientName} • {assignment.assetType}</span>
+                      </div>
+                      <div className="flex items-center gap-4">
+                        <span className={cn(
+                          "px-2 py-1 rounded-full text-[10px] font-bold border",
+                          assignment.subStatus === SubStatus.CLOSED || assignment.subStatus === SubStatus.ARCHIVED 
+                            ? "bg-green-100/10 text-green-600 border-green-600/20" 
+                            : "bg-amber-500/10 text-amber-600 border-amber-500/20"
+                        )}>
+                          {StatusDisplayLabels[assignment.subStatus]}
+                        </span>
+                      </div>
                     </div>
-                    <div className="flex items-center gap-4">
-                      <span className={cn(
-                        "px-2 py-1 rounded-full text-[10px] font-bold border",
-                        assignment.subStatus === SubStatus.CLOSED || assignment.subStatus === SubStatus.ARCHIVED 
-                          ? "bg-green-100/10 text-green-600 border-green-600/20" 
-                          : "bg-amber-500/10 text-amber-600 border-amber-500/20"
-                      )}>
-                        {StatusDisplayLabels[assignment.subStatus]}
-                      </span>
-                    </div>
-                  </div>
-                )) : (
+                  ))
+                ) : (
                   <div className="p-8 text-center bg-slate-50 rounded-lg border-2 border-dashed">
-                    <p className="text-xs text-muted-foreground">No active assignments found for the {activeBranch} branch.</p>
+                    <p className="text-xs text-muted-foreground">No active items found requiring your immediate attention.</p>
                   </div>
                 )}
               </div>
