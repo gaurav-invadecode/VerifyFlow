@@ -254,7 +254,7 @@ export default function AssignmentDetailPage() {
               <History className="w-4 h-4" /> Integrity Log
             </Button>
             <Button 
-              className="gap-2 bg-accent text-white font-bold h-10 px-6"
+              className="gap-2 bg-accent text-white font-bold h-10 px-6 shadow-lg shadow-accent/20"
               onClick={() => router.push(`/client-portal/${assignment.id}`)}
             >
               <Eye className="w-4 h-4" /> Preview Client Portal
@@ -530,7 +530,7 @@ export default function AssignmentDetailPage() {
           )}
 
           {/* STAGE: POST_DELIVERY */}
-          {currentMacroStage === MacroStage.POST_DELIVERY && subStatus === SubStatus.PRINT_OK_PENDING && (
+          {currentMacroStage === MacroStage.POST_DELIVERY && (
             <Card className="border-none shadow-sm bg-accent/10 border-l-4 border-l-accent">
               <CardHeader>
                 <div className="flex items-center gap-3">
@@ -546,14 +546,18 @@ export default function AssignmentDetailPage() {
                     </p>
                     <div className="flex gap-3">
                       <Button 
-                        className="bg-accent text-white font-bold uppercase text-[10px] px-6"
+                        className="bg-accent text-white font-bold uppercase text-[10px] px-6 shadow-md shadow-accent/20"
                         onClick={handleSendToClient}
                         disabled={userRole !== 'bd' && userRole !== 'admin' || isLocked}
                       >
                         Share via Portal <ExternalLink className="ml-2 w-3 h-3" />
                       </Button>
-                      <Button variant="outline" className="text-[10px] font-bold uppercase" onClick={() => router.push(`/client-portal/${assignment.id}`)}>
-                        Preview Client View
+                      <Button 
+                        variant="outline" 
+                        className="text-[10px] font-bold uppercase border-accent text-accent hover:bg-accent/10" 
+                        onClick={() => router.push(`/client-portal/${assignment.id}`)}
+                      >
+                        <Eye className="w-3.5 h-3.5 mr-2" /> Preview Portal
                       </Button>
                     </div>
                   </div>
@@ -562,11 +566,11 @@ export default function AssignmentDetailPage() {
                     <div className="space-y-2">
                       <div className="flex justify-between items-center text-xs">
                         <span className="font-medium">Draft Shared:</span>
-                        <Badge variant="outline" className="text-[10px]">No</Badge>
+                        <Badge variant="outline" className="text-[10px]">{subStatus === SubStatus.PRINT_OK_PENDING ? "Yes" : "No"}</Badge>
                       </div>
                       <div className="flex justify-between items-center text-xs">
                         <span className="font-medium">Client Queries:</span>
-                        <span className="font-bold text-green-600">0 Open</span>
+                        <span className="font-bold text-green-600">{assignment.comments?.filter(c => c.isExternal && !c.isResolved).length || 0} Open</span>
                       </div>
                       <div className="flex justify-between items-center text-xs">
                         <span className="font-medium">Print-OK:</span>

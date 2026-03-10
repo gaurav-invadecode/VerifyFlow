@@ -1,3 +1,4 @@
+
 import { Assignment, Lead, Client, Quotation, AuditLogEntry, MacroStage, SubStatus, User } from './types';
 
 export const mockAssignments: Assignment[] = [
@@ -165,6 +166,44 @@ export const mockAssignments: Assignment[] = [
         { task: 'Land use pattern study', completed: true }
       ]
     }
+  },
+  {
+    id: 'a4',
+    jobNumber: 'VF/2024/RE/004',
+    title: 'Retail Mall Portfolio Analysis',
+    clientId: 'c1',
+    clientName: 'Global Tech Corp',
+    assetType: 'Building',
+    branch: 'Pune',
+    macroStage: MacroStage.POST_DELIVERY,
+    subStatus: SubStatus.PRINT_OK_PENDING,
+    isLocked: false,
+    versionNumber: 1,
+    lastAuditHash: '0xjk101',
+    kycStatus: 'VERIFIED',
+    mandatoryDocsCompletion: 100,
+    complianceFlagsOpen: 0,
+    activeQueryCount: 0,
+    reviewLevel: 'STANDARD',
+    currentHolderId: 'u8',
+    assignees: {
+      bdId: 'u8',
+      engineerId: 'u1',
+      chiefId: 'u3',
+    },
+    createdAt: '2024-03-12T10:00:00Z',
+    updatedAt: '2024-03-19T14:30:00Z',
+    priority: 'High',
+    dueDate: '2024-03-25T17:00:00Z',
+    printOkStatus: 'Pending',
+    dispatchStatus: 'Pending',
+    invoiceStatus: 'Not Raised',
+    paymentStatus: 'Pending',
+    financialHold: false,
+    estimatedFee: 18000,
+    advancePaid: true,
+    tenantId: 't1',
+    comments: []
   }
 ];
 
@@ -202,7 +241,7 @@ export const mockUsers: User[] = [
   { id: 'u3', name: 'Dr. Mehta', email: 'mehta.d@verifyflow.ai', role: 'chief', status: 'Active', workload: 12, homeBranch: 'Pune', accessibleBranches: ['Pune', 'Mumbai'], expertise: ['Business', 'Securities'], lastLogin: '2024-03-17T16:45:00Z' },
   { id: 'u5', name: 'Mr. Singh', email: 'singh.m@verifyflow.ai', role: 'director', status: 'Active', workload: 1, homeBranch: 'Pune', accessibleBranches: ['Pune', 'Mumbai', 'Bangalore', 'Delhi'], expertise: [], lastLogin: '2024-03-15T14:20:00Z' },
   { id: 'u6', name: 'Priya Verma', email: 'priya.v@verifyflow.ai', role: 'accounts', status: 'Active', workload: 0, homeBranch: 'Pune', accessibleBranches: ['Pune'], expertise: [], lastLogin: '2024-03-18T08:00:00Z' },
-  { id: 'u8', name: 'Amit Gupta', email: 'amit.g@verifyflow.ai', role: 'bd', status: 'Inactive', workload: 0, homeBranch: 'Pune', accessibleBranches: ['Pune', 'Mumbai'], expertise: [], lastLogin: '2024-02-28T11:30:00Z' },
+  { id: 'u8', name: 'Amit Gupta', email: 'amit.g@verifyflow.ai', role: 'bd', status: 'Active', workload: 0, homeBranch: 'Pune', accessibleBranches: ['Pune', 'Mumbai'], expertise: [], lastLogin: '2024-02-28T11:30:00Z' },
 ];
 
 export const mockQuotations: Quotation[] = [
