@@ -74,7 +74,7 @@ export type KycStatus = 'PENDING' | 'VERIFIED' | 'REUPLOAD_REQUIRED';
 export type PrintOkStatus = 'Pending' | 'Received' | 'Disputed';
 export type DispatchStatus = 'Pending' | 'Ready' | 'Dispatched';
 export type InvoiceStatus = 'Not Raised' | 'Raised' | 'Payment Pending' | 'Paid';
-export type PaymentStatus = 'Pending' | 'Partial' | 'Full';
+export type PaymentStatus = 'Pending' | 'Received' | 'Held' | 'Bad Debt';
 export type Priority = 'Low' | 'Medium' | 'High' | 'Critical';
 export type ReviewLevel = 'STANDARD' | 'COMPLEX';
 
