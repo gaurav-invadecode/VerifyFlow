@@ -1,3 +1,4 @@
+
 "use client"
 
 import { useState, useEffect } from "react"
@@ -574,7 +575,7 @@ export default function LeadDetailPage() {
                           <Textarea 
                             value={editableLetterContent}
                             onChange={(e) => setEditableLetterContent(e.target.value)}
-                            className="w-full p-12 font-serif text-[15px] leading-relaxed min-h-[1000px] text-slate-800 focus-visible:ring-0 resize-none border-none outline-none bg-transparent"
+                            className="w-full p-12 font-serif text-[15px] leading-relaxed min-h-[1000px] text-slate-800 dark:text-slate-100 focus-visible:ring-0 resize-none border-none outline-none bg-transparent"
                           />
                         </div>
                       </div>
@@ -626,7 +627,7 @@ export default function LeadDetailPage() {
                               <div className="grid grid-cols-3 gap-3">
                                 <Button 
                                   variant="outline" 
-                                  className="h-12 gap-2 bg-white" 
+                                  className="h-12 gap-2 bg-white dark:bg-slate-900" 
                                   onClick={() => handleSharePaymentDetails('WhatsApp')}
                                   disabled={isSharingDetails !== null}
                                 >
@@ -635,7 +636,7 @@ export default function LeadDetailPage() {
                                 </Button>
                                 <Button 
                                   variant="outline" 
-                                  className="h-12 gap-2 bg-white" 
+                                  className="h-12 gap-2 bg-white dark:bg-slate-900" 
                                   onClick={() => handleSharePaymentDetails('SMS')}
                                   disabled={isSharingDetails !== null}
                                 >
@@ -644,7 +645,7 @@ export default function LeadDetailPage() {
                                 </Button>
                                 <Button 
                                   variant="outline" 
-                                  className="h-12 gap-2 bg-white" 
+                                  className="h-12 gap-2 bg-white dark:bg-slate-900" 
                                   onClick={() => handleSharePaymentDetails('Email')}
                                   disabled={isSharingDetails !== null}
                                 >

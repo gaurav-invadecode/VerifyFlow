@@ -456,7 +456,7 @@ export default function AssignmentDetailPage() {
                   </div>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <div className="flex items-center justify-between p-3 bg-white rounded border">
+                  <div className="flex items-center justify-between p-3 bg-white dark:bg-slate-900 rounded border">
                     <div>
                       <p className="text-[10px] font-bold uppercase text-muted-foreground">Advance Receipt</p>
                       <p className="text-xs font-bold">{assignment.advancePaid ? "PAID & VERIFIED" : "PENDING RECEIPT"}</p>
@@ -472,7 +472,7 @@ export default function AssignmentDetailPage() {
                   </Button>
                 </CardContent>
               </Card>
-              <Card className="border-none shadow-sm bg-white border border-border">
+              <Card className="border-none shadow-sm bg-white dark:bg-slate-900 border border-border">
                 <CardHeader>
                   <CardTitle className="text-sm font-bold uppercase tracking-widest text-muted-foreground">Mandatory Documents</CardTitle>
                 </CardHeader>
@@ -483,7 +483,7 @@ export default function AssignmentDetailPage() {
                         <span>{doc.name}</span>
                         <Badge variant="outline" className={cn(
                           "text-[8px] font-bold uppercase",
-                          doc.status === 'VERIFIED' ? "text-green-600 border-green-200 bg-green-50" : "text-amber-600"
+                          doc.status === 'VERIFIED' ? "text-green-600 border-green-200 bg-green-50 dark:bg-green-950" : "text-amber-600"
                         )}>{doc.status}</Badge>
                       </div>
                     ))}
@@ -516,7 +516,7 @@ export default function AssignmentDetailPage() {
                   </Button>
                 </CardContent>
               </Card>
-              <Card className="border-none shadow-sm bg-white border border-border">
+              <Card className="border-none shadow-sm bg-white dark:bg-slate-900 border border-border">
                 <CardHeader>
                   <CardTitle className="text-sm font-bold uppercase tracking-widest text-muted-foreground">Collection Progress</CardTitle>
                 </CardHeader>
@@ -536,13 +536,13 @@ export default function AssignmentDetailPage() {
 
           {/* STAGE: REPORT_LIFECYCLE */}
           {!isArchived && currentMacroStage === MacroStage.REPORT_LIFECYCLE && (
-            <Card className="border-none shadow-sm bg-indigo-50 border-l-4 border-l-indigo-600">
+            <Card className="border-none shadow-sm bg-indigo-50 dark:bg-indigo-950 border-l-4 border-l-indigo-600">
               <CardHeader className="flex flex-row items-center justify-between">
                 <div className="flex items-center gap-3">
                   <Bot className="w-5 h-5 text-indigo-600" />
                   <div>
-                    <CardTitle className="text-sm font-bold uppercase tracking-widest text-indigo-900">Technical Report Workspace</CardTitle>
-                    <CardDescription className="text-[10px] text-indigo-700">Multi-approach reconciliation and narrative drafting phase.</CardDescription>
+                    <CardTitle className="text-sm font-bold uppercase tracking-widest text-indigo-900 dark:text-indigo-100">Technical Report Workspace</CardTitle>
+                    <CardDescription className="text-[10px] text-indigo-700 dark:text-indigo-300">Multi-approach reconciliation and narrative drafting phase.</CardDescription>
                   </div>
                 </div>
                 <Button 
@@ -568,7 +568,7 @@ export default function AssignmentDetailPage() {
                 </CardHeader>
                 <CardContent className="space-y-6">
                   <div className="grid grid-cols-2 gap-4">
-                    <div className="flex items-center space-x-2 p-3 bg-white rounded border">
+                    <div className="flex items-center space-x-2 p-3 bg-white dark:bg-slate-900 rounded border">
                       <Checkbox 
                         id="meth" 
                         disabled={!isAuthorizedForCurrentStage || subStatus === SubStatus.DIRECTOR_REVIEW || isLocked}
@@ -577,7 +577,7 @@ export default function AssignmentDetailPage() {
                       />
                       <label htmlFor="meth" className="text-[10px] font-bold uppercase cursor-pointer">Methodology Verified</label>
                     </div>
-                    <div className="flex items-center space-x-2 p-3 bg-white rounded border">
+                    <div className="flex items-center space-x-2 p-3 bg-white dark:bg-slate-900 rounded border">
                       <Checkbox 
                         id="calc" 
                         disabled={!isAuthorizedForCurrentStage || subStatus === SubStatus.DIRECTOR_REVIEW || isLocked}
@@ -610,20 +610,20 @@ export default function AssignmentDetailPage() {
               </Card>
 
               {subStatus === SubStatus.DIRECTOR_REVIEW && (
-                <Card className="border-none shadow-sm bg-indigo-50 border-l-4 border-l-indigo-600 animate-in fade-in slide-in-from-right-4">
+                <Card className="border-none shadow-sm bg-indigo-50 dark:bg-indigo-950 border-l-4 border-l-indigo-600 animate-in fade-in slide-in-from-right-4">
                   <CardHeader>
                     <div className="flex items-center gap-3">
                       <UserCheck className="w-5 h-5 text-indigo-600" />
-                      <CardTitle className="text-sm font-bold uppercase tracking-widest text-indigo-900">Director Discussion Panel</CardTitle>
+                      <CardTitle className="text-sm font-bold uppercase tracking-widest text-indigo-900 dark:text-indigo-100">Director Discussion Panel</CardTitle>
                     </div>
                   </CardHeader>
                   <CardContent className="space-y-4">
-                    <p className="text-[10px] text-indigo-700 leading-relaxed font-medium">
+                    <p className="text-[10px] text-indigo-700 dark:text-indigo-300 leading-relaxed font-medium">
                       Discuss methodology conflicts or high-value variances. Resolution must be documented before workflow resumption.
                     </p>
                     <Textarea 
                       placeholder="Document resolution details here..." 
-                      className="text-xs bg-white min-h-[100px]"
+                      className="text-xs min-h-[100px]"
                       value={directorResolution}
                       onChange={(e) => setDirectorResolution(e.target.value)}
                       disabled={userRole !== 'director' && userRole !== 'admin' || isLocked}
@@ -673,7 +673,7 @@ export default function AssignmentDetailPage() {
                       </Button>
                     </div>
                   </div>
-                  <div className="flex-1 p-4 bg-white rounded-lg border border-accent/20">
+                  <div className="flex-1 p-4 bg-white dark:bg-slate-900 rounded-lg border border-accent/20">
                     <h5 className="text-[10px] font-bold uppercase text-slate-500 mb-2">Communication Status</h5>
                     <div className="space-y-2">
                       <div className="flex justify-between items-center text-xs">
@@ -701,11 +701,11 @@ export default function AssignmentDetailPage() {
           {/* STAGE: FINANCIAL_DISPATCH */}
           {!isArchived && currentMacroStage === MacroStage.FINANCIAL_DISPATCH && (
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              <Card className="lg:col-span-2 border-none shadow-sm bg-blue-50 border-l-4 border-l-blue-600">
+              <Card className="lg:col-span-2 border-none shadow-sm bg-blue-50 dark:bg-blue-950 border-l-4 border-l-blue-600">
                 <CardHeader>
                   <div className="flex items-center gap-3">
                     <IndianRupee className="w-5 h-5 text-blue-600" />
-                    <CardTitle className="text-sm font-bold uppercase tracking-widest text-blue-900">Final Billing & GST Compliance</CardTitle>
+                    <CardTitle className="text-sm font-bold uppercase tracking-widest text-blue-900 dark:text-blue-100">Final Billing & GST Compliance</CardTitle>
                   </div>
                 </CardHeader>
                 <CardContent className="space-y-6">
@@ -714,7 +714,7 @@ export default function AssignmentDetailPage() {
                       <Label className="text-[10px] font-bold uppercase text-muted-foreground">Professional Fee (Agreed)</Label>
                       <div className="relative">
                         <span className="absolute left-3 top-2.5 text-xs font-bold">₹</span>
-                        <Input disabled value={profFee.toLocaleString()} className="pl-7 font-mono font-bold bg-white" />
+                        <Input disabled value={profFee.toLocaleString()} className="pl-7 font-mono font-bold" />
                       </div>
                     </div>
                     <div className="space-y-3">
@@ -726,14 +726,14 @@ export default function AssignmentDetailPage() {
                           value={opeExpenses} 
                           onChange={(e) => setOpeExpenses(Number(e.target.value))}
                           placeholder="Travel, printing, etc." 
-                          className="pl-7 font-mono bg-white" 
+                          className="pl-7 font-mono" 
                           disabled={userRole !== 'accounts' && userRole !== 'admin'}
                         />
                       </div>
                     </div>
                   </div>
 
-                  <div className="bg-white p-6 rounded-xl border border-blue-200 space-y-3">
+                  <div className="bg-white dark:bg-slate-900 p-6 rounded-xl border border-blue-200 dark:border-blue-800 space-y-3">
                     <div className="flex justify-between items-center text-xs font-medium">
                       <span className="text-muted-foreground">Taxable Subtotal</span>
                       <span>₹{subTotal.toLocaleString()}</span>
@@ -747,7 +747,7 @@ export default function AssignmentDetailPage() {
                       <span className="font-mono">₹{sgst.toLocaleString()}</span>
                     </div>
                     <div className="border-t pt-3 flex justify-between items-center">
-                      <span className="text-sm font-bold uppercase text-blue-900">Grand Total (Inclusive of Tax)</span>
+                      <span className="text-sm font-bold uppercase text-blue-900 dark:text-blue-100">Grand Total (Inclusive of Tax)</span>
                       <span className="text-xl font-bold text-blue-600 font-mono">₹{grandTotal.toLocaleString()}</span>
                     </div>
                   </div>
@@ -824,11 +824,11 @@ export default function AssignmentDetailPage() {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               {!isArchived && (
                 <>
-                  <Card className="border-none shadow-sm bg-slate-50 border-l-4 border-l-slate-900">
+                  <Card className="border-none shadow-sm bg-slate-50 dark:bg-slate-900 border-l-4 border-l-slate-900 dark:border-l-slate-100">
                     <CardHeader>
                       <div className="flex items-center gap-3">
-                        <LifeBuoy className="w-5 h-5 text-slate-900" />
-                        <CardTitle className="text-sm font-bold uppercase tracking-widest text-slate-900">Post-Dispatch Support</CardTitle>
+                        <LifeBuoy className="w-5 h-5 text-slate-900 dark:text-slate-100" />
+                        <CardTitle className="text-sm font-bold uppercase tracking-widest text-slate-900 dark:text-slate-100">Post-Dispatch Support</CardTitle>
                       </div>
                     </CardHeader>
                     <CardContent className="space-y-4">
@@ -836,16 +836,16 @@ export default function AssignmentDetailPage() {
                         Technical queries from clients, banks, or regulatory bodies (NCLT) are tracked here. 
                         Standard response SLA is **48 Business Hours**.
                       </p>
-                      <div className="flex items-center justify-between p-3 bg-white rounded border">
+                      <div className="flex items-center justify-between p-3 bg-white dark:bg-slate-950 rounded border">
                         <div>
                           <p className="text-[10px] font-bold uppercase text-muted-foreground tracking-widest">Active Tickets</p>
                           <p className="text-sm font-bold">{assignment.comments?.filter((c: any) => !c.isResolved).length || 0} Open Query</p>
                         </div>
-                        <Badge variant="outline" className="text-[8px] border-amber-300 text-amber-700 bg-amber-50">SLA ACTIVE</Badge>
+                        <Badge variant="outline" className="text-[8px] border-amber-300 text-amber-700 bg-amber-50 dark:bg-amber-950">SLA ACTIVE</Badge>
                       </div>
                       <Button 
                         variant="outline"
-                        className="w-full border-slate-900 text-slate-900 font-bold h-11 uppercase text-[10px] gap-2"
+                        className="w-full border-slate-900 dark:border-slate-100 text-slate-900 dark:text-slate-100 font-bold h-11 uppercase text-[10px] gap-2"
                         onClick={handleTriggerAddendum}
                         disabled={isAddendumStarting || !['engineer', 'admin'].includes(userRole)}
                       >
@@ -855,15 +855,15 @@ export default function AssignmentDetailPage() {
                     </CardContent>
                   </Card>
 
-                  <Card className="border-none shadow-sm bg-green-50 border-l-4 border-l-green-600">
+                  <Card className="border-none shadow-sm bg-green-50 dark:bg-green-950 border-l-4 border-l-green-600">
                     <CardHeader>
                       <div className="flex items-center gap-3">
                         <IndianRupee className="w-5 h-5 text-green-600" />
-                        <CardTitle className="text-sm font-bold uppercase tracking-widest text-green-900">Final Settlement & Archival</CardTitle>
+                        <CardTitle className="text-sm font-bold uppercase tracking-widest text-green-900 dark:text-green-100">Final Settlement & Archival</CardTitle>
                       </div>
                     </CardHeader>
                     <CardContent className="space-y-4">
-                      <div className="p-4 bg-white rounded-xl border border-green-200 space-y-3">
+                      <div className="p-4 bg-white dark:bg-slate-900 rounded-xl border border-green-200 dark:border-green-800 space-y-3">
                         <div className="flex justify-between items-center">
                           <span className="text-[10px] font-bold uppercase text-muted-foreground">Payment Status</span>
                           <Badge className={cn(
@@ -881,7 +881,7 @@ export default function AssignmentDetailPage() {
                           </Button>
                         ) : (
                           <div className="pt-2">
-                            <p className="text-[10px] text-green-700 font-medium leading-relaxed mb-4">
+                            <p className="text-[10px] text-green-700 dark:text-green-300 font-medium leading-relaxed mb-4">
                               Financial reconciliation complete. All professional fees and taxes have been cleared.
                             </p>
                             <Button 
@@ -919,12 +919,12 @@ export default function AssignmentDetailPage() {
                   <CardHeader><CardTitle className="text-lg font-headline">Integrity Anchor Log</CardTitle></CardHeader>
                   <CardContent className="space-y-4">
                     {subStatus === SubStatus.DISPATCHED || subStatus === SubStatus.CLOSED || isArchived ? (
-                      <div className="p-6 rounded-xl bg-green-50 text-green-900 space-y-4 border border-green-200">
+                      <div className="p-6 rounded-xl bg-green-50 dark:bg-green-950 text-green-900 dark:text-green-100 space-y-4 border border-green-200 dark:border-green-800">
                         <div className="flex items-center gap-3">
                           <PackageCheck className="w-6 h-6 text-green-600" />
                           <h4 className="font-bold uppercase tracking-widest text-sm">Official Dispatch Logged</h4>
                         </div>
-                        <div className="grid grid-cols-2 gap-4 text-[10px] font-medium uppercase text-green-700">
+                        <div className="grid grid-cols-2 gap-4 text-[10px] font-medium uppercase text-green-700 dark:text-green-300">
                           <div><span className="opacity-60">Mode:</span> {dispatchMode}</div>
                           <div><span className="opacity-60">Recipient:</span> {recipientDetails}</div>
                           <div><span className="opacity-60">Status:</span> {subStatus.toUpperCase()}</div>
