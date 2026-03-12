@@ -530,13 +530,13 @@ export default function LeadDetailPage() {
                         </CardContent>
                       </Card>
                     ) : (
-                      <div className="h-full flex flex-col items-center justify-center p-20 text-center bg-slate-50 dark:bg-slate-900/20 rounded-2xl border-2 border-dashed border-slate-200">
-                        <Bot className="w-16 h-16 text-slate-300 mb-6" />
-                        <h3 className="text-xl font-bold text-slate-900">No Active Quotation</h3>
-                        <p className="text-sm text-slate-500 mb-8 max-w-xs mx-auto">Use the AI engine to generate a professional fee proposal.</p>
+                      <div className="h-full flex flex-col items-center justify-center p-20 text-center bg-slate-50 dark:bg-slate-900/20 rounded-2xl border-2 border-dashed border-slate-200 dark:border-slate-800">
+                        <Bot className="w-16 h-16 text-slate-300 dark:text-slate-700 mb-6" />
+                        <h3 className="text-xl font-bold text-slate-900 dark:text-slate-100">No Active Quotation</h3>
+                        <p className="text-sm text-slate-500 dark:text-slate-400 mb-8 max-w-xs mx-auto">Use the AI engine to generate a professional fee proposal.</p>
                         <Button onClick={runAiProposalDrafting} disabled={isGenerating} className="bg-primary px-8 h-11 font-bold uppercase text-xs tracking-widest">
                           Start AI Proposal Engine
-                    </Button>
+                        </Button>
                       </div>
                     )}
                   </div>
@@ -570,7 +570,7 @@ export default function LeadDetailPage() {
                       </div>
                     </CardHeader>
                     <CardContent className="p-0">
-                      <div className="max-h-[700px] overflow-y-auto p-12 bg-slate-50/50 print:max-h-none print:p-0 print:bg-white">
+                      <div className="max-h-[700px] overflow-y-auto p-12 bg-slate-50/50 dark:bg-slate-900/50 print:max-h-none print:p-0 print:bg-white">
                         <div className="max-w-3xl mx-auto bg-white dark:bg-slate-900 border shadow-sm print:shadow-none print:border-none">
                           <Textarea 
                             value={editableLetterContent}
@@ -582,10 +582,10 @@ export default function LeadDetailPage() {
                     </CardContent>
                   </Card>
                 ) : (
-                  <div className="p-20 text-center bg-slate-50 rounded-2xl border-2 border-dashed border-slate-200">
-                    <FileText className="w-16 h-16 text-slate-300 mx-auto mb-6" />
-                    <h3 className="text-xl font-bold text-slate-900">Engagement Letter Generator</h3>
-                    <p className="text-sm text-slate-500 max-w-sm mx-auto mb-8 leading-relaxed">
+                  <div className="p-20 text-center bg-slate-50 dark:bg-slate-900/20 rounded-2xl border-2 border-dashed border-slate-200 dark:border-slate-800">
+                    <FileText className="w-16 h-16 text-slate-300 dark:text-slate-700 mx-auto mb-6" />
+                    <h3 className="text-xl font-bold text-slate-900 dark:text-slate-100">Engagement Letter Generator</h3>
+                    <p className="text-sm text-slate-500 dark:text-slate-400 max-sm mx-auto mb-8 leading-relaxed">
                       Formal engagement letters are auto-generated once a quotation reaches the "Accepted" stage.
                     </p>
                     <Button onClick={runEngagementLetterDrafting} disabled={isDraftingLetter} className="bg-primary px-8 h-11 font-bold uppercase text-xs tracking-widest">
@@ -655,12 +655,12 @@ export default function LeadDetailPage() {
                               </div>
                             </div>
 
-                            <div className="p-6 bg-amber-50 rounded-xl border border-amber-200 space-y-4">
+                            <div className="p-6 bg-amber-50 dark:bg-amber-950/20 rounded-xl border border-amber-200 dark:border-amber-800 space-y-4">
                               <div className="flex items-center gap-3">
                                 <CreditCard className="w-6 h-6 text-amber-600" />
-                                <h4 className="text-sm font-bold text-amber-800 uppercase tracking-tight">Accounts Team Action</h4>
+                                <h4 className="text-sm font-bold text-amber-800 dark:text-amber-200 uppercase tracking-tight">Accounts Team Action</h4>
                               </div>
-                              <p className="text-xs text-amber-700 leading-relaxed font-medium">
+                              <p className="text-xs text-amber-700 dark:text-amber-300 leading-relaxed font-medium">
                                 Verify receipt of the advance fee against the Proforma Invoice before authorizing work initiation.
                               </p>
                               <Button 
@@ -674,11 +674,11 @@ export default function LeadDetailPage() {
                             </div>
                           </div>
                         ) : (
-                          <div className="p-6 bg-amber-50/50 rounded-xl border border-amber-200 border-dashed flex gap-4">
+                          <div className="p-6 bg-amber-50/50 dark:bg-amber-950/10 rounded-xl border border-amber-200 dark:border-amber-800 border-dashed flex gap-4">
                             <Lock className="w-6 h-6 text-amber-400 shrink-0" />
                             <div className="space-y-1">
-                              <p className="text-sm font-bold text-amber-800">Waiting for Accounts Action</p>
-                              <p className="text-xs text-amber-600 font-medium">The Accounts team is responsible for sharing bank details and verifying receipt of the advance payment.</p>
+                              <p className="text-sm font-bold text-amber-800 dark:text-amber-200">Waiting for Accounts Action</p>
+                              <p className="text-xs text-amber-600 dark:text-amber-400 font-medium">The Accounts team is responsible for sharing bank details and verifying receipt of the advance payment.</p>
                             </div>
                           </div>
                         )}
@@ -686,14 +686,14 @@ export default function LeadDetailPage() {
                     )}
 
                     {isComplianceCleared && (
-                      <div className="p-6 bg-green-50 rounded-xl border border-green-200 flex items-center justify-between animate-in zoom-in-95">
+                      <div className="p-6 bg-green-50 dark:bg-green-950/20 rounded-xl border border-green-200 dark:border-green-800 flex items-center justify-between animate-in zoom-in-95">
                         <div className="flex items-center gap-4">
                           <div className="w-12 h-12 rounded-full bg-green-600 flex items-center justify-center text-white">
                             <CheckCircle2 className="w-7 h-7" />
                           </div>
                           <div>
-                            <p className="text-sm font-bold text-green-800 uppercase tracking-tight">Compliance Clearance Cleared</p>
-                            <p className="text-xs text-green-600 font-medium">Financial prerequisites met. Ready for Job Card initialization.</p>
+                            <p className="text-sm font-bold text-green-800 dark:text-green-200 uppercase tracking-tight">Compliance Clearance Cleared</p>
+                            <p className="text-xs text-green-600 dark:text-green-400 font-medium">Financial prerequisites met. Ready for Job Card initialization.</p>
                           </div>
                         </div>
                         {isAdmin ? (
