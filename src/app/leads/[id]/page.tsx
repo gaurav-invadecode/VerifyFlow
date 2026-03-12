@@ -588,7 +588,14 @@ export default function LeadDetailPage() {
                     <p className="text-sm text-slate-500 dark:text-slate-400 max-sm mx-auto mb-8 leading-relaxed">
                       Formal engagement letters are auto-generated once a quotation reaches the "Accepted" stage.
                     </p>
-                    <Button onClick={runEngagementLetterDrafting} disabled={isDraftingLetter} className="bg-primary px-8 h-11 font-bold uppercase text-xs tracking-widest">
+                    <Button 
+                      onClick={runEngagementLetterDrafting} 
+                      disabled={quoteStatus !== 'Accepted' || isDraftingLetter} 
+                      className={cn(
+                        "bg-primary px-8 h-11 font-bold uppercase text-xs tracking-widest transition-all",
+                        quoteStatus !== 'Accepted' && "opacity-50 grayscale cursor-not-allowed shadow-none"
+                      )}
+                    >
                       Generate Formal Engagement Letter
                     </Button>
                   </div>
